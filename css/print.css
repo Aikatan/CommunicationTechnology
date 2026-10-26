@@ -1,0 +1,7 @@
+/* print.css - the PDF view (?export=print): one 1280 x 720 slide per page */
+@page { size: 1280px 720px; margin: 0; }
+html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.export:has(.print-pages) { overflow: visible; height: auto; }
+.print-page { position: relative; width: 1280px; height: 720px; overflow: hidden; break-after: page; }
+.print-page:last-child { break-after: auto; }
+.print-page .stage { position: relative; transform: none; box-shadow: none; }

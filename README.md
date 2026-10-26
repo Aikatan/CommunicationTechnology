@@ -1,0 +1,116 @@
+# Communication Technology (010741104): lecture slides
+
+These are the lecture slides of the course, as a website. The same slides are used in class.
+Each chapter also comes as a PDF file and as a PowerPoint file.
+
+Website: <https://aikatan.github.io/CommunicationTechnology/>
+
+## For students
+
+### Chapters
+
+| Week | Chapter |
+|---|---|
+| 1 | 00 Course Guide |
+| 1 | 01 Fundamentals of Communication Systems |
+| 2 | 02 Signal and System Analysis |
+| 3 | 03 Signal Spectrum |
+| 4 | 04 Fourier Transform and Applications |
+| 5 | 05 Sampling and Quantization |
+| 6 | 06 Amplitude Modulation |
+| 7 | 07 Angle Modulation |
+| 8 | Midterm examination |
+| 9 | 08 Pulse Modulation and Baseband Coding |
+| 10 | 09 Multiplexing |
+| 11 | 10 Noise: Spectrum and Power |
+| 12 | 11 Digital Modulation |
+| 13 | 12 Radio Wave Propagation |
+| 13 | 13 Microwave, Satellite and Fibre-Optic Communication |
+| 14 to 16 | Presentations, review and final examination |
+
+Every chapter has the same order: the lesson in parts, each part with worked examples and
+practice; then a summary, the key formulas, the key terms, review questions and the homework.
+
+### Using the website
+- Open the website and click a chapter.
+- Next slide: → or Space, or the **Next** button. Previous slide: ←, or the **Prev** button.
+- **O** or the **Outline** button shows the list of slides. Click a slide to go to it.
+- **F** switches full screen on and off. **Home** and **End** go to the first and last slide.
+- The button at the top switches between the light and the dark theme.
+- Many slides have an interactive figure. Move the sliders and click the buttons to change
+  the numbers, and watch how the signal, the spectrum or the link changes.
+- The website works on a phone or a tablet. Turn the device sideways for larger slides.
+
+### Using the PDF and the PowerPoint file
+- The slide number in the website address (for example `#/c/06/12`) is the same as the
+  slide number in the PowerPoint file and the page number in the PDF.
+- The PDF is for reading and printing. The PowerPoint file can be edited, so you can add
+  your own notes to the slides.
+- In the PDF and the PowerPoint file, an interactive figure is a picture of its first
+  setting. Open the same slide on the website to use the figure.
+- The answers to the practice problems and the review questions are not in the student
+  files. They are shown in class.
+
+## For the instructor
+
+### Instructor mode
+Click **Instructor** in the top bar and sign in. The answers then appear on the slides, and
+**A** (or the **Answer** button) shows or hides the answer of a slide. Click the button again
+to sign out. The mode also ends when the browser tab is closed.
+
+Change the login before the site is public:
+
+```bash
+python tools/set-instructor-login.py
+```
+
+The script asks for a username and a password. It writes a new salt and the SHA-256 hash of
+the login to `js/instructor.js`. Instructor mode only hides the answers: they remain in the
+page source, and the hash is public. Do not reuse the password of another account, and do
+not put examination answers on the site.
+
+### Files for students
+`node tools/export.mjs --all` writes three files per chapter to `out/`:
+`chNN-student.pptx` (no answers), `chNN-instructor.pptx` (with answers) and `chNN.pdf`
+(the student slides). Give the students the PDF and the student PowerPoint file only.
+The folder `out/` is not part of the website.
+
+## For authors
+
+### Run locally
+```bash
+node tools/serve.mjs
+```
+Then open <http://127.0.0.1:8130/>. The site has no build step and no packages.
+KaTeX 0.16.29 and the Arimo font are in `vendor/` and `fonts/`.
+
+### Check and export
+```bash
+node tools/lint.mjs             # writing and code rules
+node tools/test-dsp.mjs         # numbers of the signal and link functions
+node tools/audit.mjs [NN]       # fit, font sizes, math errors; contact sheets in out/sheets
+node tools/export.mjs [NN]      # out/chNN-student.pptx, out/chNN-instructor.pptx, out/chNN.pdf
+```
+Export needs Google Chrome (or Edge) and Python with python-pptx and Pillow.
+The PowerPoint files use Arial, which has the same letter widths as Arimo.
+To compare the PowerPoint line breaks with the website on Windows:
+
+```bash
+powershell -ExecutionPolicy Bypass -File tools/pptx_check.ps1 out/chNN-instructor.pptx out/pptshots/chNN
+python tools/line_check.py NN
+python tools/box_check.py NN
+```
+`line_check.py` compares whole rows of the slide; `box_check.py` compares each text box and
+table cell. PowerPoint breaks a line after a hyphen and the website does not, so keep words
+such as "low-pass" or "16-QAM" away from the end of a line.
+
+### Writing slides
+See [AUTHORING.md](AUTHORING.md).
+
+### Publishing
+The workflow `.github/workflows/static.yml` publishes the repository to GitHub Pages on
+every push to `main`.
+
+## Licenses
+KaTeX: MIT (`vendor/katex/LICENSE`). Arimo: SIL Open Font License 1.1 (`fonts/LICENSE-Arimo.txt`).
+The figures are drawn by the code of the site; the slides use no outside images.

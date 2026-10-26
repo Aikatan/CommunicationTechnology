@@ -1,0 +1,66 @@
+/* ============================================================
+   widgets.css - interactive visuals inside the slide. All text stays
+   at the slide size (var(--fs), 20 pt); only shapes scale.
+   ============================================================ */
+.w { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.w.framed { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; }
+.w-cap { color: var(--dim); }
+
+/* ---- controls ---- */
+.w-ctrl { display: flex; align-items: center; gap: 28px; flex-wrap: nowrap; min-height: 42px; }
+.w-ctrl.wrap { flex-wrap: wrap; row-gap: 6px; }
+.w-slider { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.w-slider b { font-variant-numeric: tabular-nums; }
+.w-range { -webkit-appearance: none; appearance: none; height: 38px; background: transparent; cursor: pointer; margin: 0; }
+.w-range::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); }
+.w-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--accent); }
+.w-range::-moz-range-track { height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); }
+.w-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); }
+.w-range:disabled { cursor: default; }
+.w-btn {
+  font: inherit; line-height: 34px; padding: 0 16px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  border: 2px solid var(--border); background: var(--bg); color: var(--text);
+}
+.w-btn:hover { border-color: var(--accent); }
+.w-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.w-btn:disabled { opacity: .45; cursor: default; }
+.w-seg { display: inline-flex; }
+.w-seg .w-btn { border-radius: 0; margin-left: -2px; }
+.w-seg .w-btn:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
+.w-seg .w-btn:last-child { border-radius: 0 9px 9px 0; }
+.w-read { white-space: nowrap; }
+.w-read b { font-variant-numeric: tabular-nums; }
+
+/* ---- plots: SVG shapes + HTML labels ---- */
+.plot { position: relative; flex: none; }
+.plot > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.pl-lab { position: absolute; white-space: nowrap; line-height: var(--lh); pointer-events: none; }
+.pl-lab.tick { color: var(--dim); }
+.pl-axis { stroke: var(--axis); stroke-width: 2; fill: none; }
+.pl-arrow { fill: var(--axis); }
+.pl-grid { stroke: var(--grid); stroke-width: 1.5; }
+.pl-zero { stroke: var(--axis); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: .6; }
+.pl-line { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.pl-thin { stroke-width: 2; }
+.pl-dash { stroke-dasharray: 10 8; }
+.pl-area { stroke: none; opacity: .22; }
+.s1 { stroke: var(--c1); } .s2 { stroke: var(--c2); } .s3 { stroke: var(--c3); } .s4 { stroke: var(--c4); } .s5 { stroke: var(--c5); } .sd { stroke: var(--dim); } .sx { stroke: var(--axis); }
+.f1 { fill: var(--c1); } .f2 { fill: var(--c2); } .f3 { fill: var(--c3); } .f4 { fill: var(--c4); } .f5 { fill: var(--c5); } .fd { fill: var(--dim); } .fb { fill: var(--bg); }
+.pl-dot { stroke-width: 3; }
+.pl-box { fill: var(--bg); stroke: var(--border); stroke-width: 2; }
+
+/* ---- block diagrams (SVG shapes, HTML labels) ---- */
+.bd-box { fill: var(--bg); stroke: var(--accent); stroke-width: 3; }
+.bd-box.alt { stroke: var(--accent-2); }
+.bd-box.warn { stroke: var(--warn); }
+.bd-box.hot { fill: var(--note-bg); }
+.bd-wire { stroke: var(--axis); stroke-width: 3; fill: none; }
+.bd-arrow { fill: var(--axis); }
+
+/* ---- animated stepper ---- */
+.as { display: flex; flex-direction: column; gap: 8px; }
+.as-stage { position: relative; flex: none; }
+.as-stage > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.as-row { display: flex; align-items: center; gap: 14px; min-height: 42px; }
+.as-note { flex: 1; min-width: 0; border-left: 6px solid var(--accent); padding-left: 14px; min-height: var(--lh); }
+.as-count { color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }

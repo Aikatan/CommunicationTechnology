@@ -1,0 +1,122 @@
+/* ============================================================
+   stage.css - the slide. The stage is always 1280 x 720 stage pixels and is
+   scaled as a whole to fit the window. In PowerPoint 1 px = 20/28 pt
+   (slide 12.70 in x 7.14 in), so the content size 28 px is 20 pt.
+   TWO FONT SIZES ONLY: 28px for all content, 40px for the slide title.
+   Every gap below is a visible gap: from the baseline of one line to the
+   capitals of the next line.
+   ============================================================ */
+.stage {
+  --fs: 28px;                /* all content (20 pt) */
+  --lh: 36px;                /* line height: 16 px between the lines of one paragraph */
+  --fs-t: 40px;              /* slide title (28 pt) */
+  --lh-t: 48px;
+  --gap-kt: 9px;             /* kicker -> title: 28 px */
+  --gap-tb: 11px;            /* title -> body: 28 px */
+  --cap-space: 8px;          /* the space above the capitals / below the baseline in a text line */
+  --gap-block: 8px;          /* between blocks: 24 px */
+  --gap-item: 4px;           /* between list items: 20 px */
+  --gap-step: 4px;           /* between example steps: 20 px */
+  position: absolute; left: 0; top: 0; width: 1280px; height: 720px;
+  transform-origin: 0 0; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: var(--fs); line-height: var(--lh);
+  font-kerning: none; font-variant-ligatures: none;
+  box-shadow: var(--shadow);
+}
+body.export .stage { box-shadow: none; }
+
+.slide { position: absolute; inset: 0; padding: 40px 80px; display: flex; flex-direction: column; }   /* App.BW = 1280 - 2 x 80 */
+.slide :where(*) { font-size: inherit; }
+.slide .katex { font-size: 1em; white-space: nowrap; }   /* KaTeX's own sub/superscript sizes (higher specificity) still apply inside; a formula never wraps */
+
+/* ---- head: kicker row and title ---- */
+.s-head { display: flex; align-items: baseline; gap: 24px; height: var(--lh); flex: none; }
+.s-kicker { flex: 1; min-width: 0; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; }
+.s-num { color: var(--dim); white-space: nowrap; }
+.s-title { font-size: var(--fs-t); line-height: var(--lh-t); font-weight: 700; margin: var(--gap-kt) 0 0; white-space: nowrap; flex: none; }
+.s-body { flex: 1; min-height: 0; margin-top: var(--gap-tb); display: flex; flex-direction: column; gap: var(--gap-block); overflow: hidden; }
+/* A text line has empty space above its capitals and below its baseline (about 8 px each). A table,
+   note or answer box starts and ends with a line or a fill, so it gets that space as a margin: the
+   gaps above and below it then look the same as the gaps between text (also under the title). */
+.s-body > :is(.b-table, .b-note, .answer),
+.s-col > :is(.b-table, .b-note, .answer) { margin-block: var(--cap-space); }
+
+/* ---- layouts ---- */
+.s-cols { display: grid; grid-template-columns: var(--ca, 1fr) var(--cb, 1fr); gap: 36px; min-height: 0; }
+.s-col { display: flex; flex-direction: column; gap: var(--gap-block); min-width: 0; }
+.s-row { display: flex; gap: 28px; align-items: flex-start; }
+.v-center { justify-content: center; }
+
+/* ---- text blocks ---- */
+.slide p { margin: 0; }
+.b-list { margin: 0; padding-left: 40px; }
+.b-list > li + li { margin-top: var(--gap-item); }
+.b-list > li::marker { color: var(--accent); }
+ul.b-list > li { list-style: none; position: relative; }
+ul.b-list > li::before { content: "\2022"; position: absolute; left: -30px; color: var(--accent); font-weight: 700; }
+ol.b-list > li::marker { font-weight: 700; }
+.b-note { padding: 8px 18px; border-left: 6px solid var(--accent); background: var(--note-bg); border-radius: 8px; }
+.b-note.key { border-left-color: var(--warn); background: var(--key-bg); }
+.b-note.ok { border-left-color: var(--accent-2); background: var(--ans-bg); }
+.b-math { padding-left: 40px; }
+.b-math.center { padding-left: 0; text-align: center; }
+.b-math .katex-display { margin: 0; text-align: inherit; }
+.b-math .katex-display > .katex { text-align: inherit; }
+.b-math .eq-line + .eq-line { margin-top: 8px; }
+.dim { color: var(--dim); }
+.c1 { color: var(--c1); } .c2 { color: var(--c2); } .c3 { color: var(--c3); } .c4 { color: var(--c4); } .c5 { color: var(--c5); }
+.acc { color: var(--accent); font-weight: 700; }
+.ok { color: var(--accent-2); font-weight: 700; }
+.bad { color: var(--danger); font-weight: 700; }
+
+/* ---- table ---- */
+.b-table { border-collapse: collapse; }
+.b-table th, .b-table td { border: 1px solid var(--border); padding: 3px 14px; text-align: left; vertical-align: top; }
+.b-table th { background: var(--panel-2); font-weight: 700; }
+.b-table td.c, .b-table th.c { text-align: center; }
+.b-table.full { width: 100%; }
+
+/* ---- figure ---- */
+.b-fig { margin: 0; position: relative; }
+.b-fig img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 10px; background: #f2f4f7; }
+.b-fig .mark {
+  position: absolute; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%;
+  background: var(--warn); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+/* ---- worked example: Given / Find / Model / Solve / Check ---- */
+.b-steps { display: grid; grid-template-columns: 128px 1fr; column-gap: 20px; row-gap: var(--gap-step); align-items: start; }
+.b-steps .st-lab { font-weight: 700; color: var(--accent-2); }
+.b-steps .st-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.b-steps .st-body .b-math { padding-left: 0; }
+
+/* ---- multiple-choice question ---- */
+.b-mcq { display: flex; flex-direction: column; gap: 10px; }
+.mcq-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
+.mcq-opts.one { grid-template-columns: 1fr; }
+.mcq-opt { display: flex; gap: 14px; align-items: baseline; border: 2px solid var(--border); border-radius: 10px; padding: 3px 14px; cursor: pointer; background: var(--bg); }
+.mcq-opt .let { font-weight: 700; color: var(--accent); }
+.mcq-opt:hover { border-color: var(--accent); }
+.mcq-opt.right { border-color: var(--accent-2); background: var(--ans-bg); }
+.mcq-opt.wrong { border-color: var(--danger); }
+
+/* ---- answers (instructor mode) and fragments ---- */
+.answer { border: 2px dashed var(--accent-2); background: var(--ans-bg); border-radius: 10px; padding: 6px 16px; display: flex; flex-direction: column; gap: 6px; }
+.answer.ans-hidden { visibility: hidden; }
+.answer.ans-none { display: none; }
+.answer .ans-lab { font-weight: 700; color: var(--accent-2); }
+.frag-off { visibility: hidden; }
+
+/* ---- cover ---- */
+.slide.cover .s-body { justify-content: flex-start; gap: 18px; }
+.cover-grid { display: grid; grid-template-columns: 1fr 470px; gap: 40px; align-items: start; }
+.cover-map { margin: 0; padding-left: 52px; }
+.cover-art { display: block; }
+.cover-bg { fill: var(--note-bg); }
+.cover-car { fill: none; stroke: var(--c1); stroke-width: 2.5; }
+.cover-env { fill: none; stroke: var(--c2); stroke-width: 4; stroke-dasharray: 12 8; }
+.cover-map > li { break-inside: avoid; margin-bottom: 8px; }
+.cover-map > li::marker { color: var(--accent); font-weight: 700; }
+.cover-foot { margin-top: auto; color: var(--dim); border-top: 2px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; }
