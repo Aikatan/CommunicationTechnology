@@ -24,6 +24,17 @@
           W("timeFreq"),
         ] },
 
+      { kind: "practice", part: P1, title: "Practice: time domain and frequency domain",
+        blocks: [
+          Q("Which instrument shows a signal in the frequency domain?", [
+            "an oscilloscope", "a spectrum analyzer", "a voltmeter", "a signal generator",
+          ], 1),
+          Q("How many lines does the amplitude spectrum of $2\\cos(2\\pi \\cdot 100t) + \\cos(2\\pi \\cdot 300t)$ have?", [
+            "one line, at 200 Hz", "two lines, at 100 Hz and 300 Hz",
+            "three lines", "two lines, at 1 Hz and 2 Hz",
+          ], 1),
+        ] },
+
       /* ---------------- 2. One-sided spectra ---------------- */
       { kind: "concept", part: P2, title: "The one-sided line spectrum",
         blocks: [

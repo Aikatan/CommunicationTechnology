@@ -54,6 +54,24 @@
           W("transducers"),
         ] },
 
+      { kind: "practice", part: P1, title: "Practice: messages and transducers",
+        top: [T("For each message, say whether it is analog or digital, and name the input transducer.")],
+        cols: [
+          [TB(["Message"], [
+            ["speech in a telephone call"],
+            ["the light intensity of a TV image"],
+            ["text typed by a person"],
+            ["one temperature reading per hour"],
+          ], { full: true })],
+          [],
+        ], colw: [3, 2], answerCol: 1,
+        answer: [TB(["Type", "Input transducer"], [
+          ["analog", "microphone"],
+          ["analog", "camera sensor"],
+          ["digital", "keyboard"],
+          ["digital", "thermocouple"],
+        ], { full: true })] },
+
       /* ---------------- 2. System elements ---------------- */
       { kind: "visual", part: P2, title: "Block diagram of a communication system",
         blocks: [
@@ -94,6 +112,21 @@
           ]),
         ] },
 
+      { kind: "practice", part: P2, title: "Practice: transmitter, channel or receiver",
+        top: [T("Say whether each item belongs to the transmitter, the channel or the receiver.")],
+        cols: [
+          [TB(["Item"], [
+            ["a power amplifier that drives the antenna"],
+            ["an optical fibre between two cities"],
+            ["a filter that removes signals outside the band"],
+            ["error-correction coding added to the data"],
+            ["free space between two antennas"],
+            ["a demodulator that recovers the message"],
+          ], { full: true })],
+          [],
+        ], colw: [3, 2], answerCol: 1,
+        answer: [TB(["Element"], [["transmitter"], ["channel"], ["receiver"], ["transmitter"], ["channel"], ["receiver"]], { full: true })] },
+
       /* ---------------- 3. Channel impairments ---------------- */
       { kind: "concept", part: P3, title: "Four channel impairments",
         blocks: [
@@ -112,6 +145,24 @@
           W("impair", { start: "noise" }),
         ] },
 
+      { kind: "practice", part: P3, title: "Practice: name the impairment",
+        top: [T("Name the impairment in each case, and give one way to reduce it.")],
+        cols: [
+          [TB(["What the receiver sees"], [
+            ["The power falls by 60 dB on the way."],
+            ["Square pulses arrive rounded."],
+            ["Another station is heard as well."],
+            ["A hiss is heard while nobody speaks."],
+          ], { full: true })],
+          [],
+        ], colw: [1, 1], answerCol: 1,
+        answer: [TB(["Impairment", "Reduce it with"], [
+          ["attenuation", "an amplifier"],
+          ["distortion", "an equalizer"],
+          ["interference", "a filter"],
+          ["noise", "more signal power"],
+        ], { full: true })] },
+
       /* ---------------- 4. Analog and digital ---------------- */
       { kind: "concept", part: P4, title: "Analog and digital communication systems",
         blocks: [TB(["", "Analog system", "Digital system"], [
@@ -127,6 +178,18 @@
         blocks: [
           T("A long link has repeaters, and each hop adds noise. Dashed: the transmitted bits."),
           W("repeater", { hops: 4 }),
+        ] },
+
+      { kind: "practice", part: P4, title: "Practice: analog and digital systems",
+        blocks: [
+          Q("A long link uses digital regenerative repeaters. What happens to small noise at each hop?", [
+            "It adds up from hop to hop.", "It is removed at each repeater.",
+            "It changes into interference.", "It changes into distortion.",
+          ], 1),
+          Q("Which is an advantage of an analog system over a digital system?", [
+            "Errors can be corrected.", "It needs less bandwidth.",
+            "The quality stays the same.", "Repeaters remove the noise.",
+          ], 1),
         ] },
 
       /* ---------------- 5. Transmission modes ---------------- */
@@ -145,6 +208,20 @@
           T("Blue dots travel from A to B, green dots from B to A."),
           W("duplex"),
         ] },
+
+      { kind: "practice", part: P5, title: "Practice: transmission modes",
+        top: [T("Say whether each link is simplex, half-duplex or full-duplex.")],
+        cols: [
+          [TB(["Link"], [
+            ["an FM radio broadcast"],
+            ["a TV remote control"],
+            ["two security guards with walkie-talkies"],
+            ["a video call on a mobile phone"],
+            ["a GPS receiver and the GPS satellites"],
+          ], { full: true })],
+          [],
+        ], colw: [3, 2], answerCol: 1,
+        answer: [TB(["Mode"], [["simplex"], ["simplex"], ["half-duplex"], ["full-duplex"], ["simplex"]], { full: true })] },
 
       /* ---------------- 6. Fundamental limits ---------------- */
       { kind: "concept", part: P6, title: "Limits of a communication system",

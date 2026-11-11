@@ -23,6 +23,16 @@
           W("muxPlane", { start: "fdm" }),
         ] },
 
+      { kind: "practice", part: P1, title: "Practice: which multiplexing method",
+        blocks: [
+          Q("Four FM stations broadcast at the same time on 88.5, 91.0, 95.5 and 101.0 MHz. Which method do they use?", [
+            "FDM", "TDM", "WDM", "CDMA",
+          ], 0),
+          Q("Two users send in the same band at the same time. The receiver separates them by multiplying by a code. Which method is this?", [
+            "FDM", "TDM", "WDM", "CDMA",
+          ], 3),
+        ] },
+
       /* ---------------- 2. FDM ---------------- */
       { kind: "concept", part: P2, title: "Frequency-division multiplexing (FDM)",
         blocks: [L([
@@ -427,6 +437,21 @@
           "3G (WCDMA): CDMA. Many users share a band of 5 MHz with different codes.",
           "4G (LTE) and 5G (NR): OFDMA. Each user gets a group of subcarriers for a short time.",
         ])] },
+
+      { kind: "practice", part: P8, title: "Practice: name the method",
+        top: [T("Name the multiplexing method in each system.")],
+        cols: [
+          [TB(["System"], [
+            ["Cable TV puts each channel in its own band."],
+            ["A GSM carrier carries 8 calls, one after another."],
+            ["Forty colours of laser light share one fibre."],
+            ["3G users share 5 MHz with different codes."],
+            ["A Wi-Fi router sends on many subcarriers."],
+            ["E1 sends 30 voice channels in time slots."],
+          ], { full: true })],
+          [],
+        ], colw: [3, 2], answerCol: 1,
+        answer: [TB(["Method"], [["FDM"], ["TDM"], ["WDM"], ["CDMA"], ["OFDM"], ["TDM"]], { full: true })] },
 
       /* ---------------- Chapter review ---------------- */
       { kind: "summary", part: P9, title: "Summary (1)",

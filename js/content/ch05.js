@@ -22,6 +22,23 @@
           W("adChain"),
         ] },
 
+      { kind: "practice", part: P1, title: "Practice: an analog-to-digital converter",
+        blocks: [
+          T("An ADC takes one sample every 125 µs and rounds each sample to one of 256 levels."),
+          L([
+            "Find the number of samples per second.",
+            "Find the number of bits for each sample.",
+            "Find the number of bits per second at the output.",
+            "Name the step that makes the time discrete, and the step that makes the amplitude discrete.",
+          ], { ordered: true }),
+        ],
+        answer: [L([
+          "$1/(125\\us) = 8000$ samples per second.",
+          "$256 = 2^8$, so 8 bits for each sample.",
+          "$8000 \\times 8 = 64\\,000$ b/s = 64 kb/s.",
+          "Sampling makes the time discrete. Quantization makes the amplitude discrete.",
+        ], { ordered: true })] },
+
       /* ---------------- 2. Sampling ---------------- */
       { kind: "concept", part: P2, title: "Ideal sampling",
         blocks: [

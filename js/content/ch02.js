@@ -37,6 +37,36 @@
           W("timeOps", { start: "shift" }),
         ] },
 
+      { kind: "practice", part: P1, title: "Practice: classes of signals",
+        top: [T("For each signal, say whether it is continuous-time or discrete-time, periodic or aperiodic, and deterministic or random.")],
+        cols: [
+          [TB(["Signal"], [
+            ["$5\\cos(2\\pi \\cdot 50t)$"],
+            ["the noise voltage of a resistor"],
+            ["one rectangular pulse of 1 ms"],
+            ["the rainfall of each day, $x[n]$"],
+          ], { full: true })],
+          [],
+        ], colw: [1, 1], answerCol: 1,
+        answer: [TB(["Time", "Repeats", "Known"], [
+          ["continuous", "periodic", "deterministic"],
+          ["continuous", "aperiodic", "random"],
+          ["continuous", "aperiodic", "deterministic"],
+          ["discrete", "aperiodic", "random"],
+        ], { full: true })] },
+
+      { kind: "practice", part: P1, title: "Practice: time operations",
+        blocks: [
+          T("Describe how each signal is made from $x(t)$. Give the operation and the amount."),
+          L(["$x(t - 3)$", "$x(-t)$", "$x(t/2)$", "$x(3t + 6)$"], { ordered: true }),
+        ],
+        answer: [L([
+          "$x(t)$ delayed by 3 s.",
+          "$x(t)$ reflected about $t = 0$.",
+          "$x(t)$ expanded in time by 2.",
+          "$x(3(t + 2))$: compressed by 3, then advanced by 2 s.",
+        ], { ordered: true })] },
+
       /* ---------------- 2. Sinusoids ---------------- */
       { kind: "concept", part: P2, title: "The sinusoid",
         blocks: [

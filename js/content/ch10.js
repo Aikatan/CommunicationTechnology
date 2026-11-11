@@ -35,6 +35,28 @@
           "In most radio receivers, the thermal noise of the first stage sets the noise level.",
         ])] },
 
+      { kind: "practice", part: P1, title: "Practice: sources of noise",
+        top: [T("Say whether each one is external noise, internal noise or interference, and name it.")],
+        cols: [
+          [TB(["Source"], [
+            ["lightning in a storm far away"],
+            ["the ignition of a car near the antenna"],
+            ["electrons moving in a warm resistor"],
+            ["current through a photodiode junction"],
+            ["radio waves from the sun at 300 MHz"],
+            ["an FM station on the next channel"],
+          ], { full: true })],
+          [],
+        ], colw: [1, 1], answerCol: 1,
+        answer: [TB(["Kind", "Name"], [
+          ["external", "atmospheric noise"],
+          ["external", "man-made noise"],
+          ["internal", "thermal noise"],
+          ["internal", "shot noise"],
+          ["external", "cosmic noise"],
+          ["interference", "not noise"],
+        ], { full: true })] },
+
       /* ---------------- 2. Random noise ---------------- */
       { kind: "concept", part: P2, title: "Describing a noise voltage",
         blocks: [

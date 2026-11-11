@@ -50,6 +50,34 @@
           "Check that the pulse stays inside its slot: the width or the position is between 0 and $T_s$.",
         ], { ordered: true })] },
 
+      { kind: "practice", part: P1, title: "Practice: name the pulse modulation",
+        top: [T("Name the method that each sentence describes.")],
+        cols: [
+          [TB(["Description"], [
+            ["The height of each pulse follows the sample."],
+            ["The width of each pulse follows the sample."],
+            ["Each pulse moves earlier or later in its slot."],
+            ["Each sample is sent as a group of bits."],
+          ], { full: true })],
+          [],
+        ], colw: [3, 2], answerCol: 1,
+        answer: [TB(["Method"], [["PAM"], ["PWM"], ["PPM"], ["PCM"]], { full: true })] },
+
+      { kind: "practice", part: P1, title: "Practice: one pulse with the model",
+        blocks: [
+          T("One slot is 100 µs long. $A_0 = 5$ V, $k_a = 1$ V/V, $\\tau_0 = t_0 = 50\\us$ and $k_w = k_t = 10$ µs/V. The sample is $m = -2$ V."),
+          L([
+            "Find the amplitude of the PAM pulse.",
+            "Find the width of the PWM pulse.",
+            "Find the position of the PPM pulse, and check that it stays inside the slot.",
+          ], { ordered: true }),
+        ],
+        answer: [L([
+          "$A = 5 + 1 \\times (-2) = 3$ V",
+          "$\\tau = 50 + 10 \\times (-2) = 30\\us$",
+          "$t = 50 + 10 \\times (-2) = 30\\us$, which is between 0 and 100 µs.",
+        ], { ordered: true })] },
+
       /* ---------------- 2. PAM ---------------- */
       { kind: "concept", part: P2, title: "Pulse amplitude modulation (PAM)",
         blocks: [L([
