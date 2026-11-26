@@ -1,391 +1,378 @@
 /* ============================================================
-   widgets/ch11.js - Chapter 11: Digital Modulation
+   widgets/ch11.js - Chapter 11: Radio Wave Propagation
    ============================================================ */
 (function () {
   const W = App.widgets, D = App.dsp, h = App.h, sv = App.sv, ui = App.ui;
-  const TAU = 2 * Math.PI;
-  const num = (v, d) => String(+v.toFixed(d == null ? 2 : d)).replace("-", "−");
-  const fix = (v, d) => v.toFixed(d).replace("-", "−");
-  const db = (x) => 10 * Math.log10(x), undb = (d) => Math.pow(10, d / 10);
-  // a x 10^e as inline math, with d digits after the point
-  const sci = (v, d) => {
-    let e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
-    if (+m.toFixed(d) >= 10) { m /= 10; e += 1; }
-    return "$" + m.toFixed(d) + " \\times 10^{" + e + "}$";
-  };
-  const gaussian = (n, seed) => { const r = D.rng(seed), o = new Array(n); for (let i = 0; i < n; i++) o[i] = D.gauss(r); return o; };
-  const clamp = (v, a) => Math.max(-a, Math.min(a, v));
+  const TAU = 2 * Math.PI, RAD = Math.PI / 180;
+  const lg = Math.log10;
+  // a number with d decimals and a true minus sign (no "−0.0")
+  const fix = (v, d) => { const s = v.toFixed(d); return +s === 0 ? s.replace("-", "") : s.replace("-", "−"); };
   const pair = (host) => { const el = h("div", { style: { display: "flex", gap: "16px" } }); host.appendChild(el); return el; };
-  const clickable = (n, f) => { n.style.pointerEvents = "auto"; n.style.cursor = "pointer"; n.addEventListener("click", f); return n; };
-
-  /* constellations with Gray-coded labels [bits, I, Q]. PSK points lie on the radius sqrt(10), so every
-     method has the average symbol energy Es = 10 of 16-QAM with the levels -3, -1, 1, 3. */
-  const GRAY4 = { "00": -3, "01": -1, "11": 1, "10": 3 };
-  const R10 = Math.sqrt(10);
-  const CONST = {
-    bpsk: { k: 1, name: "BPSK", pts: [["1", R10, 0], ["0", -R10, 0]] },
-    qpsk: { k: 2, name: "QPSK", pts: ["11", "01", "00", "10"].map((b, i) => [b, R10 * Math.cos(TAU * (2 * i + 1) / 8), R10 * Math.sin(TAU * (2 * i + 1) / 8)]) },
-    "8psk": { k: 3, name: "8-PSK", pts: ["000", "001", "011", "010", "110", "111", "101", "100"].map((b, i) => [b, R10 * Math.cos(TAU * (2 * i + 1) / 16), R10 * Math.sin(TAU * (2 * i + 1) / 16)]) },
-    "16qam": { k: 4, name: "16-QAM", pts: [] },
+  // one decimal only when it is needed
+  const short = (v) => fix(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
+  const pts = (a) => a.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  // an arrow in SVG pixels: a line and a head of the same colour (cls "s1" ... "s5")
+  const arrow = (g, c) => {
+    const ln = g.appendChild(sv("line", { class: "pl-line s" + c })), hd = g.appendChild(sv("path", { class: "f" + c }));
+    return {
+      set(x1, y1, x2, y2) {
+        const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1), k = Math.min(16, L * 0.6);
+        const xe = x2 - k * Math.cos(a), ye = y2 - k * Math.sin(a), s = Math.sin(a) * 8, co = Math.cos(a) * 8;
+        ln.setAttribute("x1", x1); ln.setAttribute("y1", y1); ln.setAttribute("x2", xe); ln.setAttribute("y2", ye);
+        hd.setAttribute("d", L < 2 ? "" : "M" + x2 + "," + y2 + "L" + (xe + s) + "," + (ye - co) + "L" + (xe - s) + "," + (ye + co) + "Z");
+      },
+    };
   };
-  Object.keys(GRAY4).forEach((a) => Object.keys(GRAY4).forEach((b) => CONST["16qam"].pts.push([a + b, GRAY4[a], GRAY4[b]])));
-  const MODES = [["bpsk", "BPSK"], ["qpsk", "QPSK"], ["8psk", "8-PSK"], ["16qam", "16-QAM"]];
+  // distances in km on the series 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 for each decade from 10^e0 to 10^e1;
+  // a distance slider moves through the index of this list
+  const series = (e0, e1) => { const o = []; for (let e = e0; e < e1; e++) [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8].forEach((m) => o.push(+(m * Math.pow(10, e)).toPrecision(2))); o.push(Math.pow(10, e1)); return o; };
+  const kmText = (d) => (d < 1 ? fix(d * 1000, 0) + " m" : short(d) + " km");
 
-  // bit error rate against x = Eb/N0 (a ratio): exact for BPSK, DPSK and FSK, Gray-code approximation for M-QAM
-  const qamB = (M) => { const k = Math.log2(M); return (x) => 4 / k * (1 - 1 / Math.sqrt(M)) * D.Q(Math.sqrt(3 * k * x / (M - 1))); };
-  const BER = {
-    bpsk: (x) => D.Q(Math.sqrt(2 * x)), qam16: qamB(16), qam64: qamB(64), qam256: qamB(256),
-    dpsk: (x) => 0.5 * Math.exp(-x), fsk: (x) => D.Q(Math.sqrt(x)), ncfsk: (x) => 0.5 * Math.exp(-x / 2),
-  };
-  // Eb/N0 in dB that gives the bit error rate p
-  const need = (f, p) => { let lo = -5, hi = 40; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(undb(m)) > p) lo = m; else hi = m; } return lo; };
-
-  /* 1. the same bits grouped into symbols of k bits; each symbol is one of M = 2^k levels */
-  W.bitsSymbols = function (host, cfg) {
-    const bits = (cfg.bits || "101101001110").split("").map(Number), nb = bits.length;
-    const X0 = 160, BWd = 80, Y0 = 24, Yv = 82, mid = 216, amp = 92;
-    const C = App.canvas(host, App.BW, 320);
-    C.label(0, Y0, "bits", "l"); C.label(0, Yv, "symbol", "l"); C.label(0, mid, "signal", "l");
-    const g = C.add(sv("g")), wave = C.add(sv("path", { class: "pl-line s1" })), labs = [];
-    const bl = bits.map((b, j) => {
-      const n = clickable(C.label(X0 + (j + 0.5) * BWd, Y0, "", "c"), () => { bits[j] ^= 1; draw(); });
-      n.style.fontWeight = "700";
-      return n;
-    });
-    const read = ui.read("");
-    const seg = ui.seg([[1, "1 bit"], [2, "2 bits"], [3, "3 bits"], [4, "4 bits"]], cfg.k || 2, () => draw());
+  /* 1. radiation patterns: isotropic, half-wave dipole and a directional antenna cos^n with G = 2(n + 1) */
+  W.pattern = function (host, cfg) {
+    const row = pair(host), S = 420, cx = S / 2, cy = S / 2, R = 190;
+    const C = App.canvas(row, S, S);
+    C.add(sv("line", { x1: cx - R - 10, y1: cy, x2: cx + R + 10, y2: cy, class: "pl-grid" }));
+    C.add(sv("line", { x1: cx, y1: cy - R - 10, x2: cx, y2: cy + R + 10, class: "pl-grid" }));
+    const iso = C.add(sv("circle", { cx, cy, class: "pl-line pl-thin sd pl-dash" }));
+    const area = C.add(sv("path", { class: "pl-area f1" })), line = C.add(sv("path", { class: "pl-line s1" }));
+    const bw = C.add(sv("g")), ant = C.add(sv("g"));
+    // vertical half-wave dipole: t is measured from the horizontal, so the angle from the wire has the cosine sin(t)
+    const dip = (t) => { const c = Math.cos(t); return Math.abs(c) < 1e-9 ? 0 : Math.pow(Math.cos(Math.PI / 2 * Math.sin(t)) / c, 2); };
+    // half-power beamwidth of the dipole, found once
+    let dipBW = 0;
+    for (let a = 0; a < 90; a += 0.01) if (dip(a * RAD) < 0.5) { dipBW = 2 * a; break; }
+    const col = h("div", { style: { display: "flex", flexDirection: "column", gap: "16px", justifyContent: "center" } });
+    row.appendChild(col);
+    const seg = ui.seg([["iso", "Isotropic"], ["dipole", "Dipole"], ["dir", "Directional"]], cfg.mode || "dir", () => draw());
+    const sG = ui.slider("$G$ =", { min: 5, max: 30, step: 0.5, value: cfg.g == null ? 15 : cfg.g, digits: 1, unit: "dBi", w: 240 }, () => draw());
+    const r1 = ui.read(""), r2 = ui.read("");
+    col.append(ui.row(seg), ui.row(sG), ui.row(r1), ui.row(r2));
     function draw() {
-      const k = seg.get(), M = 1 << k, ns = nb / k, lev = (v) => mid - amp * (2 * v - (M - 1)) / (M - 1);
-      g.replaceChildren(); labs.splice(0).forEach((n) => n.remove());
-      bl.forEach((n, j) => (n.textContent = bits[j]));
-      for (let v = 0; v < M; v++) g.appendChild(sv("line", { x1: X0, y1: lev(v), x2: X0 + nb * BWd, y2: lev(v), class: "pl-grid" }));
-      let d = "";
-      for (let s = 0; s < ns; s++) {
-        const x0 = X0 + s * k * BWd, x1 = x0 + k * BWd;
-        let v = 0;
-        for (let j = 0; j < k; j++) v = 2 * v + bits[s * k + j];
-        g.appendChild(sv("rect", { x: x0 + 5, y: Y0 - 20, width: k * BWd - 10, height: 40, rx: 10, class: "pl-box" }));
-        g.appendChild(sv("line", { x1: x0, y1: mid - amp - 16, x2: x0, y2: mid + amp + 16, class: "pl-grid" }));
-        labs.push(C.label((x0 + x1) / 2, Yv, String(v), "c", "c1"));
-        d += (s ? "V" + lev(v) : "M" + x0 + "," + lev(v)) + "H" + x1;
-      }
-      g.appendChild(sv("line", { x1: X0 + nb * BWd, y1: mid - amp - 16, x2: X0 + nb * BWd, y2: mid + amp + 16, class: "pl-grid" }));
-      wave.setAttribute("d", d);
-      read.set("$M$ = " + M + " values, " + (k === 1 ? "$T_s = T_b$, $R_s = R_b$" : "$T_s = " + k + "T_b$, $R_s = R_b/" + k + "$"));
-    }
-    host.appendChild(ui.row(seg, read));
-    draw();
-    return null;
-  };
-
-  /* 2. one bit stream sent with ASK, FSK and BPSK (click a bit to change it) */
-  W.keying = function (host, cfg) {
-    const bits = (cfg.bits || "10110010").split("").map(Number), nb = bits.length;
-    const X0 = 160, BWd = 120, top = 46, LH = 96, Am = 34, fc = 2, f1 = 3, f0 = 1;
-    const C = App.canvas(host, App.BW, top + 4 * LH);
-    const ROWS = ["data", "ASK", "FSK", "BPSK"];
-    for (let k = 0; k <= nb; k++) C.add(sv("line", { x1: X0 + k * BWd, y1: top, x2: X0 + k * BWd, y2: top + 4 * LH, class: "pl-grid" }));
-    const paths = ROWS.map((name, i) => {
-      const mid = top + i * LH + LH / 2;
-      C.add(sv("line", { x1: X0, y1: mid, x2: X0 + nb * BWd, y2: mid, class: "pl-grid" }));
-      C.label(0, mid, name, "l", "c" + (i + 1));
-      return C.add(sv("path", { class: "pl-line s" + (i + 1) + (i ? " pl-thin" : "") }));
-    });
-    const labs = bits.map((b, k) => {
-      const n = clickable(C.label(X0 + (k + 0.5) * BWd, top / 2, "", "c"), () => { bits[k] ^= 1; draw(); });
-      n.style.fontWeight = "700";
-      return n;
-    });
-    function draw() {
-      const mids = ROWS.map((r, i) => top + i * LH + LH / 2);
-      let d = "";
-      bits.forEach((b, k) => { const y = mids[0] - Am * (b ? 1 : -1); d += (k ? "V" + y : "M" + X0 + "," + y) + "H" + (X0 + (k + 1) * BWd); });
-      paths[0].setAttribute("d", d);
-      const da = [], df = [], dp = [];
-      let ph = 0;
-      for (let px = 0; px <= nb * BWd; px++) {
-        const t = px / BWd, b = bits[Math.min(nb - 1, Math.floor(t))], x = (X0 + px).toFixed(1);
-        const c = Math.cos(TAU * fc * t);
-        da.push(x + "," + (mids[1] - Am * (b ? c : 0)).toFixed(1));
-        df.push(x + "," + (mids[2] - Am * Math.cos(ph)).toFixed(1));
-        dp.push(x + "," + (mids[3] - Am * (b ? c : -c)).toFixed(1));
-        ph += TAU * (b ? f1 : f0) / BWd;   // continuous phase
-      }
-      paths[1].setAttribute("d", "M" + da.join("L"));
-      paths[2].setAttribute("d", "M" + df.join("L"));
-      paths[3].setAttribute("d", "M" + dp.join("L"));
-      labs.forEach((n, k) => (n.textContent = bits[k]));
+      const mode = seg.get();
+      let G, P, hp;
+      if (mode === "iso") { G = 1; P = () => 1; hp = 0; }
+      else if (mode === "dipole") { G = 1.641; P = dip; hp = dipBW; }
+      else { G = Math.pow(10, sG.get() / 10); const n = G / 2 - 1; P = (t) => (Math.cos(t) > 0 ? Math.pow(Math.cos(t), n) : 0); hp = 2 * Math.acos(Math.pow(0.5, 1 / n)) / RAD; }
+      // the gain slider belongs to the directional antenna only
+      sG.el.style.visibility = mode === "dir" ? "" : "hidden";
+      const p = [];
+      for (let i = 0; i <= 1440; i++) { const t = i / 1440 * TAU, r = R * P(t); p.push([cx + r * Math.cos(t), cy - r * Math.sin(t)]); }
+      const d = pts(p) + "Z";
+      area.setAttribute("d", d); line.setAttribute("d", d);
+      iso.setAttribute("r", R / G); iso.style.display = mode === "iso" ? "none" : "";
+      bw.replaceChildren(); ant.replaceChildren();
+      if (hp) [1, -1].forEach((s) => bw.appendChild(sv("line", { x1: cx, y1: cy, x2: cx + R * Math.cos(s * hp / 2 * RAD), y2: cy - R * Math.sin(s * hp / 2 * RAD), class: "pl-line pl-thin s2 pl-dash" })));
+      if (mode === "dipole") [[-46, -5], [5, 46]].forEach(([a, b]) => ant.appendChild(sv("line", { x1: cx, y1: cy + a, x2: cx, y2: cy + b, class: "pl-line sx" })));
+      else if (mode === "dir") ant.appendChild(sv("path", { d: "M" + (cx - 14) + "," + (cy - 30) + "Q" + (cx + 16) + "," + cy + " " + (cx - 14) + "," + (cy + 30), class: "pl-line sx" }));
+      ant.appendChild(sv("circle", { cx, cy, r: 6, class: "pl-dot fd sx" }));
+      r1.set(mode === "dir" ? "as a power ratio: $G$ = <b>" + fix(G, G >= 100 ? 0 : 1) + "</b>" : "$G$ = <b>" + fix(10 * lg(G), mode === "dipole" ? 2 : 0) + " dBi</b> = " + fix(G, 2));
+      r2.set(hp ? "half-power beamwidth: <b>" + fix(hp, 1) + "°</b>" : "the same power in every direction");
     }
     draw();
     return null;
   };
 
-  /* 3. power spectral density of ASK, BPSK and FSK with rectangular pulses */
-  W.keySpec = function (host, cfg) {
-    const F = 5;
-    const P = App.plot(host, { w: App.BW, h: 300, x: [-F, F], y: [0, 1.5], xticks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], yticks: [], yaxisLine: false, grid: false, xlabel: "$(f - f_c)/R_b$", pad: { l: 40, r: 60, t: 10, b: 44 } });
+  /* 2. free-space path loss against distance (log scale) at four frequencies; the buttons are the legend */
+  W.fspl = function (host, cfg) {
+    const FS = [[900, "900 MHz"], [2400, "2.4 GHz"], [5800, "5.8 GHz"], [28000, "28 GHz"]];
+    const P = App.plot(host, { w: App.BW, h: 320, x: [-1, 2], y: [60, 170], xticks: [[-1, "0.1"], [0, "1"], [1, "10"], [2, "100"]], yticks: [60, 80, 100, 120, 140, 160], grid: true, xlabel: "$d$ (km)", ylabel: "$L_{fs}$ (dB)", pad: { l: 90, r: 40, t: 34, b: 44 } });
+    const gm = P.layer();
+    for (let e = -1; e < 2; e++) for (let k = 2; k <= 9; k++) { const x = e + lg(k); gm.appendChild(sv("line", { x1: P.X(x), y1: P.Y(60), x2: P.X(x), y2: P.Y(170), class: "pl-grid", opacity: 0.5 })); }
+    const L = (f, x) => 32.44 + 20 * lg(f) + 20 * x;
+    const lines = FS.map(([f], i) => P.line([-1, 2], [L(f, -1), L(f, 2)], "s" + (i + 1) + " pl-thin"));
+    const g = P.layer();
+    const read = ui.read(""), read2 = ui.read("");
+    const seg = ui.seg(FS, cfg.f || 2400, () => draw());
+    Array.from(seg.el.children).forEach((b, i) => (b.style.boxShadow = "inset 0 -6px 0 var(--c" + (i + 1) + ")"));
+    const DS = series(-1, 2);
+    const sD = ui.slider("$d$ =", { min: 0, max: DS.length - 1, step: 1, value: DS.indexOf(cfg.d || 5), fmt: (i) => kmText(DS[i]), w: 300 }, () => draw());
+    function draw() {
+      const f = seg.get(), i = FS.findIndex((x) => x[0] === f), x = lg(DS[sD.get()]);
+      lines.forEach((ln, j) => ln.setAttribute("class", "pl-line s" + (j + 1) + (j === i ? "" : " pl-thin")));
+      P.clear(g);
+      P.vline(x, "sd pl-dash", g);
+      P.dot(x, L(f, x), "f" + (i + 1) + " s" + (i + 1), 8, g);
+      const x2 = x + lg(2);
+      if (x2 <= 2) P.dot(x2, L(f, x2), "fb s" + (i + 1), 7, g);
+      read.set("$L_{fs}$ = <b>" + fix(L(f, x), 1) + " dB</b>");
+      read2.set("at twice the distance: " + fix(L(f, x) + 20 * lg(2), 1) + " dB");
+    }
+    host.append(ui.row(seg, read), ui.row(sD, read2));
+    draw();
+    return null;
+  };
+
+  /* 3. link budget as a waterfall: Pt, cable, antenna, path loss, antenna, cable -> Pr, against the sensitivity */
+  W.linkBudget = function (host, cfg) {
+    const f = cfg.f || 5800, Pt = 20, Lt = 2, Lr = 2, Smin = -80;
+    const P = App.plot(host, { w: App.BW, h: 320, x: [-0.6, 7.2], y: [-120, 60], xticks: [], yticks: [-120, -100, -80, -60, -40, -20, 0, 20, 40, 60], grid: true, ylabel: "dBm", pad: { l: 90, r: 20, t: 34, b: 44 } });
+    ["$P_t$", "$L_t$", "$G_t$", "$L_{fs}$", "$G_r$", "$L_r$", "$P_r$"].forEach((n, i) => P.labelPx(P.X(i), P.Y(-120) + 6, n, "t"));
+    P.seg(-0.6, Smin, 6.4, Smin, "s5 pl-thin pl-dash");
+    P.label(6.45, Smin, "$S_{\\min}$", "l", "c5");
     const g = P.layer(), labs = [];
     const read = ui.read("");
-    const seg = ui.seg([["ask", "ASK"], ["bpsk", "BPSK"], ["fsk", "FSK"]], cfg.mode || "bpsk", () => draw());
-    const sD = ui.slider("$|f_1 - f_0|$ =", { min: 1, max: 4, step: 0.5, value: cfg.df || 2, digits: 1, unit: "$R_b$", w: 200 }, () => draw());
-    const s2 = (x) => { const s = D.sinc(x); return s * s; };
+    const sD = ui.slider("$d$ =", { min: 1, max: 40, step: 0.5, value: cfg.d || 12, digits: 1, unit: "km", w: 260 }, () => draw());
+    const sG = ui.slider("$G_t = G_r$ =", { min: 10, max: 35, step: 0.5, value: cfg.g || 25, digits: 1, unit: "dBi", w: 220 }, () => draw());
+    const bar = (i, a, b, cls) => {
+      const y0 = Math.min(a, b), y1 = Math.max(a, b);
+      g.appendChild(sv("rect", { x: P.X(i - 0.3), y: P.Y(y1), width: P.X(0.6) - P.X(0), height: Math.max(2, P.Y(y0) - P.Y(y1)), class: cls }));
+    };
     function draw() {
-      const m = seg.get(), d = sD.get(), xs = D.linspace(-F, F, 1001);
-      sD.el.style.visibility = m === "fsk" ? "visible" : "hidden";
+      const d = sD.get(), G = sG.get(), Lp = 32.44 + 20 * lg(f) + 20 * lg(d);
+      const steps = [Pt, -Lt, G, -Lp, G, -Lr];
       P.clear(g); labs.splice(0).forEach((n) => n.remove());
-      // FSK is two OOK signals, at f0 and at f1; each OOK signal has a carrier line
-      const cs = m === "fsk" ? [-d / 2, d / 2] : [0];
-      let ys = xs.map((x) => cs.reduce((a, c) => a + s2(x - c), 0));
-      const mx = Math.max(...ys);
-      ys = ys.map((y) => y / mx);
-      P.area(xs, ys, "f1", 0, g); P.line(xs, ys, "s1", g);
-      if (m !== "bpsk") P.stems(cs, cs.map(() => 1.12), "2", { arrow: true }, g);
-      const lo = cs[0] - 1, hi = cs[cs.length - 1] + 1, yb = 1.26;
-      P.seg(lo, 0, lo, yb, "sd pl-thin pl-dash", g); P.seg(hi, 0, hi, yb, "sd pl-thin pl-dash", g);
-      P.seg(lo, yb, hi, yb, "sx pl-thin", g);
-      labs.push(P.label((lo + hi) / 2, yb + 0.02, "$B_T$", "b"));
-      read.set(m === "fsk" ? "$B_T \\approx |f_1 - f_0| + 2R_b$ = <b>" + num(d + 2, 1) + "$R_b$</b>"
-        : "$B_T = 2R_b$. " + (m === "ask" ? "Half of the power is in the carrier line." : "There is no carrier line."));
-    }
-    host.append(ui.row(seg, sD), ui.row(read));
-    draw();
-    return null;
-  };
-
-  /* 4. a constellation point and the carrier of that symbol: amplitude A and phase phi */
-  W.iqPoint = function (host, cfg) {
-    const L = 4.6, row = pair(host);
-    const tk = [[-3, "−3"], [-1, "−1"], [1, "1"], [3, "3"]];
-    const C = App.plot(row, { w: 380, h: 380, x: [-L, L], y: [-L, L], xticks: tk, yticks: tk, grid: false, xaxis: "zero", yaxis: "zero", xlabel: "$I$", ylabel: "$Q$", pad: { l: 56, r: 20, t: 38, b: 38 } });
-    const P = App.plot(row, { w: App.BW - 396, h: 380, x: [0, 1], y: [-4.8, 4.8], xticks: [[0, "0"], [1, "$T_s$"]], yticks: [], yaxisLine: false, xaxis: "zero", grid: false, xlabel: "$t$", pad: { l: 30, r: 60, t: 14, b: 44 } });
-    const gC = C.layer(), gP = P.layer(), labs = [];
-    const ts = D.linspace(0, 1, 601), fc = 3;
-    P.line(ts, ts.map((t) => Math.cos(TAU * fc * t)), "sd pl-thin pl-dash");
-    const wave = P.line([], [], "s1");
-    const read = ui.read("");
-    let pick = cfg.pick || null;
-    const seg = ui.seg(MODES, cfg.mode || "16qam", () => { pick = null; draw(); });
-    function draw() {
-      const m = CONST[seg.get()];
-      if (!pick || !m.pts.some((p) => p[0] === pick)) pick = m.pts[0][0];
-      gC.replaceChildren(); P.clear(gP); labs.splice(0).forEach((n) => n.remove());
-      const [, I, Q] = m.pts.find((p) => p[0] === pick), A = Math.hypot(I, Q), phi = Math.atan2(Q, I);
-      C.seg(0, 0, I, Q, "s2 pl-thin", gC);
-      m.pts.forEach(([b, x, y]) => {
-        const on = b === pick, dot = C.dot(x, y, on ? "f2 s2" : "f1 s1", on ? 11 : 8, gC);
-        dot.style.cursor = "pointer";
-        dot.addEventListener("click", () => { pick = b; draw(); });
-        if (m.k < 4) {
-          // bit labels outside the circle (above the points for BPSK)
-          const a = Math.atan2(y, x), lx = m.k === 1 ? x : x + 1.05 * Math.cos(a), ly = m.k === 1 ? y + 0.95 : y + 1.05 * Math.sin(a);
-          labs.push(C.label(lx, ly, b, "c", on ? "c2" : ""));
-        }
+      let lev = -120, prev = 0;
+      steps.forEach((s, i) => {
+        const a = i ? prev : -120, b = i ? prev + s : s;
+        bar(i, a, b, "pl-dot " + (i === 0 ? "f1 s1" : s > 0 ? "f3 s3" : "f2 s2"));
+        if (i) g.appendChild(sv("line", { x1: P.X(i - 1 + 0.3), y1: P.Y(prev), x2: P.X(i - 0.3), y2: P.Y(prev), class: "pl-line pl-thin sd pl-dash" }));
+        labs.push(P.label(i, Math.max(a, b), (i ? (s > 0 ? "+" : "−") : "") + short(Math.abs(s)), "b"));
+        prev = b;
       });
-      P.set(wave, ts, ts.map((t) => I * Math.cos(TAU * fc * t) - Q * Math.sin(TAU * fc * t)));
-      P.hline(A, "s2 pl-dash", gP); P.hline(-A, "s2 pl-dash", gP);
-      labs.push(P.label(1, A, "$A$", "l", "c2"));
-      read.set("<b>" + pick + "</b>: $(I, Q)$ = (" + num(I) + ", " + num(Q) + "), $A$ = " + fix(A, 2) + ", $\\phi$ = " + fix(phi * 180 / Math.PI, 1) + "°");
+      lev = prev;
+      g.appendChild(sv("line", { x1: P.X(5.3), y1: P.Y(lev), x2: P.X(5.7), y2: P.Y(lev), class: "pl-line pl-thin sd pl-dash" }));
+      const M = lev - Smin;
+      if (M >= 0) { bar(6, -120, Smin, "pl-dot f1 s1"); bar(6, Smin, lev, "pl-dot f3 s3"); }
+      else { bar(6, -120, lev, "pl-dot f1 s1"); bar(6, lev, Smin, "pl-dot fb s5"); }
+      labs.push(P.label(6, Math.max(lev, Smin), fix(lev, 1), "b"));
+      read.set("$L_{fs}$ = " + fix(Lp, 1) + " dB, $P_r$ = " + fix(lev, 1) + " dBm, margin <b>" + fix(M, 1) + " dB</b>" + (M < 0 ? ": the link fails" : ""));
     }
-    host.appendChild(ui.row(seg, read));
+    host.append(ui.row(sD, sG), ui.row(read));
     draw();
     return null;
   };
 
-  /* 5. coherent BPSK detection: received signal, product with the carrier, integrate and dump */
-  W.corrDetect = function (host, cfg) {
-    const bits = (cfg.bits || "10110100").split("").map(Number), nb = bits.length, spb = 64, NS = nb * spb, fc = 3;
-    // white noise limited to the receiver band fc - 2Rb .. fc + 2Rb, scaled to unit power
-    const re = gaussian(NS, cfg.seed || 7), im = new Array(NS).fill(0);
-    D.fft(re, im);
-    for (let k = 0; k < NS; k++) { const f = Math.abs(k < NS / 2 ? k : k - NS) / nb; if (f < fc - 2 || f > fc + 2) { re[k] = 0; im[k] = 0; } }
-    D.fft(re, im, true);
-    const pw = Math.sqrt(re.reduce((a, v) => a + v * v, 0) / NS), nz = re.map((v) => v / pw);
-    const car = Array.from({ length: NS }, (_, i) => Math.cos(TAU * fc * (i + 0.5) / spb));
-    const xs = Array.from({ length: NS }, (_, i) => (i + 0.5) / spb);
-    const ticks = Array.from({ length: nb + 1 }, (_, k) => [k, ""]);
-    const mk = (hh, y, pad, name) => {
-      const P = App.plot(host, { w: App.BW, h: hh, x: [0, nb], y: [-y, y], xticks: ticks, yticks: [], yaxisLine: false, xaxis: "zero", grid: true, pad: Object.assign({ l: 150, r: 30 }, pad) });
-      P.labelPx(140, P.Y(0), name, "r");
-      return P;
+  /* 4. the three propagation modes over the curved earth, with moving pulses */
+  W.modes = function (host) {
+    const C = App.canvas(host, App.BW, 420);
+    const Re = 2600, cxE = 560, cyE = 360 + Re;
+    const surf = (x, a) => [x, cyE - Math.sqrt((Re + (a || 0)) ** 2 - (x - cxE) ** 2)];
+    const arc = (x0, x1, a, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(surf(x0 + (x1 - x0) * i / n, a)); return o; };
+    // ionosphere band and the earth
+    const band = arc(-10, 1130, 250, 60).concat(arc(1130, -10, 300, 60));
+    C.add(sv("path", { d: pts(band) + "Z", class: "pl-area f4" }));
+    C.label(cxE, surf(cxE, 275)[1], "ionosphere", "c", "c4");
+    C.add(sv("path", { d: pts(arc(-10, 1130, 0, 80).concat([[1130, 420], [-10, 420]])) + "Z", class: "pl-area f3" }));
+    C.add(sv("path", { d: pts(arc(-10, 1130, 0, 80)), class: "pl-line pl-thin s3" }));
+    const tower = (x, ht) => { const b = surf(x), t = [x, b[1] - ht]; C.add(sv("line", { x1: x, y1: b[1], x2: x, y2: t[1], class: "pl-line sx" })); C.add(sv("circle", { cx: x, cy: t[1], r: 6, class: "pl-dot fd sx" })); return t; };
+    const tx = tower(110, 60), rxS = tower(430, 60), rxK = tower(1040, 50), rxG = surf(760);
+    C.add(sv("rect", { x: rxG[0] - 9, y: rxG[1] - 18, width: 18, height: 18, rx: 3, class: "pl-dot fd sx" }));
+    // paths as point lists: ground wave, sky wave, space wave (direct and reflected)
+    const gp = surf(270);
+    const paths = [
+      { c: 3, p: arc(116, 750, 7, 60) },
+      { c: 2, p: [tx, surf(590, 250), rxK] },
+      { c: 1, p: [tx, rxS] },
+      { c: 1, p: [tx, gp, rxS], thin: true },
+    ];
+    paths.forEach((q) => C.add(sv("path", { d: pts(q.p), class: "pl-line s" + q.c + (q.thin ? " pl-thin pl-dash" : "") })));
+    C.label(560, surf(560)[1] + 30, "ground wave", "c", "c3");
+    C.label(840, 200, "sky wave", "bl", "c2");
+    C.label(rxS[0] + 16, rxS[1] - 4, "space wave", "l", "c1");
+    // pulses that move along each path at the same speed
+    const lens = paths.map((q) => { const s = [0]; for (let i = 1; i < q.p.length; i++) s.push(s[i - 1] + Math.hypot(q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1])); return s; });
+    const at = (k, u) => {
+      const q = paths[k].p, s = lens[k], L = s[s.length - 1], t = (u % 1) * L;
+      let i = 1; while (i < s.length - 1 && s[i] < t) i++;
+      const r = (t - s[i - 1]) / (s[i] - s[i - 1] || 1);
+      return [q[i - 1][0] + r * (q[i][0] - q[i - 1][0]), q[i - 1][1] + r * (q[i][1] - q[i - 1][1])];
     };
-    const A = mk(136, 3.2, { t: 40, b: 4 }, "$r(t)$"), B = mk(86, 2.5, { t: 4, b: 4 }, "product"), Cp = mk(136, 2, { t: 6, b: 40 }, "integrator");
-    A.labelPx(140, 20, "sent", "r", "dim"); Cp.labelPx(140, 136 - 20, "decided", "r", "dim");
-    bits.forEach((b, k) => A.labelPx(A.X(k + 0.5), 2, String(b), "t"));
-    const wr = A.line([], [], "s1 pl-thin"), wp = B.line([], [], "s3 pl-thin"), wi = Cp.line([], [], "s4");
-    const gC = Cp.layer(), labs = [];
-    const read = ui.read("");
-    const sE = ui.slider("$E_b/N_0$ =", { min: -2, max: 14, step: 1, value: cfg.eb == null ? 6 : cfg.eb, digits: 0, unit: "dB", w: 300 }, () => draw());
-    function draw() {
-      const s = Math.sqrt(2 / undb(sE.get()));
-      const r = xs.map((x, i) => (bits[Math.floor(i / spb)] ? 1 : -1) * car[i] + s * nz[i]);
-      const p = r.map((v, i) => v * car[i]);
-      // integrate over each bit, normalized so that the output is +1 or -1 without noise
-      const ix = [], iy = [], z = [];
-      let acc = 0;
-      p.forEach((v, i) => {
-        if (i % spb === 0) { acc = 0; ix.push(i / spb, i / spb); iy.push(null, 0); }
-        acc += v / (spb / 2);
-        ix.push((i + 1) / spb); iy.push(acc);
-        if ((i + 1) % spb === 0) z.push(acc);
-      });
-      A.set(wr, xs, r.map((v) => clamp(v, 3.1)));
-      B.set(wp, xs, p.map((v) => clamp(v, 2.45)));
-      Cp.set(wi, ix, iy.map((v) => (v == null ? null : clamp(v, 1.95))));
-      Cp.clear(gC); labs.splice(0).forEach((n) => n.remove());
-      let err = 0;
-      z.forEach((v, k) => {
-        const dec = v > 0 ? 1 : 0, bad = dec !== bits[k];
-        if (bad) err++;
-        Cp.dot(k + 1, clamp(v, 1.95), bad ? "f2 s2" : "f4 s4", 7, gC);
-        const n = Cp.labelPx(Cp.X(k + 0.5), 136 - 2, String(dec), "b", bad ? "c2" : "");
-        if (bad) n.style.fontWeight = "700";
-        labs.push(n);
-      });
-      read.set("bit errors: <b>" + err + "</b> of " + nb);
-    }
-    host.appendChild(ui.row(sE, read));
-    draw();
-    return null;
+    const dots = [];
+    paths.forEach((q, k) => { if (q.thin) return; for (let j = 0; j < 3; j++) dots.push({ k, j, el: C.add(sv("circle", { r: 8, class: "pl-dot fb s" + q.c })) }); });
+    const place = (t) => dots.forEach((o) => {
+      const L = lens[o.k][lens[o.k].length - 1], [x, y] = at(o.k, (t * 220 / L) + o.j / 3);
+      o.el.setAttribute("cx", x.toFixed(1)); o.el.setAttribute("cy", y.toFixed(1));
+    });
+    place(0.4);
+    const loop = App.anim.loop((t) => place(t + 0.4));
+    return { onShow: () => loop.start(), onHide: () => loop.stop() };
   };
 
-  /* 6. received constellation points with Gaussian noise, decision boundaries and symbol errors */
-  W.constNoise = function (host, cfg) {
-    const N = 1000, L = 5.6, rn = D.rng(41), sym = Array.from({ length: N }, () => rn()), nI = gaussian(N, 53), nQ = gaussian(N, 59);
-    const row = pair(host);
-    const P = App.plot(row, { w: 400, h: 400, x: [-L, L], y: [-L, L], xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "$I$", ylabel: "$Q$", pad: { l: 16, r: 26, t: 26, b: 16 } });
-    const g = P.layer();
-    const side = h("div", { style: { display: "flex", flexDirection: "column", justifyContent: "center", gap: "20px" } });
-    row.appendChild(side);
-    const r1 = ui.read(""), r2 = ui.read(""), r3 = ui.read("");
-    const seg = ui.seg(MODES, cfg.mode || "16qam", () => draw());
-    const sE = ui.slider("$E_b/N_0$ =", { min: 0, max: 20, step: 1, value: cfg.eb == null ? 10 : cfg.eb, digits: 0, unit: "dB", w: 300 }, () => draw());
-    const pct = (p) => { const v = 100 * p; return (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + " %"; };
-    // symbol error rate against Es/N0 (a ratio)
-    const SER = {
-      bpsk: (e) => D.Q(Math.sqrt(2 * e)),
-      qpsk: (e) => { const p = D.Q(Math.sqrt(e)); return 1 - (1 - p) * (1 - p); },
-      "8psk": (e) => 2 * D.Q(Math.sqrt(2 * e) * Math.sin(Math.PI / 8)),
-      "16qam": (e) => { const p = 1.5 * D.Q(Math.sqrt(e / 5)); return 1 - (1 - p) * (1 - p); },
+  /* 5. sky wave over the curved earth (true scale): rays at many angles meet a layer at 300 km */
+  W.skyWave = function (host, cfg) {
+    const Hc = 370, C = App.canvas(host, App.BW, Hc);
+    const R = 6370, hL = 300, s = 0.28, cxE = 560, cyE = 240 + R * s, phT = -0.3;
+    const P = (ph, a) => [cxE + (R + a) * s * Math.sin(ph), cyE - (R + a) * s * Math.cos(ph)];
+    const arcP = (a, b, alt, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(P(a + (b - a) * i / n, alt)); return o; };
+    C.add(sv("path", { d: pts(arcP(-0.34, 0.34, 260, 80).concat(arcP(0.34, -0.34, 340, 80))) + "Z", class: "pl-area f4" }));
+    C.add(sv("path", { d: pts(arcP(-0.34, 0.34, 0, 120).concat([[1130, Hc + 10], [-10, Hc + 10]])) + "Z", class: "pl-area f3" }));
+    C.add(sv("path", { d: pts(arcP(-0.34, 0.34, 0, 120)), class: "pl-line pl-thin s3" }));
+    const lab = P(0.22, 345);
+    C.label(lab[0], lab[1] - 4, "ionosphere, 300 km", "b", "c4");
+    const g = C.add(sv("g")), skip = C.add(sv("path", { class: "pl-line s2" }));
+    skip.style.strokeWidth = "8";
+    const tx = P(phT, 0);
+    C.add(sv("circle", { cx: tx[0], cy: tx[1], r: 7, class: "pl-dot fd sx" }));
+    const skipLab = C.label(0, 0, "skip distance", "t", "c2");
+    const read = ui.read("");
+    const sF = ui.slider("$f$ =", { min: 2, max: 30, step: 0.5, value: cfg.f || 14, digits: 1, unit: "MHz", w: 180 }, () => draw());
+    const sC = ui.slider("$f_c$ =", { min: 3, max: 12, step: 0.5, value: cfg.fc || 7, digits: 1, unit: "MHz", w: 180 }, () => draw());
+    // incidence angle at the layer and the central angle to the reflection point, for the elevation b
+    const geo = (b) => { const ti = Math.asin(R * Math.cos(b) / (R + hL)); return { ti, dph: Math.PI / 2 - b - ti }; };
+    // extend the line p0 -> p1 to the top or the right edge of the canvas
+    const toEdge = (p0, p1) => {
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      let t = (4 - p0[1]) / dy;
+      if (p0[0] + t * dx > App.BW - 4) t = (App.BW - 4 - p0[0]) / dx;
+      return [p0[0] + t * dx, p0[1] + t * dy];
     };
     function draw() {
-      const key = seg.get(), m = CONST[key], k = m.k, M = m.pts.length, es = k * undb(sE.get());
-      const s = Math.sqrt(10 / (2 * es));   // noise rms on each axis; Es = 10
-      P.clear(g);
-      // decision boundaries
-      const bd = { bpsk: [0], qpsk: [0, 90], "8psk": [0, 45, 90, 135], "16qam": [] }[key];
-      bd.forEach((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180), t = L / Math.max(Math.abs(c), Math.abs(sn)); P.seg(-t * sn, t * c, t * sn, -t * c, "sd pl-thin pl-dash", g); });
-      if (key === "16qam") [-2, 0, 2].forEach((v) => { P.seg(v, -L, v, L, "sd pl-thin pl-dash", g); P.seg(-L, v, L, v, "sd pl-thin pl-dash", g); });
-      let ok = "", bad = "", err = 0;
-      for (let i = 0; i < N; i++) {
-        const p = m.pts[Math.floor(sym[i] * M)], x = p[1] + s * nI[i], y = p[2] + s * nQ[i];
-        let best = p, bdd = Infinity;
-        m.pts.forEach((q) => { const dd = (q[1] - x) * (q[1] - x) + (q[2] - y) * (q[2] - y); if (dd < bdd) { bdd = dd; best = q; } });
-        const c = "M" + (P.X(clamp(x, L - 0.1)) - 3).toFixed(1) + "," + P.Y(clamp(y, L - 0.1)).toFixed(1) + "a3,3 0 1,0 6,0a3,3 0 1,0 -6,0";
-        if (best !== p) { err++; bad += c; } else ok += c;
+      const f = sF.get(), fc = sC.get();
+      g.replaceChildren();
+      for (let bd = 1; bd < 90; bd += 5) {
+        const b = bd * RAD, { ti, dph } = geo(b), top = P(phT + dph, hL);
+        if (f <= fc / Math.cos(ti)) g.appendChild(sv("path", { d: pts([tx, top, P(phT + 2 * dph, 0)]), class: "pl-line pl-thin s1" }));
+        else g.appendChild(sv("path", { d: pts([tx, toEdge(tx, top)]), class: "pl-line pl-thin sd pl-dash" }));
       }
-      g.appendChild(sv("path", { d: ok, class: "f1" })).style.fillOpacity = 0.45;
-      g.appendChild(sv("path", { d: bad, class: "f2" }));
-      m.pts.forEach((q) => { P.dot(q[1], q[2], "sx", 6, g).style.fill = "var(--axis)"; });
-      r1.set("$E_s/N_0 = kE_b/N_0$ = " + fix(db(es), 1) + " dB");
-      const ps = SER[key](es);
-      r2.set("symbol errors: <b>" + err + "</b> of " + N + (err ? " (" + pct(err / N) + ")" : ""));
-      r3.set("theory: $P_s$ " + (ps < 1e-5 ? "< 0.001 %" : "= " + pct(ps)));
+      // the skip ray meets the layer at cos(ti) = fc / f
+      skip.setAttribute("d", ""); skipLab.style.display = "none";
+      if (f <= fc) { read.set("all rays return"); return; }
+      const ti = Math.acos(fc / f), cb = Math.sin(ti) * (R + hL) / R;
+      if (cb > 1) { read.set("no ray returns"); return; }
+      const b = Math.acos(cb), dph = Math.PI / 2 - b - ti, top = P(phT + dph, hL), land = P(phT + 2 * dph, 0);
+      g.appendChild(sv("path", { d: pts([tx, top, land]), class: "pl-line s2" }));
+      skip.setAttribute("d", pts(arcP(phT, phT + 2 * dph, 0, 60)));
+      const m = P(phT + dph, 0);
+      skipLab.style.display = ""; skipLab.style.left = Math.max(m[0], 100) + "px"; skipLab.style.top = (m[1] + 8) + "px";
+      read.set("skip distance: <b>" + fix(2 * R * dph, 0) + " km</b>");
     }
-    side.append(ui.row(seg), ui.row(sE), ui.row(r1), ui.row(r2), ui.row(r3));
+    host.append(ui.row(sF, sC, read));
     draw();
     return null;
   };
 
-  /* 7. raised-cosine pulses: the spectrum for the roll-off alpha, and pulses with no ISI at the sampling instants */
-  W.raisedCos = function (host, cfg) {
-    const T = App.plot(host, { w: App.BW, h: 150, x: [-1.15, 1.15], y: [0, 1.3], xticks: [[-1, "$-R_s$"], [-0.5, "$-R_s/2$"], [0, "0"], [0.5, "$R_s/2$"], [1, "$R_s$"]], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$", pad: { l: 150, r: 150, t: 10, b: 44 } });
-    T.labelPx(140, T.Y(0.5), "spectrum", "r");
-    T.line([-0.5, -0.5, 0.5, 0.5], [0, 1, 1, 0], "sd pl-thin pl-dash");
-    const B = App.plot(host, { w: App.BW, h: 200, x: [-1.5, 8.5], y: [-1.9, 1.9], xticks: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k, ""]), yticks: [], yaxisLine: false, xaxis: "zero", grid: true, xlabel: "$t$", pad: { l: 150, r: 40, t: 8, b: 8 } });
-    B.labelPx(140, B.Y(0), "pulses", "r");
-    const gT = T.layer(), gB = B.layer();
-    const a8 = cfg.symbols || [1, 1, -1, 1, -1, -1, 1, -1];
+  /* 6. radio horizon: two towers over the 4/3 earth, drawn with the earth bulge h = x^2 / 16.97 (x in km, h in m) */
+  W.horizon = function (host, cfg) {
+    const P = App.plot(host, { w: App.BW, h: 330, x: [-6, 160], y: [-320, 50], xticks: [0, 20, 40, 60, 80, 100, 120, 140, 160], yticks: [], yaxisLine: false, grid: false, xlabel: "km", pad: { l: 70, r: 40, t: 12, b: 44 } });
+    const g = P.layer(), labs = [];
     const read = ui.read("");
-    const sA = ui.slider("$\\alpha$ =", { min: 0, max: 1, step: 0.05, value: cfg.a == null ? 0.35 : cfg.a, digits: 2, w: 220 }, () => draw());
-    // f in units of Rs, t in units of Ts
-    const H = (f, a) => { const u = Math.abs(f), f1 = (1 - a) / 2; return u <= f1 ? 1 : u > (1 + a) / 2 ? 0 : 0.5 * (1 + Math.cos(Math.PI / a * (u - f1))); };
-    const p = (t, a) => { const q = 2 * a * t; return Math.abs(Math.abs(q) - 1) < 1e-6 ? Math.PI / 4 * D.sinc(1 / (2 * a)) : D.sinc(t) * Math.cos(Math.PI * a * t) / (1 - q * q); };
+    const s1 = ui.slider("$h_1$ =", { min: 1, max: 300, step: 1, value: cfg.h1 || 100, digits: 0, unit: "m", w: 260 }, () => draw());
+    const s2 = ui.slider("$h_2$ =", { min: 1, max: 300, step: 1, value: cfg.h2 || 10, digits: 0, unit: "m", w: 260 }, () => draw());
     function draw() {
-      const a = sA.get(), fs = D.linspace(-1.15, 1.15, 921), ts = D.linspace(-1.5, 8.5, 801);
-      T.clear(gT); B.clear(gB);
-      const Hs = fs.map((f) => H(f, a));
-      T.area(fs, Hs, "f1", 0, gT); T.line(fs, Hs, "s1", gT);
-      T.dot(-(1 + a) / 2, 0, "f2 s2", 7, gT); T.dot((1 + a) / 2, 0, "f2 s2", 7, gT);
-      const sum = ts.map(() => 0);
-      a8.forEach((v, k) => {
-        const ys = ts.map((t) => v * p(t - k, a));
-        ys.forEach((y, i) => (sum[i] += y));
-        B.line(ts, ys, "sd pl-thin", gB);
-      });
-      B.line(ts, sum.map((v) => clamp(v, 1.85)), "s1", gB);
-      a8.forEach((v, k) => B.dot(k, v, "f2 s2", 7, gB));
-      read.set("$B = (1 + \\alpha)R_s/2$ = <b>" + num((1 + a) / 2, 3) + "$R_s$</b>, on a carrier $B_T$ = " + num(1 + a, 2) + "$R_s$");
+      const h1 = s1.get(), h2 = s2.get(), d1 = 4.12 * Math.sqrt(h1), d2 = 4.12 * Math.sqrt(h2), x2 = d1 + d2;
+      P.clear(g); labs.splice(0).forEach((n) => n.remove());
+      const xs = D.linspace(-6, 160, 333), ys = xs.map((x) => Math.max(-320, -((x - d1) ** 2) / 16.97));
+      P.area(xs, ys, "f3", -320, g);
+      P.line(xs, ys, "s3 pl-thin", g);
+      P.seg(0, -h1, 0, 0, "sx", g); P.seg(x2, -h2, x2, 0, "sx", g);
+      P.seg(0, 0, x2, 0, "s1", g);
+      P.dot(0, 0, "fd sx", 6, g); P.dot(x2, 0, "fd sx", 6, g); P.dot(d1, 0, "f2 s2", 7, g);
+      // (at least 24 m below the line of sight, so a short tower label does not touch the line)
+      labs.push(P.label(-1.5, -Math.max(h1 / 2, 24), "$h_1$", "r"), P.label(x2 + 1.5, -Math.max(h2 / 2, 24), "$h_2$", "l"));
+      labs.push(P.label(d1 / 2, 4, "$d_1$", "b"), P.label(d1 + d2 / 2, 4, "$d_2$", "b"));
+      read.set("$d$ = 4.12(√" + h1 + " + √" + h2 + ") = " + fix(d1, 1) + " + " + fix(d2, 1) + " = <b>" + fix(x2, 1) + " km</b>");
     }
-    host.appendChild(ui.row(sA, read));
+    host.append(ui.row(s1, s2), ui.row(read));
     draw();
     return null;
   };
 
-  /* 8. bit error rate against Eb/N0 (log scale); the segmented buttons double as the legend */
-  W.berCurves = function (host, cfg) {
-    const SETS = {
-      mary: { x: 24, ticks: [0, 4, 8, 12, 16, 20, 24], c: [["bpsk", "BPSK, QPSK"], ["qam16", "16-QAM"], ["qam64", "64-QAM"], ["qam256", "256-QAM"]] },
-      binary: { x: 16, ticks: [0, 2, 4, 6, 8, 10, 12, 14, 16], c: [["bpsk", "BPSK"], ["dpsk", "DPSK"], ["fsk", "coherent FSK"], ["ncfsk", "noncoherent FSK"]] },
-    };
-    const S = SETS[cfg.set || "mary"], X = S.x;
-    const yt = [[0, "1"]].concat([1, 2, 3, 4, 5, 6, 7].map((e) => [-e, "$10^{-" + e + "}$"]));
-    const P = App.plot(host, { w: App.BW, h: 320, x: [0, X], y: [-7, 0], xticks: S.ticks, yticks: yt, grid: true, ylabel: "$P_b$", pad: { l: 100, r: 60, t: 30, b: 44 } });
-    // the axis name sits at the lower left, where no curve passes
-    P.labelPx(P.X(0) + 14, P.Y(-7) - 6, "$E_b/N_0$ (dB)", "bl");
-    const xs = D.linspace(0, X, 481), g = P.layer();
-    const curves = S.c.map(([key], i) => P.line(xs, xs.map((x) => { const y = Math.log10(BER[key](undb(x))); return y < -7.05 ? null : Math.min(0, y); }), "s" + (i + 1) + " pl-thin"));
-    const read = ui.read("");
-    const seg = ui.seg(S.c, cfg.mode || S.c[0][0], () => draw());
-    Array.from(seg.el.children).forEach((b, i) => (b.style.boxShadow = "inset 0 -6px 0 var(--c" + (i + 1) + ")"));
-    const sE = ui.slider("$E_b/N_0$ =", { min: 0, max: X, step: 0.1, value: cfg.eb == null ? 9.6 : cfg.eb, digits: 1, unit: "dB", w: 320 }, () => draw());
-    function draw() {
-      const key = seg.get(), i = S.c.findIndex((c) => c[0] === key), eb = sE.get(), pb = BER[key](undb(eb));
-      curves.forEach((c, j) => c.setAttribute("class", "pl-line s" + (j + 1) + (j === i ? "" : " pl-thin")));
-      P.clear(g);
-      P.vline(eb, "sd pl-dash", g);
-      if (Math.log10(pb) >= -7) P.dot(eb, Math.log10(pb), "f" + (i + 1) + " s" + (i + 1), 8, g);
-      read.set(S.c[i][1] + " at " + fix(eb, 1) + " dB: $P_b$ = <b>" + sci(pb, 1) + "</b>");
-    }
-    host.append(ui.row(seg), ui.row(sE, read));
-    draw();
-    return null;
-  };
-
-  /* 9. adaptive modulation: the fastest uncoded method with Pb = 1e-6 at each SNR (B = Rs), and the Shannon limit */
-  W.adaptive = function (host, cfg) {
-    const X = 36;
-    const MCS = [["BPSK", 1, "bpsk"], ["QPSK", 2, "bpsk"], ["16-QAM", 4, "qam16"], ["64-QAM", 6, "qam64"], ["256-QAM", 8, "qam256"]]
-      .map(([n, k, f]) => [n, k, need(BER[f], 1e-6) + db(k)]);   // SNR = k Eb/N0 when B = Rs
-    const P = App.plot(host, { w: App.BW, h: 320, x: [0, X], y: [0, 10], xticks: [0, 5, 10, 15, 20, 25, 30, 35], yticks: [0, 2, 4, 6, 8, 10], xlabel: "SNR (dB)", ylabel: "bit/s/Hz", pad: { l: 70, r: 60, t: 30, b: 44 } });
-    const xs = D.linspace(0, X, 361);
-    P.line(xs, xs.map((x) => { const c = Math.log2(1 + undb(x)); return c > 10.2 ? null : c; }), "s3 pl-dash");
-    P.label(7.6, Math.log2(1 + undb(8)) + 0.2, "Shannon limit", "br", "c3");
-    const sx = [0], sy = [0];
-    MCS.forEach(([n, k, t]) => { sx.push(t, t); sy.push(sy[sy.length - 1], k); P.label(t + 0.08, k + 0.1, n, "bl", "c1"); });
-    sx.push(X); sy.push(8);
-    P.line(sx, sy, "s1");
+  /* 7. two-ray model at 900 MHz: received power against distance, and the phasor sum at one distance */
+  W.twoRay = function (host, cfg) {
+    const lam = 3e8 / 900e6, k = TAU / lam, h2 = 1.5, EIRP = 30;
+    const row = pair(host), PW = App.BW - 16 - 300;
+    const P = App.plot(row, { w: PW, h: 320, x: [-2, 1.3], y: [-120, 0], xticks: [[-2, "0.01"], [-1, "0.1"], [0, "1"], [1, "10"]], yticks: [-120, -100, -80, -60, -40, -20, 0], grid: true, ylabel: "$P_r$ (dBm)", pad: { l: 90, r: 24, t: 34, b: 44 } });
+    P.labelPx(P.X(-2) + 14, P.Y(-120) - 6, "$d$ (km)", "bl");
+    const C = App.canvas(row, 300, 320);
+    const O = [40, 218], A = 100;   // the tip stays below the legend and inside the canvas
+    C.label(10, 6, "direct", "tl", "c3"); C.label(10, 44, "reflected", "tl", "c2"); C.label(10, 82, "sum", "tl", "c1");
+    const ga = C.add(sv("g")), aD = arrow(ga, 3), aR = arrow(ga, 2), aS = arrow(ga, 1);
+    const fsL = (dk) => EIRP - (32.44 + 20 * lg(900) + 20 * lg(dk));
+    // field of the direct and the ground-reflected wave (reflection factor -1), relative to the direct wave
+    const rel = (dm, h1) => { const d1 = Math.hypot(dm, h1 - h2), d2 = Math.hypot(dm, h1 + h2), ph = k * (d2 - d1); return { re: 1 - d1 / d2 * Math.cos(ph), im: d1 / d2 * Math.sin(ph), d1, d2 }; };
+    const pr = (x, h1) => { const dm = 1000 * Math.pow(10, x), r = rel(dm, h1); return fsL(r.d1 / 1000) + 10 * lg(r.re * r.re + r.im * r.im); };
+    const xs = D.linspace(-2, 1.3, 2400);
+    P.line(xs, xs.map((x) => fsL(Math.pow(10, x))), "s3 pl-dash pl-thin");
+    const curve = P.line(xs, xs, "s1");
     const g = P.layer();
     const read = ui.read("");
-    const sS = ui.slider("SNR =", { min: 0, max: 35, step: 0.5, value: cfg.snr == null ? 18 : cfg.snr, digits: 1, unit: "dB", w: 300 }, () => draw());
+    const DS = series(-2, 1).concat([12, 15, 20]);
+    const sD = ui.slider("$d$ =", { min: 0, max: DS.length - 1, step: 1, value: DS.indexOf(cfg.d || 2), fmt: (i) => kmText(DS[i]), w: 300 }, () => draw());
+    const sH = ui.slider("$h_1$ =", { min: 10, max: 100, step: 1, value: cfg.h1 || 30, digits: 0, unit: "m", w: 220 }, () => draw(true));
+    let lastH = null, bp;
     function draw() {
-      const snr = sS.get(), best = MCS.filter((m) => m[2] <= snr).pop(), c = Math.log2(1 + undb(snr));
+      const x = lg(DS[sD.get()]), h1 = sH.get();
+      if (h1 !== lastH) {
+        lastH = h1;
+        P.set(curve, xs, xs.map((v) => Math.max(-120, pr(v, h1))));
+        if (bp) bp.forEach((n) => n.remove());
+        const xb = lg(4 * h1 * h2 / lam / 1000);
+        bp = [P.vline(xb, "s2 pl-dash"), P.label(xb + 0.03, -2, "$d_b$", "tl", "c2")];
+      }
       P.clear(g);
-      P.vline(snr, "sd pl-dash", g);
-      P.dot(snr, c, "f3 s3", 7, g);
-      P.dot(snr, best ? best[1] : 0, "f2 s2", 8, g);
-      read.set((best ? "<b>" + best[0] + "</b>: " + best[1] + " bit/s/Hz" : "no method reaches $P_b = 10^{-6}$") + "; Shannon limit: " + fix(c, 1) + " bit/s/Hz");
+      const y = pr(x, h1), yf = fsL(Math.pow(10, x));
+      P.vline(x, "sd pl-dash", g);
+      P.dot(x, yf, "fb s3", 7, g);
+      P.dot(x, Math.max(-120, y), "f1 s1", 8, g);
+      const r = rel(1000 * Math.pow(10, x), h1), B = [O[0] + A * r.re, O[1] - A * r.im];
+      aD.set(O[0], O[1], O[0] + A, O[1]);
+      aR.set(O[0] + A, O[1], B[0], B[1]);
+      aS.set(O[0], O[1], B[0], B[1]);
+      read.set("two rays: <b>" + fix(y, 1) + " dBm</b>, free space: " + fix(yf, 1) + " dBm, $\\Delta d$ = " + fix((r.d2 - r.d1) / lam, 2) + "$\\lambda$");
     }
-    host.append(ui.row(sS), ui.row(read));
+    host.append(ui.row(sD, sH), ui.row(read));
+    draw();
+    return null;
+  };
+
+  /* 8. multipath fading: the level of a sum of waves as the receiver moves, and selection between two antennas */
+  W.fading = function (host, cfg) {
+    const X = 10, N = 2001, xs = D.linspace(0, X + 0.5, N + 100);
+    const P = App.plot(host, { w: App.BW, h: 320, x: [0, X], y: [-40, 15], xticks: [[0, "0"], [1, "$\\lambda$"]].concat([2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => [k, "$" + k + "\\lambda$"])), yticks: [-40, -30, -20, -10, 0, 10], grid: true, ylabel: "level (dB)", pad: { l: 90, r: 30, t: 34, b: 44 } });
+    // waves: [amplitude, angle to the motion, phase]
+    const r = D.rng(cfg.seed || 113), many = [];
+    for (let i = 0; i < 12; i++) many.push([1, r() * TAU, r() * TAU]);
+    const SETS = { two: [[1, 0, 0], [0.8, Math.PI, 0.6]], many, los: many.concat([[Math.sqrt(4 * 12), 0.3, 0]]) };
+    const level = (W8, x) => { let re = 0, im = 0, p = 0; W8.forEach(([a, al, ph]) => { const t = ph + TAU * x * Math.cos(al); re += a * Math.cos(t); im += a * Math.sin(t); p += a * a; }); return 10 * lg((re * re + im * im) / p + 1e-9); };
+    const c1 = P.line([0], [0], "s1"), c2 = P.line([0], [0], "s2 pl-thin"), c3 = P.line([0], [0], "s3");
+    const read = ui.read("");
+    const seg = ui.seg([["two", "Two waves"], ["many", "Many waves"], ["los", "With a direct wave"]], cfg.mode || "many", () => draw());
+    const tg = ui.toggle("Two antennas", !!cfg.div, () => draw());
+    function draw() {
+      const w = SETS[seg.get()], div = tg.get();
+      const a = xs.map((x) => level(w, x)), n = Math.round(0.5 / (xs[1] - xs[0]));
+      const b = a.map((_, i) => (i + n < a.length ? a[i + n] : null)), best = a.map((v, i) => Math.max(v, b[i] == null ? -99 : b[i]));
+      const cut = (arr) => arr.slice(0, N).map((v) => (v == null ? null : Math.max(-40, Math.min(15, v))));
+      const xv = xs.slice(0, N);
+      P.set(c1, xv, cut(a));
+      c1.setAttribute("class", "pl-line s1" + (div ? " pl-thin" : ""));
+      P.set(c2, xv, div ? cut(b) : []); P.set(c3, xv, div ? cut(best) : []);
+      const m1 = Math.min(...a.slice(0, N)), m2 = Math.min(...best.slice(0, N));
+      read.set(div ? "deepest fade: one antenna " + fix(m1, 1) + " dB, the stronger of two <b>" + fix(m2, 1) + " dB</b>" : "deepest fade: <b>" + fix(m1, 1) + " dB</b>");
+    }
+    host.append(ui.row(seg, tg), ui.row(read));
+    draw();
+    return null;
+  };
+
+  /* 9. Fresnel zone of a 4 km link between 30 m masts, an obstacle, and its knife-edge diffraction loss */
+  W.fresnel = function (host, cfg) {
+    const Dk = 4, Hm = 30;
+    const P = App.plot(host, { w: App.BW, h: 320, x: [-0.15, 4.15], y: [0, 52], xticks: [[0, "0"], [1, "1 km"], [2, "2 km"], [3, "3 km"], [4, "4 km"]], yticks: [0, 10, 20, 30, 40, 50], grid: true, ylabel: "height (m)", pad: { l: 90, r: 30, t: 34, b: 44 } });
+    const zone = P.area([0], [0], "f1"), z6a = P.line([0], [0], "s1 pl-thin pl-dash"), z6b = P.line([0], [0], "s1 pl-thin pl-dash");
+    P.seg(0, 0, 0, Hm, "sx"); P.seg(Dk, 0, Dk, Hm, "sx");
+    P.seg(0, Hm, Dk, Hm, "s1 pl-thin");
+    P.dot(0, Hm, "fd sx", 6); P.dot(Dk, Hm, "fd sx", 6);
+    const g = P.layer();
+    const read = ui.read("");
+    const seg = ui.seg([[900, "900 MHz"], [2400, "2.4 GHz"], [5800, "5.8 GHz"]], cfg.f || 2400, () => draw());
+    const sH = ui.slider("obstacle height =", { min: 0, max: 45, step: 0.5, value: cfg.h == null ? 22 : cfg.h, digits: 1, unit: "m", w: 220 }, () => draw());
+    const sX = ui.slider("position =", { min: 0.2, max: 3.8, step: 0.05, value: cfg.x || 1, digits: 2, unit: "km", w: 220 }, () => draw());
+    const J = (v) => (v <= -0.78 ? 0 : 6.9 + 20 * lg(Math.sqrt((v - 0.1) ** 2 + 1) + v - 0.1));
+    function draw() {
+      const lam = 3e8 / (seg.get() * 1e6), hb = sH.get(), x0 = sX.get();
+      const r1 = (x) => Math.sqrt(lam * x * (Dk - x) * 1000 / Dk);
+      const xs = D.linspace(0, Dk, 401), up = xs.map((x) => Hm + r1(x)), dn = xs.map((x) => Hm - r1(x));
+      zone.setAttribute("d", "M" + xs.map((x, i) => P.X(x).toFixed(1) + "," + P.Y(up[i]).toFixed(1)).join("L") + "L" + xs.slice().reverse().map((x, i) => P.X(x).toFixed(1) + "," + P.Y(dn[400 - i]).toFixed(1)).join("L") + "Z");
+      P.set(z6a, xs, xs.map((x) => Hm + 0.6 * r1(x))); P.set(z6b, xs, xs.map((x) => Hm - 0.6 * r1(x)));
+      P.clear(g);
+      g.appendChild(sv("rect", { x: P.X(x0 - 0.08), y: P.Y(hb), width: P.X(0.16) - P.X(0), height: P.Y(0) - P.Y(hb), class: "bd-box" }));
+      const r = r1(x0), c = Hm - hb;
+      if (Math.abs(c) > 0.2) P.seg(x0, hb, x0, Hm, "s2", g);
+      read.set("$r_1$ = " + fix(r, 1) + " m, clearance " + fix(c / r, 2) + "$r_1$, loss <b>" + fix(J(-Math.SQRT2 * c / r), 1) + " dB</b>");
+    }
+    host.append(ui.row(seg, sH), ui.row(sX, read));
     draw();
     return null;
   };

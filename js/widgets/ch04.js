@@ -1,347 +1,305 @@
 /* ============================================================
-   widgets/ch04.js - Chapter 4: Fourier Transform and Applications
+   widgets/ch04.js - Chapter 4: Sampling and Quantization
    ============================================================ */
 (function () {
   const W = App.widgets, D = App.dsp, h = App.h, sv = App.sv, ui = App.ui;
   const TAU = 2 * Math.PI;
-  const num = (v, d) => String(+v.toFixed(d == null ? 2 : d)).replace("-", "\u2212");
-  const degTick = [[-180, "\u2212180°"], [0, "0"], [180, "180°"]];
-  const wrap = (d) => ((d + 180) % 360 + 360) % 360 - 180;
-  // a curve of phase values in degrees, broken where it wraps from -180 to 180
-  const breakWraps = (ys) => ys.map((y, i) => (i && Math.abs(y - ys[i - 1]) > 180 ? null : y));
-  // thin spectral lines with small dots (for many lines close together)
-  function thinLines(P, xs, ys, cls, g) {
-    xs.forEach((x, i) => {
-      if (Math.abs(ys[i]) < 1e-9) return;
-      P.seg(x, 0, x, ys[i], "pl-thin s" + cls, g);
-      P.dot(x, ys[i], "f" + cls + " s" + cls, 4, g);
-    });
+  const num = (v, d) => String(+v.toFixed(d == null ? 2 : d)).replace("-", "−");
+  // the alias of a frequency f sampled at fs: between 0 and fs/2
+  const alias = (f, fs) => { const r = ((f % fs) + fs) % fs; return r <= fs / 2 ? r : fs - r; };
+  // the outline of a filled shape under ys (for P.area paths updated in place)
+  function areaD(P, xs, ys) {
+    let d = "M" + P.X(xs[0]).toFixed(1) + "," + P.Y(0).toFixed(1);
+    for (let i = 0; i < xs.length; i++) d += "L" + P.X(xs[i]).toFixed(1) + "," + P.Y(ys[i]).toFixed(1);
+    return d + "L" + P.X(xs[xs.length - 1]).toFixed(1) + "," + P.Y(0).toFixed(1) + "Z";
   }
 
-  /* 1. pulse train with a longer and longer period: the lines T0*c_n fill the curve X(f) */
-  W.ftLimit = function (host, cfg) {
-    const tau = 1;
-    const T = App.plot(host, { w: App.BW, h: 150, x: [-6, 6], y: [-0.2, 1.3], xticks: [-6, -4, -2, 0, 2, 4, 6], yticks: [0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 56, r: 100, t: 10, b: 44 } });
-    const ts = D.linspace(-6, 6, 2401);
-    const path = T.line(ts, ts, "s1");
-    const S = App.plot(host, { w: App.BW, h: 240, x: [-4.2, 4.2], y: [-0.3, 1.2], xticks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], yticks: [0, 1], xlabel: "$f$ (kHz)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 56, r: 110, t: 14, b: 44 } });
-    const fs = D.linspace(-4.2, 4.2, 1001);
-    const env = S.line(fs, fs.map((f) => tau * D.sinc(f * tau)), "sd pl-dash pl-thin");
-    const g = S.layer();
-    const read = ui.read("");
-    const seg = ui.seg([["2", "$T_0$ = 2 ms"], ["4", "4 ms"], ["8", "8 ms"], ["inf", "one pulse"]], cfg.T0 || "2", () => draw());
-    function draw() {
-      const k = seg.get(), T0 = k === "inf" ? Infinity : +k;
-      T.set(path, ts, ts.map((t) => {
-        if (T0 === Infinity) return Math.abs(t) < tau / 2 ? 1 : 0;
-        const u = ((t % T0) + T0 * 1.5) % T0 - T0 / 2;
-        return Math.abs(u) < tau / 2 ? 1 : 0;
-      }));
-      S.clear(g);
-      if (T0 === Infinity) {
-        env.style.display = "none";
-        S.line(fs, fs.map((f) => tau * D.sinc(f * tau)), "s2", g);
-        read.set("one pulse: a continuous spectrum $X(f) = \\tau\\sinc(f\\tau)$");
-      } else {
-        env.style.display = "";
-        const f0 = 1 / T0, xs = [], ys = [];
-        for (let n = -Math.floor(4.2 / f0); n <= Math.floor(4.2 / f0); n++) { xs.push(n * f0); ys.push(tau * D.sinc(n * f0 * tau)); }
-        thinLines(S, xs, ys, "2", g);
-        read.set("line spacing $f_0 = 1/T_0$ = <b>" + num(f0, 3) + " kHz</b>");
-      }
-    }
-    host.appendChild(ui.row(seg, read));
-    draw();
-    return null;
-  };
-
-  /* 2. rectangular pulse and its sinc spectrum: width slider */
-  W.rectSinc = function (host, cfg) {
-    const T = App.plot(host, { w: App.BW, h: 160, x: [-2, 2], y: [-0.2, 1.3], xticks: [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2], yticks: [0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 72, r: 100, t: 10, b: 44 } });
-    const ts = D.linspace(-2, 2, 1601);
-    const path = T.line(ts, ts, "s1");
-    const S = App.plot(host, { w: App.BW, h: 230, x: [-8.4, 8.4], y: [-0.5, 2.25], xticks: [-8, -6, -4, -2, 0, 2, 4, 6, 8], yticks: [0, 1, 2], xlabel: "$f$ (kHz)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 72, r: 110, t: 14, b: 44 } });
-    const fs = D.linspace(-8.4, 8.4, 1601);
-    const area = S.area(fs, fs, "f2");
-    const curve = S.line(fs, fs, "s2");
-    const g = S.layer();
-    const read = ui.read("");
-    const sT = ui.slider("$\\tau$ =", { min: 0.25, max: 2, step: 0.25, value: cfg.tau || 1, fmt: (v) => num(v), unit: "ms", w: 300 }, () => draw());
-    function draw() {
-      const tau = sT.get(), B = 1 / tau;
-      T.set(path, ts, ts.map((t) => (Math.abs(t) < tau / 2 ? 1 : 0)));
-      const X = fs.map((f) => tau * D.sinc(f * tau));
-      S.set(curve, fs, X);
-      // the main lobe, from -1/tau to 1/tau, is shaded
-      const ins = fs.map((f, i) => (Math.abs(f) <= B ? X[i] : 0));
-      let d = "M" + S.X(fs[0]) + "," + S.Y(0);
-      fs.forEach((f, i) => { d += "L" + S.X(f).toFixed(1) + "," + S.Y(ins[i]).toFixed(1); });
-      area.setAttribute("d", d + "L" + S.X(fs[fs.length - 1]) + "," + S.Y(0) + "Z");
-      S.clear(g);
-      if (B < 8.4) { S.dot(-B, 0, "f2 s2", 7, g); S.dot(B, 0, "f2 s2", 7, g); }
-      read.set("$X(0) = \\tau$ = <b>" + num(tau) + " mV/Hz</b> \u00b7 first zero at $1/\\tau$ = <b>" + num(B) + " kHz</b>");
-    }
-    host.appendChild(ui.row(sT, read));
-    draw();
-    return null;
-  };
-
-  /* 3. a gallery of transform pairs: the signal and its spectrum side by side */
-  W.ftPairs = function (host, cfg) {
-    const row = h("div", { class: "s-row", style: { gap: "40px" } });
-    host.appendChild(row);
-    const box1 = h("div"), box2 = h("div");
-    row.append(box1, box2);
-    const note = ui.read("");
-    const PAIRS = {
-      rect: { t: { x: [-1.5, 1.5], y: [-0.25, 1.3], f: (t) => (Math.abs(t) < 0.5 ? 1 : 0), ticks: [[-0.5, "$-\\tau/2$"], [0.5, "$\\tau/2$"]] },
-        F: { x: [-3.5, 3.5], y: [-0.35, 1.3], f: (f) => D.sinc(f), ticks: [[-2, "$-2/\\tau$"], [-1, "$-1/\\tau$"], [1, "$1/\\tau$"], [2, "$2/\\tau$"]] },
-        note: "$\\rect(t/\\tau) \\leftrightarrow \\tau\\sinc(f\\tau)$: a short pulse has a wide spectrum." },
-      sinc: { t: { x: [-2, 2], y: [-0.35, 1.3], f: (t) => D.sinc(2 * t), ticks: [[-1, "$-1/W$"], [1, "$1/W$"]] },
-        F: { x: [-1.5, 1.5], y: [-0.25, 1.3], f: (f) => (Math.abs(f) < 0.5 ? 1 : 0), ticks: [[-0.5, "$-W$"], [0.5, "$W$"]] },
-        note: "$\\sinc(2Wt) \\leftrightarrow \\rect(f/2W)/(2W)$: a sinc pulse has a band-limited spectrum." },
-      exp: { t: { x: [-1, 4], y: [-0.25, 1.3], f: (t) => (t >= 0 ? Math.exp(-t) : 0), ticks: [[1, "$1/a$"], [2, "$2/a$"], [3, "$3/a$"]] },
-        F: { x: [-1, 1], y: [-0.1, 1.3], f: (f) => 1 / Math.hypot(1, TAU * f), ticks: [[-1 / Math.PI, "$-a/\\pi$"], [1 / Math.PI, "$a/\\pi$"]], ylabel: "$|X(f)|$" },
-        note: "$e^{-at}u(t) \\leftrightarrow 1/(a + j2\\pi f)$: plot of $|X(f)|$, which falls as $1/f$." },
-      imp: { t: { x: [-2, 2], y: [-0.25, 1.3], stems: [[0, 1]], ticks: [[-1, "$-1$"], [1, "$1$"]] },
-        F: { x: [-2, 2], y: [-0.25, 1.3], f: () => 1, ticks: [[-1, "$-1$"], [1, "$1$"]] },
-        note: "$\\delta(t) \\leftrightarrow 1$: an impulse contains all frequencies with the same size." },
-      dc: { t: { x: [-2, 2], y: [-0.25, 1.3], f: () => 1, ticks: [[-1, "$-1$"], [1, "$1$"]] },
-        F: { x: [-2, 2], y: [-0.25, 1.3], stems: [[0, 1]], ticks: [[-1, "$-1$"], [1, "$1$"]] },
-        note: "$1 \\leftrightarrow \\delta(f)$: a constant has all of its spectrum at $f = 0$." },
-      cos: { t: { x: [-2, 2], y: [-1.3, 1.3], f: (t) => Math.cos(TAU * t), ticks: [[-1, "$-T_0$"], [1, "$T_0$"]], xzero: true },
-        F: { x: [-2, 2], y: [-0.25, 1.3], stems: [[-1, 0.5], [1, 0.5]], ticks: [[-1, "$-f_0$"], [1, "$f_0$"]] },
-        note: "$\\cos(2\\pi f_0 t) \\leftrightarrow [\\delta(f - f_0) + \\delta(f + f_0)]/2$: two lines of the height 1/2." },
-    };
-    const TW = 520, FW = App.BW - TW - 40, H = 310;
-    function draw(k) {
-      const p = PAIRS[k];
-      box1.replaceChildren(); box2.replaceChildren();
-      [[box1, p.t, TW, "$t$", "$x(t)$", "s1", "1"], [box2, p.F, FW, "$f$", p.F.ylabel || "$X(f)$", "s2", "2"]].forEach(([box, s, w, xl, yl, cls, c]) => {
-        const P = App.plot(box, { w, h: H, x: s.x, y: s.y, xticks: [[0, "0"]].concat(s.ticks), yticks: [], xlabel: xl, ylabel: yl, yaxis: "zero", xaxis: "zero", grid: false, pad: { l: 20, r: 40, t: 50, b: 44 } });
-        if (s.f) { const xs = D.linspace(s.x[0], s.x[1], 1201); P.line(xs, xs.map(s.f), cls); }
-        if (s.stems) P.stems(s.stems.map((q) => q[0]), s.stems.map((q) => q[1]), c, { arrow: true });
-      });
-      note.set(p.note);
-    }
-    const seg = ui.seg([["rect", "Pulse"], ["sinc", "Sinc"], ["exp", "Exponential"], ["imp", "Impulse"], ["dc", "DC"], ["cos", "Cosine"]], cfg.start || "rect", (v) => draw(v));
-    host.append(ui.row(seg), h("div", { class: "as-note" }, note.el));
-    draw(seg.get());
-    return null;
-  };
-
-  /* 4. a delay changes only the phase spectrum */
-  W.timeShift = function (host, cfg) {
-    const row = h("div", { class: "s-row", style: { gap: "30px" } });
-    host.appendChild(row);
-    const TW = 430;
-    const T = App.plot(row, { w: TW, h: 390, x: [-1, 3], y: [-0.2, 1.3], xticks: [-1, 0, 1, 2, 3], yticks: [0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 56, r: 96, t: 14, b: 44 } });
-    const ts = D.linspace(-1, 3, 1201);
-    T.line(ts, ts.map((t) => (Math.abs(t) < 0.5 ? 1 : 0)), "sd pl-dash pl-thin");
-    const path = T.line(ts, ts, "s1");
-    const col = h("div", { class: "s-col", style: { gap: "6px" } });
-    row.appendChild(col);
-    const FW = App.BW - TW - 30;
-    const fs = D.linspace(-3, 3, 1801);
-    const common = { w: FW, x: [-3.2, 3.2], xticks: [-3, -2, -1, 0, 1, 2, 3], xlabel: "$f$ (kHz)", xlabelAnchor: "bl", yaxis: "zero", grid: false };
-    const A = App.plot(col, Object.assign({ h: 190, y: [0, 1.25], yticks: [], yaxisLine: false, pad: { l: 92, r: 116, t: 44, b: 44 } }, common));
-    A.labelPx(0, 0, "$|X(f)|$", "tl", "dim");
-    A.line(fs, fs.map((f) => Math.abs(D.sinc(f))), "s2");
-    const P = App.plot(col, Object.assign({ h: 194, y: [-200, 200], yticks: degTick, xaxis: "zero", pad: { l: 92, r: 116, t: 30, b: 44 } }, common));
-    P.labelPx(P.X(0) + 14, 0, "phase", "tl", "dim");
-    const ph = P.line(fs, fs, "s2");
-    const read = ui.read("");
-    const sT = ui.slider("$t_0$ =", { min: 0, max: 2, step: 0.25, value: cfg.t0 == null ? 0.5 : cfg.t0, fmt: (v) => num(v), unit: "ms", w: 300 }, () => draw());
-    function draw() {
-      const t0 = sT.get();
-      T.set(path, ts, ts.map((t) => (Math.abs(t - t0) < 0.5 ? 1 : 0)));
-      const ys = fs.map((f) => wrap(-360 * f * t0 + (D.sinc(f) < -1e-9 ? 180 : 0)));
-      P.set(ph, fs, breakWraps(ys));
-      read.set("phase $-360^\\circ f t_0$: at $f$ = 0.5 kHz it is <b>" + num(-180 * t0, 0) + "°</b>");
-    }
-    host.appendChild(ui.row(sT, read));
-    draw();
-    return null;
-  };
-
-  /* 5. modulation moves the spectrum of the message to the carrier frequency */
-  W.modShift = function (host, cfg) {
-    const T = App.plot(host, { w: App.BW, h: 150, x: [-3, 3], y: [-1.25, 1.25], xticks: [-3, -2, -1, 0, 1, 2, 3], yticks: [-1, 0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 56, r: 100, t: 10, b: 44 } });
-    const ts = D.linspace(-3, 3, 3001);
-    const envP = T.line(ts, ts, "sd pl-dash pl-thin"), envN = T.line(ts, ts, "sd pl-dash pl-thin");
-    const xp = T.line(ts, ts, "s1 pl-thin");
-    const S = App.plot(host, { w: App.BW, h: 210, x: [-10.5, 10.5], y: [0, 1.2], xticks: [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10], yticks: [[0.5, "0.5"], [1, "1"]], xlabel: "$f$ (kHz)", xlabelAnchor: "bl", grid: false, pad: { l: 56, r: 110, t: 14, b: 44 } });
-    const fs = D.linspace(-10.5, 10.5, 2101);
-    const mLine = S.line(fs, fs, "sd pl-dash");
-    const xArea = S.area(fs, fs, "f2"), xLine = S.line(fs, fs, "s2");
-    const read = ui.read("");
-    const sF = ui.slider("$f_c$ =", { min: 2, max: 8, step: 0.5, value: cfg.fc || 5, fmt: (v) => num(v, 1), unit: "kHz", w: 240 }, () => draw());
-    const sW = ui.slider("$W$ =", { min: 0.5, max: 2, step: 0.25, value: cfg.W || 1, fmt: (v) => num(v), unit: "kHz", w: 240 }, () => draw());
-    function draw() {
-      const fc = sF.get(), Wb = sW.get();
-      const m = ts.map((t) => Math.pow(D.sinc(Wb * t), 2));
-      T.set(envP, ts, m); T.set(envN, ts, m.map((v) => -v));
-      T.set(xp, ts, ts.map((t, i) => m[i] * Math.cos(TAU * fc * t)));
-      S.set(mLine, fs, fs.map((f) => D.tri(f / Wb)));
-      const X = fs.map((f) => 0.5 * D.tri((f - fc) / Wb) + 0.5 * D.tri((f + fc) / Wb));
-      S.set(xLine, fs, X);
-      let d = "M" + S.X(fs[0]) + "," + S.Y(0);
-      fs.forEach((f, i) => { d += "L" + S.X(f).toFixed(1) + "," + S.Y(X[i]).toFixed(1); });
-      xArea.setAttribute("d", d + "L" + S.X(fs[fs.length - 1]) + "," + S.Y(0) + "Z");
-      read.set("$X(f)$ uses " + num(fc - Wb) + " to " + num(fc + Wb) + " kHz: the bandwidth is $2W$ = <b>" + num(2 * Wb) + " kHz</b>");
-    }
-    host.append(ui.row(sF, sW), ui.row(read));
-    draw();
-    return null;
-  };
-
-  /* two-sided line spectra with value labels; returns a draw(lines) function */
-  function linePlot(host, o) {
-    const P = App.plot(host, { w: o.w || App.BW, h: o.h, x: o.x, y: [0, o.ymax], xticks: o.ticks, yticks: [], yaxisLine: false, yaxis: "zero", xlabel: o.xlabel, xlabelAnchor: "bl", grid: false, pad: { l: 30, r: 110, t: 44, b: 44 } });
-    P.labelPx(0, 0, o.name, "tl", "dim");
-    const g = P.layer();
-    let labs = [];
-    return function (ls, cls) {
-      P.clear(g);
-      labs.forEach((n) => n.remove()); labs = [];
-      ls.forEach(([f, a]) => {
-        if (Math.abs(a) < 1e-9 || f < o.x[0] || f > o.x[1]) return;
-        P.stems([f], [a], cls || "2", { arrow: true }, g);
-        labs.push(P.label(f, a, num(a), "b", "c" + (cls || "2")));
-      });
-    };
-  }
-  const shiftLines = (ms, A, fc) => [].concat(...ms.map(([f, a]) => [[f + fc, a * A / 2], [f - fc, a * A / 2]]));
-
-  /* 6. the line spectrum of a product modulator x(t) = A m(t) cos(2 pi fc t) */
-  W.lineMod = function (host, cfg) {
-    const ML = cfg.m || [[-25, 1], [-10, 2], [10, 2], [25, 1]];
-    const ticks = [-150, -100, -50, 0, 50, 100, 150];
-    const drawM = linePlot(host, { h: 150, x: [-165, 165], ymax: 2.6, ticks, xlabel: "$f$ (Hz)", name: "$M(f)$" });
-    const drawX = linePlot(host, { h: 180, x: [-165, 165], ymax: 5, ticks, xlabel: "$f$ (Hz)", name: "$X(f)$" });
-    drawM(ML, "1");
-    const read = ui.read("");
-    const sA = ui.slider("$A$ =", { min: 1, max: 4, step: 0.5, value: cfg.A || 3, fmt: (v) => num(v, 1), w: 200 }, () => draw());
-    const sF = ui.slider("$f_c$ =", { min: 50, max: 140, step: 10, value: cfg.fc || 100, digits: 0, unit: "Hz", w: 260 }, () => draw());
-    function draw() {
-      const A = sA.get(), fc = sF.get();
-      drawX(shiftLines(ML, A, fc), "2");
-      const pos = ML.filter((l) => l[0] > 0).map((l) => "$f_c \\pm " + l[0] + "$");
-      read.set("lines at " + pos.join(" and ") + " Hz, with $A/2$ = " + num(A / 2) + " times the heights of $M(f)$");
-    }
-    host.append(ui.row(sA, sF), ui.row(read));
-    draw();
-    return null;
-  };
-
-  /* 7. static figure: line spectra given as data (for exercises), side by side
-     cfg.plots: [{ name, w, h, x, ticks, ymax, lines: [[f, a]], cls }] */
-  W.specFig = function (host, cfg) {
-    const row = h("div", { class: "s-row", style: { gap: "40px" } });
-    host.appendChild(row);
-    cfg.plots.forEach((p) => {
-      const draw = linePlot(row, { w: p.w, h: p.h || 300, x: p.x, ymax: p.ymax, ticks: p.ticks, xlabel: cfg.xlabel, name: p.name });
-      draw(p.lines, p.cls);
-    });
-    return null;
-  };
-
-  /* 8. modulation and coherent demodulation in the frequency domain (stepper) */
-  W.demod = function (host) {
-    const grid = h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "24px", rowGap: "8px" } });
-    host.appendChild(grid);
-    const fs = D.linspace(-12.5, 12.5, 2501), fc = 5;
-    const M = (f) => D.tri(f);
-    const PANELS = [
-      { name: "$M(f)$", f: (f) => M(f) },
-      { name: "$X(f)$", f: (f) => 0.5 * M(f - fc) + 0.5 * M(f + fc) },
-      { name: "$V(f)$", f: (f) => 0.5 * M(f) + 0.25 * M(f - 2 * fc) + 0.25 * M(f + 2 * fc), lpf: true },
-      { name: "$Y(f)$", f: (f) => 0.5 * M(f) },
-    ];
-    const PW = (App.BW - 24) / 2;
-    const plots = PANELS.map((p, i) => {
-      const P = App.plot(grid, { w: PW, h: 190, x: [-12.5, 12.5], y: [0, 1.2], xticks: [-10, -5, 0, 5, 10], yticks: [], yaxisLine: false, yaxis: "zero", grid: false, pad: { l: 20, r: 30, t: 40, b: 44 } });
-      P.labelPx(0, 0, p.name, "tl", "c" + (i + 1));
-      const ys = fs.map(p.f);
-      P.area(fs, ys, "f" + (i + 1));
-      P.line(fs, ys, "s" + (i + 1));
-      if (p.lpf) { P.seg(-2.5, 0, -2.5, 0.75, "sd pl-dash pl-thin"); P.seg(-2.5, 0.75, 2.5, 0.75, "sd pl-dash pl-thin"); P.seg(2.5, 0.75, 2.5, 0, "sd pl-dash pl-thin"); P.labelPx(P.X(2.5) + 8, P.Y(0.75), "LPF", "bl", "dim"); }
-      return P;
-    });
+  /* 1. the analog-to-digital chain: signal, samples, levels, bits (stepper) */
+  W.adChain = function (host) {
+    const x = (t) => 3.5 * Math.sin(TAU * t) + 0.4 * Math.sin(TAU * 2 * t);
+    const P = App.plot(host, { w: App.BW, h: 360, x: [0, 1], y: [-4.6, 4.4], xticks: [], yticks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], xlabel: "$t$", ylabel: "V", xaxis: "zero", pad: { l: 64, r: 40, t: 40, b: 20 } });
+    const ts = D.linspace(0, 1, 800);
+    const curve = P.line(ts, ts.map(x), "s1");
+    const gL = P.layer(), gS = P.layer(), gQ = P.layer();
+    const tn = D.linspace(0, 11, 12).map((n) => (n + 0.5) / 12);
+    for (let k = 0; k < 8; k++) P.hline(-3.5 + k, "s3 pl-dash", gL);
+    P.stems(tn, tn.map(x), "2", {}, gS);
+    const q = tn.map((t) => D.quantize(x(t), 3, -4, 4));
+    q.forEach((r, i) => { P.seg(tn[i], x(tn[i]), tn[i], r.v, "s3", gQ); P.dot(tn[i], r.v, "f3 s3", 8, gQ); });
+    const codes = q.map((r, i) => P.label(tn[i], -4.25, D.bits(r.k, 3), "c", "c3"));
     const notes = [
-      "The message $m(t)$ has the bandwidth $W$ = 1 kHz.",
-      "$x(t) = m(t)\\cos(2\\pi f_c t)$ with $f_c$ = 5 kHz: two copies of height 1/2 at $\\pm f_c$.",
-      "$v(t) = x(t)\\cos(2\\pi f_c t)$: copies at 0 and at $\\pm 2f_c$. The low-pass filter keeps $|f| <$ 2.5 kHz.",
-      "The filter output $y(t) = m(t)/2$: the message is recovered.",
+      "The analog message $x(t)$ has a value at every instant, anywhere between $-4$ V and 4 V.",
+      "<b>Sampling</b>: the value is measured every $T_s$ seconds. The time becomes discrete.",
+      "<b>Quantization</b>: each sample moves to the nearest of $L = 8$ levels. The values become discrete.",
+      "<b>Encoding</b>: each level is written as a 3-bit binary number. These bits are sent or stored.",
     ];
     const S = App.anim.stepper({
       steps: notes.map((note) => ({ note })),
-      onStep(i) { plots.forEach((P, k) => (P.el.style.opacity = k <= i ? 1 : 0.12)); },
+      onStep(i) {
+        curve.style.opacity = i >= 2 ? 0.35 : 1;
+        gS.style.display = i >= 1 ? "" : "none";
+        gS.style.opacity = i >= 2 ? 0.35 : 1;
+        gL.style.display = gQ.style.display = i >= 2 ? "" : "none";
+        codes.forEach((c) => (c.style.visibility = i >= 3 ? "visible" : "hidden"));
+      },
     });
     host.appendChild(S.el);
     return S;
   };
 
-  /* 9. frequency response of a two-path channel: frequency-selective fading */
-  W.multipathH = function (host, cfg) {
-    const P = App.plot(host, { w: App.BW, h: 340, x: [0, 5.2], y: [0, 2.15], xticks: [0, 1, 2, 3, 4, 5], yticks: [0, 0.5, 1, 1.5, 2], xlabel: "$f$ (kHz)", ylabel: "$|H(f)|$", pad: { l: 72, r: 110, t: 40, b: 44 } });
-    const fs = D.linspace(0, 5.2, 1301);
-    const g = P.layer();
-    const path = P.line(fs, fs, "s2");
+  /* 2. sampling in time, and the copies of the spectrum at multiples of fs */
+  W.sampSpec = function (host, cfg) {
+    const Wb = 1;
+    const T = App.plot(host, { w: App.BW, h: 150, x: [-4, 4], y: [-0.2, 1.25], xticks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], yticks: [0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 56, r: 100, t: 10, b: 44 } });
+    const ts = D.linspace(-4, 4, 1601);
+    const xt = (t) => Math.pow(D.sinc(Wb * t), 2);
+    T.line(ts, ts.map(xt), "s1 pl-thin");
+    const gT = T.layer();
+    const S = App.plot(host, { w: App.BW, h: 210, x: [-6.5, 6.5], y: [0, 1.3], xticks: [-6, -4, -2, 0, 2, 4, 6], yticks: [], yaxisLine: false, xlabel: "$f$ (kHz)", xlabelAnchor: "bl", grid: false, pad: { l: 30, r: 110, t: 14, b: 44 } });
+    const fs_ = D.linspace(-6.5, 6.5, 2601);
+    const gS = S.layer();
     const read = ui.read("");
-    const sB = ui.slider("$a_2$ =", { min: 0, max: 1, step: 0.1, value: cfg.b2 == null ? 0.6 : cfg.b2, fmt: (v) => num(v, 1), w: 240 }, () => draw());
-    const sD = ui.slider("$\\Delta\\tau$ =", { min: 0.25, max: 2, step: 0.25, value: cfg.dt || 0.5, fmt: (v) => num(v), unit: "ms", w: 240 }, () => draw());
+    const sF = ui.slider("$f_s$ =", { min: 1, max: 4, step: 0.25, value: cfg.fs || 3, fmt: (v) => num(v), unit: "kHz", w: 300 }, () => draw());
     function draw() {
-      const b2 = sB.get(), dt = sD.get();
-      P.set(path, fs, fs.map((f) => Math.hypot(1 + b2 * Math.cos(TAU * f * dt), b2 * Math.sin(TAU * f * dt))));
-      P.clear(g);
-      P.hline(1 + b2, "sd pl-dash", g); P.hline(1 - b2, "sd pl-dash", g);
-      for (let k = 0; (k + 0.5) / dt <= 5.2; k++) P.dot((k + 0.5) / dt, 1 - b2, "f5 s5", 7, g);
-      read.set("max $1 + a_2$ = <b>" + num(1 + b2, 1) + "</b> \u00b7 min $1 - a_2$ = <b>" + num(1 - b2, 1) + "</b> \u00b7 minima every $1/\\Delta\\tau$ = <b>" + num(1 / dt) + " kHz</b>");
+      const fs = sF.get();
+      T.clear(gT);
+      const tn = []; for (let n = Math.ceil(-4 * fs); n <= Math.floor(4 * fs); n++) tn.push(n / fs);
+      T.stems(tn, tn.map(xt), "2", {}, gT);
+      S.clear(gS);
+      const sum = fs_.map(() => 0);
+      for (let k = -8; k <= 8; k++) {
+        const c = k * fs;
+        if (c - Wb > 6.5 || c + Wb < -6.5) continue;
+        const ys = fs_.map((f) => D.tri((f - c) / Wb));
+        ys.forEach((y, i) => (sum[i] += y));
+        gS.appendChild(sv("path", { d: areaD(S, fs_, ys), class: "pl-area " + (k ? "f3" : "f2") }));
+        S.line(fs_, ys, (k ? "s3" : "s2") + " pl-thin", gS);
+      }
+      const over = fs < 2 * Wb;
+      if (over) S.line(fs_, sum, "s5", gS);
+      S.vline(fs / 2, "sd pl-dash", gS); S.vline(-fs / 2, "sd pl-dash", gS);
+      read.set(over ? "$f_s < 2W$ = 2 kHz: the copies overlap (<b class='bad'>aliasing</b>)" : "$f_s \\ge 2W$ = 2 kHz: the copies do not overlap");
     }
-    host.append(ui.row(sB, sD), ui.row(read));
+    host.appendChild(ui.row(sF, read));
     draw();
     return null;
   };
 
-  /* 10. energy spectral density and the energy inside a band |f| < B */
-  W.esd = function (host, cfg) {
-    // the fraction of the energy of a rectangular pulse in |f| < B (B in units of 1/tau), by numerical integration
-    const U = D.linspace(0, 4, 4001), cum = [0];
-    for (let i = 1; i < U.length; i++) cum.push(cum[i - 1] + 0.5 * (Math.pow(D.sinc(U[i - 1]), 2) + Math.pow(D.sinc(U[i]), 2)) * (U[i] - U[i - 1]));
-    const SIG = {
-      rect: { x: [-4.2, 4.2], ticks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], unit: "kHz", psd: (f) => Math.pow(D.sinc(f), 2), frac: (B) => 2 * cum[Math.round(Math.min(4, B) * 1000)],
-        slider: { min: 0.25, max: 4, step: 0.25, value: 1 }, name: "pulse, $\\tau$ = 1 ms" },
-      exp: { x: [-420, 420], ticks: [-400, -300, -200, -100, 0, 100, 200, 300, 400], unit: "Hz", psd: (f) => 1 / (1 + Math.pow(TAU * f / 100, 2)), frac: (B) => 2 / Math.PI * Math.atan(TAU * B / 100),
-        slider: { min: 10, max: 400, step: 10, value: 100 }, name: "$e^{-100t}u(t)$" },
-    };
-    const box = h("div");
-    host.appendChild(box);
-    const ctl = h("div");
+  /* 3. a sinusoid above fs/2 gives the same samples as its alias; folding diagram */
+  W.aliasSine = function (host, cfg) {
+    const fs = 10;
+    const row = h("div", { class: "s-row", style: { gap: "40px" } });
+    host.appendChild(row);
+    const TW = 680;
+    const T = App.plot(row, { w: TW, h: 330, x: [0, 1], y: [-1.3, 1.3], xticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yticks: [-1, 0, 1], xlabel: "$t$ (ms)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 56, r: 100, t: 14, b: 44 } });
+    const ts = D.linspace(0, 1, 2001);
+    const orig = T.line(ts, ts, "sd pl-thin");
+    const al = T.line(ts, ts, "s2");
+    const gT = T.layer();
+    const F = App.plot(row, { w: App.BW - TW - 40, h: 330, x: [0, 21], y: [0, 6.2], xticks: [0, 5, 10, 15, 20], yticks: [0, 5], xlabel: "$f$", ylabel: "$f_a$ (kHz)", pad: { l: 50, r: 40, t: 44, b: 44 } });
+    const fx = D.linspace(0, 21, 1001);
+    F.line(fx, fx.map((f) => alias(f, fs)), "s4");
+    const gF = F.layer();
     const read = ui.read("");
-    let P, path, area, sB;
-    function build(k) {
-      const s = SIG[k];
-      box.replaceChildren(); ctl.replaceChildren();
-      P = App.plot(box, { w: App.BW, h: 330, x: s.x, y: [0, 1.15], xticks: s.ticks, yticks: [0, 0.5, 1], xlabel: "$f$ (" + s.unit + ")", xlabelAnchor: "bl", ylabel: "$|X(f)|^2$ / $|X(0)|^2$", pad: { l: 72, r: 110, t: 44, b: 44 } });
-      const fs = D.linspace(s.x[0], s.x[1], 1601);
-      area = P.area(fs, fs.map(() => 0), "f2");
-      path = P.line(fs, fs.map(s.psd), "s2");
-      sB = ui.slider("$B$ =", Object.assign({ fmt: (v) => num(v), unit: s.unit, w: 300 }, s.slider), () => draw(k));
-      ctl.appendChild(ui.row(seg, sB));
-      draw(k);
+    const sF = ui.slider("$f$ =", { min: 0.5, max: 20, step: 0.5, value: cfg.f || 7, fmt: (v) => num(v, 1), unit: "kHz", w: 300 }, () => draw());
+    function draw() {
+      const f = sF.get(), fa = alias(f, fs);
+      // the alias has the same samples: cos(2 pi f n/fs) = cos(2 pi fa n/fs)
+      T.set(orig, ts, ts.map((t) => Math.cos(TAU * f * t)));
+      T.set(al, ts, ts.map((t) => Math.cos(TAU * fa * t)));
+      T.clear(gT);
+      const tn = D.linspace(0, 1, 11);
+      T.stems(tn, tn.map((t) => Math.cos(TAU * f * t)), "1", {}, gT);
+      F.clear(gF);
+      F.vline(f, "sd pl-dash", gF);
+      F.dot(f, fa, "f2 s2", 8, gF);
+      read.set("$f_s$ = 10 kHz · $f$ = " + num(f, 1) + " kHz → $f_a$ = <b>" + num(fa, 1) + " kHz</b>" + (f > fs / 2 ? " <b class='bad'>(alias)</b>" : ""));
     }
-    function draw(k) {
-      const s = SIG[k], B = sB.get();
-      const fs = D.linspace(-B, B, 801);
-      let d = "M" + P.X(-B) + "," + P.Y(0);
-      fs.forEach((f) => { d += "L" + P.X(f).toFixed(1) + "," + P.Y(s.psd(f)).toFixed(1); });
-      area.setAttribute("d", d + "L" + P.X(B) + "," + P.Y(0) + "Z");
-      read.set(s.name + ": the band $|f| < B$ holds <b>" + num(100 * s.frac(B), 1) + " %</b> of the energy");
+    host.appendChild(ui.row(sF, read));
+    draw();
+    return null;
+  };
+
+  /* 4. a wheel filmed at 24 pictures per second, in slow motion (aliasing in time) */
+  W.wagonWheel = function (host, cfg) {
+    const FPS = 24, SLOW = 20;
+    const C = App.canvas(host, App.BW, 340);
+    const R = 130, cy = 180, cxs = [300, 820];
+    C.label(cxs[0], 10, "the wheel (20 times slower)", "t", "dim");
+    C.label(cxs[1], 10, "the film: 24 pictures per second", "t", "dim");
+    const spokes = cxs.map((cx) => {
+      C.add(sv("circle", { cx, cy, r: R, class: "pl-line sx", fill: "none" }));
+      const g = sv("g");
+      for (let k = 0; k < 6; k++) { const a = TAU * k / 6; g.appendChild(sv("line", { x1: cx, y1: cy, x2: cx + R * Math.cos(a), y2: cy + R * Math.sin(a), class: "pl-line pl-thin sd" })); }
+      const mark = sv("line", { x1: cx, y1: cy, x2: cx, y2: cy - R, class: "pl-line s2" });
+      mark.style.strokeWidth = "8";
+      g.appendChild(mark);
+      C.add(g);
+      return g;
+    });
+    const read = ui.read("");
+    let t = cfg.t || 0.4;
+    const sF = ui.slider("speed", { min: 0, max: 48, step: 1, value: cfg.f == null ? 26 : cfg.f, digits: 0, unit: "rev/s", w: 320 }, () => draw());
+    const loop = App.anim.loop((tt, dt) => { t += dt / SLOW; draw(); });
+    const btn = ui.button("Play", () => { if (loop.running) { loop.stop(); btn.textContent = "Play"; } else { loop.start(); btn.textContent = "Pause"; } });
+    function draw() {
+      const f = sF.get();
+      const tf = Math.floor(t * FPS) / FPS;   // the time of the last picture
+      [t, tf].forEach((u, i) => spokes[i].setAttribute("transform", "rotate(" + (360 * f * u).toFixed(2) + " " + cxs[i] + " " + cy + ")"));
+      const fa = f - Math.round(f / FPS) * FPS;
+      const dir = Math.abs(fa) < 1e-9 ? "it seems to stand still" : Math.abs(Math.abs(fa) - FPS / 2) < 1e-9 ? "the direction is not clear" : fa > 0 ? "forward" : "<b class='bad'>backward</b>";
+      read.set("seen speed <b>" + num(Math.abs(fa), 0) + " rev/s</b>, " + dir);
     }
-    const seg = ui.seg([["rect", "Pulse"], ["exp", "Exponential"]], cfg.start || "rect", (v) => build(v));
-    host.append(ctl, ui.row(read));
-    build(seg.get());
+    host.append(ui.row(sF, btn), ui.row(read));
+    draw();
+    return { onHide: () => { loop.stop(); btn.textContent = "Play"; } };
+  };
+
+  /* 5. reconstruction: each sample becomes a sinc pulse; the pulses add up to x(t) */
+  W.sincRecon = function (host, cfg) {
+    const xn = [0, 0.6, 1.0, 0.7, -0.2, -0.8, -0.5, 0.3, 0];
+    const P = App.plot(host, { w: App.BW, h: 380, x: [-1, 9], y: [-1.15, 1.35], xticks: [[0, "0"], [2, "$2T_s$"], [4, "$4T_s$"], [6, "$6T_s$"], [8, "$8T_s$"]], yticks: [-1, 0, 1], xlabel: "$t$", xaxis: "zero", pad: { l: 56, r: 40, t: 14, b: 44 } });
+    const ts = D.linspace(-1, 9, 1001);
+    const full = ts.map((t) => xn.reduce((s, v, n) => s + v * D.sinc(t - n), 0));
+    P.line(ts, full, "sd pl-dash");
+    const gP = P.layer();
+    const sum = P.line(ts, ts, "s1");
+    P.stems(D.linspace(0, 8, 9), xn, "2", {});
+    const read = ui.read("");
+    const sK = ui.slider("pulses added:", { min: 0, max: 9, step: 1, value: cfg.k == null ? 3 : cfg.k, digits: 0, w: 360 }, () => draw());
+    function draw() {
+      const k = sK.get();
+      P.clear(gP);
+      for (let n = 0; n < k; n++) if (xn[n]) P.line(ts, ts.map((t) => xn[n] * D.sinc(t - n)), "s3 pl-thin", gP);
+      P.set(sum, ts, ts.map((t) => xn.slice(0, k).reduce((s, v, n) => s + v * D.sinc(t - n), 0)));
+      read.set(k === 9 ? "all pulses: the sum is the signal $x(t)$ (dashed)" : "the sum of the first " + k + " sinc pulses");
+    }
+    host.appendChild(ui.row(sK, read));
+    draw();
+    return null;
+  };
+
+  /* 6. ideal, natural and flat-top sampling */
+  W.sampTypes = function (host, cfg) {
+    const x = (t) => 0.55 + 0.35 * Math.sin(TAU * t / 10) + 0.12 * Math.sin(TAU * t / 3.3);
+    const P = App.plot(host, { w: App.BW, h: 340, x: [0, 10], y: [-0.08, 1.2], xticks: [[0, "0"], [2, "$2T_s$"], [4, "$4T_s$"], [6, "$6T_s$"], [8, "$8T_s$"], [10, "$10T_s$"]], yticks: [], xlabel: "$t$", pad: { l: 30, r: 40, t: 14, b: 44 } });
+    const ts = D.linspace(0, 10, 2001);
+    P.line(ts, ts.map(x), "sd pl-dash");
+    const g = P.layer();
+    const read = ui.read("");
+    const seg = ui.seg([["ideal", "Ideal"], ["natural", "Natural"], ["flat", "Flat-top"]], cfg.start || "flat", () => draw());
+    const sD = ui.slider("$\\tau/T_s$ =", { min: 0.1, max: 0.9, step: 0.1, value: cfg.d || 0.4, fmt: (v) => num(v, 1), w: 260 }, () => draw());
+    const NOTE = {
+      ideal: "Impulses with the areas $x(nT_s)$.",
+      natural: "Pulses of the width $\\tau$ whose tops follow $x(t)$.",
+      flat: "Pulses of the width $\\tau$ with the constant height $x(nT_s)$.",
+    };
+    function draw() {
+      const k = seg.get(), d = sD.get();
+      P.clear(g);
+      const tn = D.linspace(0, 9, 10);
+      if (k === "ideal") P.stems(tn, tn.map(x), "1", { arrow: true }, g);
+      else tn.forEach((t0) => {
+        const xs = D.linspace(t0, t0 + d, 60);
+        const ys = xs.map((t) => (k === "natural" ? x(t) : x(t0)));
+        P.area(xs, ys, "f1", 0, g);
+        P.line([t0].concat(xs, [t0 + d]), [0].concat(ys, [0]), "s1", g);
+      });
+      read.set(NOTE[k]);
+    }
+    host.append(ui.row(seg, sD), h("div", { class: "as-note" }, read.el));
+    draw();
+    return null;
+  };
+
+  /* 7. a uniform quantizer: the quantized signal and the error */
+  W.quantizer = function (host, cfg) {
+    const V = 4, x = (t) => 3.8 * Math.sin(TAU * t) * (0.75 + 0.25 * Math.cos(TAU * 2 * t));
+    const ts = D.linspace(0, 1, 2001);
+    const P = App.plot(host, { w: App.BW, h: 244, x: [0, 1], y: [-4.4, 4.4], xticks: [], yticks: [-4, -2, 0, 2, 4], ylabel: "V", xaxis: "zero", pad: { l: 96, r: 40, t: 36, b: 14 } });
+    P.line(ts, ts.map(x), "sd pl-dash");
+    const qp = P.line(ts, ts, "s2");
+    const E = App.plot(host, { w: App.BW, h: 146, x: [0, 1], y: [-0.7, 0.7], xticks: [], yticks: [[-0.5, "$-\\Delta/2$"], [0.5, "$\\Delta/2$"]], xaxis: "zero", pad: { l: 96, r: 40, t: 14, b: 14 } });
+    const ep = E.line(ts, ts, "s5 pl-thin");
+    E.hline(0.5); E.hline(-0.5);
+    const read = ui.read("");
+    const sN = ui.slider("$n$ =", { min: 1, max: 6, step: 1, value: cfg.n || 3, digits: 0, unit: "bits", w: 260 }, () => draw());
+    function draw() {
+      const n = sN.get(), L = Math.pow(2, n), dl = 2 * V / L;
+      const q = ts.map((t) => D.quantize(x(t), n, -V, V).v);
+      P.set(qp, ts, q);
+      E.set(ep, ts, ts.map((t, i) => (q[i] - x(t)) / dl));
+      read.set("$L$ = " + L + " · $\\Delta$ = 8 V / " + L + " = <b>" + num(dl, 3) + " V</b> · $|e| \\le$ " + num(dl / 2, 3) + " V");
+    }
+    host.appendChild(ui.row(sN, read));
+    draw();
+    return null;
+  };
+
+  /* 8. SQNR against the number of bits and the signal level */
+  W.sqnr = function (host, cfg) {
+    const row = h("div", { class: "s-row", style: { gap: "40px" } });
+    host.appendChild(row);
+    const TW = 480;
+    const T = App.plot(row, { w: TW, h: 330, x: [0, 1], y: [-1.15, 1.15], xticks: [], yticks: [[-1, "$-V$"], [0, "0"], [1, "$V$"]], xlabel: "$t$", xaxis: "zero", pad: { l: 64, r: 40, t: 14, b: 30 } });
+    const ts = D.linspace(0, 1, 1601);
+    const orig = T.line(ts, ts, "sd pl-dash");
+    const qp = T.line(ts, ts, "s2");
+    const S = App.plot(row, { w: App.BW - TW - 40, h: 330, x: [0, 12.6], y: [0, 80], xticks: [0, 2, 4, 6, 8, 10, 12], yticks: [0, 20, 40, 60, 80], xlabel: "$n$", ylabel: "SQNR (dB)", pad: { l: 64, r: 40, t: 44, b: 44 } });
+    const ns = D.linspace(0, 12.6, 64);
+    S.line(ns, ns.map((n) => 6.02 * n + 1.76), "sd pl-dash");
+    const lvl = S.line(ns, ns, "s4");
+    const gS = S.layer();
+    const read = ui.read("");
+    const sN = ui.slider("$n$ =", { min: 1, max: 12, step: 1, value: cfg.n || 4, digits: 0, unit: "bits", w: 220 }, () => draw());
+    const sL = ui.slider("level", { min: -30, max: 0, step: 5, value: cfg.lvl || 0, digits: 0, unit: "dB", w: 220 }, () => draw());
+    function draw() {
+      const n = sN.get(), lv = sL.get(), A = Math.pow(10, lv / 20);
+      const s = ts.map((t) => A * Math.sin(TAU * 2 * t));
+      const q = s.map((v) => D.quantize(v, n, -1, 1).v);
+      T.set(orig, ts, s); T.set(qp, ts, q);
+      // measured on many samples of a sine that does not repeat on the levels
+      let ps = 0, pe = 0;
+      for (let i = 0; i < 20000; i++) { const v = A * Math.sin(TAU * i * 0.0137); const e = D.quantize(v, n, -1, 1).v - v; ps += v * v; pe += e * e; }
+      const meas = 10 * Math.log10(ps / pe), form = 6.02 * n + 1.76 + lv;
+      S.set(lvl, ns, ns.map((m) => Math.max(0, 6.02 * m + 1.76 + lv)));
+      S.clear(gS);
+      S.dot(n, Math.max(0, form), "f4 s4", 8, gS);
+      read.set("$6.02n + 1.76$ + level = <b>" + num(form, 1) + " dB</b> · measured " + num(meas, 1) + " dB");
+    }
+    host.append(ui.row(sN, sL), ui.row(read));
+    draw();
+    return null;
+  };
+
+  /* 9. the mu-law compressor and the levels it gives (4 bits, so that they can be seen) */
+  W.mulaw = function (host, cfg) {
+    const row = h("div", { class: "s-row", style: { gap: "40px" } });
+    host.appendChild(row);
+    const CW = 460;
+    const P = App.plot(row, { w: CW, h: 340, x: [-1.1, 1.1], y: [-1.15, 1.15], xticks: [[-1, "$-1$"], [1, "1"]], yticks: [[-1, "$-1$"], [1, "1"]], xlabel: "$x$", ylabel: "$y$", xaxis: "zero", yaxis: "zero", grid: false, pad: { l: 50, r: 40, t: 44, b: 44 } });
+    const xs = D.linspace(-1, 1, 801);
+    P.line(xs, xs, "sd pl-dash");
+    const curve = P.line(xs, xs, "s4");
+    const L = App.plot(row, { w: App.BW - CW - 40, h: 340, x: [-1.05, 1.05], y: [-0.6, 2.2], xticks: [[-1, "$-1$"], [-0.5, "$-0.5$"], [0, "0"], [0.5, "0.5"], [1, "1"]], yticks: [], yaxisLine: false, xlabel: "$x$", grid: false, pad: { l: 20, r: 40, t: 14, b: 44 } });
+    L.label(-1.02, 1.95, "uniform levels", "l", "dim");
+    L.label(-1.02, 0.85, "$\\mu$-law levels", "l", "dim");
+    const gU = L.layer(), gM = L.layer();
+    const lvls = []; for (let k = 0; k < 16; k++) lvls.push(-1 + (k + 0.5) / 8);
+    lvls.forEach((v) => L.seg(v, 1.3, v, 1.75, "s1", gU));
+    const read = ui.read("");
+    const seg = ui.seg([["0", "uniform"], ["5", "$\\mu$ = 5"], ["50", "$\\mu$ = 50"], ["255", "$\\mu$ = 255"]], String(cfg.mu == null ? 255 : cfg.mu), () => draw());
+    const expand = (y, mu) => (mu ? Math.sign(y) * (Math.pow(1 + mu, Math.abs(y)) - 1) / mu : y);
+    function draw() {
+      const mu = +seg.get();
+      P.set(curve, xs, xs.map((v) => (mu ? D.muLaw(v, mu) : v)));
+      L.clear(gM);
+      const xl = lvls.map((y) => expand(y, mu));
+      xl.forEach((v) => L.seg(v, 0.2, v, 0.65, "s4", gM));
+      read.set("16 levels · the smallest step: <b>" + num(xl[8] - xl[7], 4) + "</b> · the largest step: <b>" + num(xl[15] - xl[14], 3) + "</b>");
+    }
+    host.append(ui.row(seg), ui.row(read));
+    draw();
     return null;
   };
 })();

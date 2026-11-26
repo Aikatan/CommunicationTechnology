@@ -471,4 +471,110 @@
     draw();
     return null;
   };
+
+  /* ---------- Section 4: line spectra ---------- */
+  const degTick = [[-180, "−180°"], [0, "0"], [180, "180°"]];
+
+  /* Amplitude and phase spectra of a sum of sinusoids, one-sided or two-sided.
+     comps: [[f, A, phaseDeg], ...]; f = 0 is the DC term (A may be negative). */
+  function lines(comps, two) {
+    const out = [];
+    comps.forEach(([f, A, ph]) => {
+      if (f === 0) { out.push([0, Math.abs(A), A < 0 ? 180 : 0]); return; }
+      if (!A) return;
+      if (two) { out.push([f, A / 2, ph]); out.push([-f, A / 2, ph === 180 ? 180 : -ph]); } else out.push([f, A, ph]);
+    });
+    return out;
+  }
+  // draws the two plots into box; o: { w, ha, hp, fmax, two, ticks, unit, amax }
+  function specPair(box, o) {
+    box.replaceChildren();
+    const xr = o.two ? [-o.fmax, o.fmax] : [-o.fmax * 0.02, o.fmax];
+    const pos = o.ticks.filter((f) => f > 0);
+    const xt = [[0, "0"]].concat(pos.map((f) => [f, num(f)]), o.two ? pos.map((f) => [-f, num(-f)]) : []);
+    const common = { w: o.w, x: xr, xticks: xt, xlabel: "$f$ (" + o.unit + ")", xlabelAnchor: "bl", yaxis: "zero", grid: false };
+    const A = App.plot(box, Object.assign({ h: o.ha, y: [0, o.amax], yticks: [], yaxisLine: false, pad: { l: 92, r: 116, t: 44, b: 44 } }, common));
+    const P = App.plot(box, Object.assign({ h: o.hp, y: [-200, 200], yticks: degTick, xaxis: "zero", pad: { l: 92, r: 116, t: 30, b: 44 } }, common));
+    A.labelPx(0, 0, "Amplitude", "tl", "dim");
+    P.labelPx(P.X(0) + 14, 0, "Phase", "tl", "dim");
+    return { A, P, gA: A.layer(), gP: P.layer(), labs: [] };
+  }
+  function drawSpec(S, ls, cls) {
+    S.A.clear(S.gA); S.P.clear(S.gP);
+    S.labs.splice(0).forEach((n) => n.remove());
+    ls.forEach(([f, a, ph]) => {
+      S.A.stems([f], [a], cls || "1", { arrow: true }, S.gA);
+      S.labs.push(S.A.label(f, a, num(a), "b", "c" + (cls || "1")));
+      S.P.stems([f], [ph], "2", { zero: true }, S.gP);
+      if (ph) { const n = S.P.label(f, ph, num(ph, 0) + "°", "l", "c2"); n.style.transform = "translate(14px,-50%)"; S.labs.push(n); }
+    });
+  }
+
+  /* 14. a signal in the time domain and its amplitude spectrum */
+  W.timeFreq = function (host) {
+    const comps = [[1, 1.0, 0], [2, 0.6, -90], [4, 0.4, 45]];
+    const on = [true, true, true];
+    const row = h("div", { class: "s-row", style: { gap: "40px" } });
+    host.appendChild(row);
+    const TW = 680;
+    const T = App.plot(row, { w: TW, h: 380, x: [0, 2], y: [-2.2, 2.2], xticks: [0, 0.5, 1, 1.5, 2], yticks: [-2, -1, 0, 1, 2], xlabel: "$t$ (ms)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 56, r: 100, t: 14, b: 44 } });
+    const xs = D.linspace(0, 2, 1200);
+    const path = T.line(xs, xs, "s1");
+    const S = App.plot(row, { w: App.BW - TW - 40, h: 380, x: [0, 5], y: [0, 1.3], xticks: [0, 1, 2, 3, 4, 5], yticks: [], xlabel: "$f$ (kHz)", xlabelAnchor: "bl", grid: false, pad: { l: 30, r: 110, t: 44, b: 44 } });
+    S.labelPx(0, 0, "Amplitude", "tl", "dim");
+    const g = S.layer();
+    let labs = [];
+    function draw() {
+      labs.forEach((n) => n.remove()); labs = [];
+      T.set(path, xs, xs.map((t) => comps.reduce((s, [f, A, ph], i) => s + (on[i] ? D.tone(t, A, f, ph) : 0), 0)));
+      S.clear(g);
+      comps.forEach(([f, A], i) => { if (on[i]) { S.stems([f], [A], String(i + 3), { arrow: true }, g); labs.push(S.label(f, A, num(A), "b", "c" + (i + 3))); } });
+    }
+    const tg = comps.map(([f], i) => ui.toggle(num(f) + " kHz", true, (v) => { on[i] = v; draw(); }));
+    host.appendChild(ui.row(h("span", null, "Sinusoids:"), ...tg));
+    draw();
+    return null;
+  };
+
+  /* 15. one sinusoid: time waveform, amplitude spectrum and phase spectrum */
+  W.specBuilder = function (host, cfg) {
+    const row = h("div", { class: "s-row", style: { gap: "30px" } });
+    host.appendChild(row);
+    const TW = 470;
+    const T = App.plot(row, { w: TW, h: 350, x: [0, 2], y: [-2.2, 2.2], xticks: [0, 1, 2], yticks: [-2, -1, 0, 1, 2], xlabel: "$t$ (ms)", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 56, r: 96, t: 14, b: 44 } });
+    const xs = D.linspace(0, 2, 1000);
+    const path = T.line(xs, xs, "s1");
+    const box = h("div", { class: "s-col", style: { gap: "6px" } });
+    row.appendChild(box);
+    let two = false, S = null;
+    const sA = ui.slider("$A$ =", { min: 0.5, max: 2, step: 0.1, value: cfg.A || 1.5, fmt: (v) => num(v, 1), w: 170 }, () => draw());
+    const sF = ui.slider("$f$ =", { min: 1, max: 4, step: 0.5, value: cfg.f || 2, fmt: (v) => num(v, 1), unit: "kHz", w: 170 }, () => draw());
+    const sP = ui.slider("$\\phi$ =", { min: -180, max: 180, step: 15, value: cfg.ph == null ? -60 : cfg.ph, fmt: (v) => num(v, 0) + "°", w: 220 }, () => draw());
+    const seg = ui.seg([["one", "One-sided"], ["two", "Two-sided"]], "one", (v) => { two = v === "two"; build(); draw(); });
+    function build() { S = specPair(box, { w: App.BW - TW - 30, ha: 172, hp: 172, fmax: 5, two, ticks: [1, 2, 3, 4, 5], unit: "kHz", amax: 2.6 }); }
+    function draw() {
+      const A = sA.get(), f = sF.get(), ph = sP.get();
+      T.set(path, xs, xs.map((t) => D.tone(t, A, f, ph)));
+      drawSpec(S, lines([[f, A, ph]], two));
+    }
+    host.append(ui.row(sA, sF, sP), ui.row(seg));
+    build(); draw();
+    return null;
+  };
+
+  /* 16. amplitude and phase spectra of a given sum of sinusoids */
+  W.lineSpec = function (host, cfg) {
+    const box = h("div", { class: "s-col", style: { gap: "8px" } });
+    host.appendChild(box);
+    const ticks = cfg.comps.map((c) => c[0]).filter((f) => f > 0);
+    let two = !!cfg.two;
+    const big = Math.max(...cfg.comps.map((c) => Math.abs(c[1])));
+    function draw() {
+      const S = specPair(box, { w: App.BW, ha: 200, hp: 190, fmax: cfg.fmax, two, ticks, unit: cfg.unit || "Hz", amax: big * 1.3 });
+      drawSpec(S, lines(cfg.comps, two));
+    }
+    if (cfg.toggle) host.appendChild(ui.row(ui.seg([["one", "One-sided"], ["two", "Two-sided"]], two ? "two" : "one", (v) => { two = v === "two"; draw(); })));
+    draw();
+    return null;
+  };
 })();

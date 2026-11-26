@@ -14,18 +14,17 @@ Website: <https://aikatan.github.io/CommunicationTechnology/>
 | 1 | 00 Course Guide |
 | 1 | 01 Fundamentals of Communication Systems |
 | 2 | 02 Signal and System Analysis |
-| 3 | 03 Signal Spectrum |
-| 4 | 04 Fourier Transform and Applications |
-| 5 | 05 Sampling and Quantization |
-| 6 | 06 Amplitude Modulation |
-| 7 | 07 Angle Modulation |
+| 3 | 03 Fourier Series and Fourier Transform |
+| 4 | 04 Sampling and Quantization |
+| 5 | 05 Amplitude Modulation |
+| 6 | 06 Angle Modulation |
+| 7 | 07 Pulse Modulation and Baseband Coding |
 | 8 | Midterm examination |
-| 9 | 08 Pulse Modulation and Baseband Coding |
-| 10 | 09 Multiplexing |
-| 11 | 10 Noise: Spectrum and Power |
-| 12 | 11 Digital Modulation |
-| 13 | 12 Radio Wave Propagation |
-| 13 | 13 Microwave, Satellite and Fibre-Optic Communication |
+| 9 | 08 Multiplexing |
+| 10 | 09 Noise: Spectrum and Power |
+| 11 | 10 Digital Modulation |
+| 12 | 11 Radio Wave Propagation |
+| 13 | 12 Microwave, Satellite and Fibre-Optic Communication |
 | 14 to 16 | Presentations, review and final examination |
 
 Every chapter has the same order: the lesson in parts, each part with worked examples and

@@ -1,8 +1,10 @@
 /* Chapter 2 - Signal and System Analysis */
 (function () {
   const { T, L, N, TB, M, W, EX, Q } = App.B;
-  const P1 = "Signals", P2 = "Sinusoids", P3 = "Phasors", P4 = "Energy and power", P5 = "Special signals",
+  const P1 = "Signals", P2 = "Sinusoids", P3 = "Phasors", PS = "Line spectra", P4 = "Energy and power", P5 = "Special signals",
     P6 = "Systems", P7 = "Frequency response", P8 = "Chapter review";
+  // x(t) of the line-spectrum examples: 5 + 8 cos(2 pi 30 t - 150) + 6 cos(2 pi 50 t - 90)
+  const EXS = [[0, 5, 0], [30, 8, -150], [50, 6, -90]];
 
   App.registerChapter({
     id: "02", week: 2, title: "Signal and System Analysis",
@@ -13,7 +15,7 @@
           "A <b>continuous-time</b> signal $x(t)$ has a value at every instant $t$. A <b>discrete-time</b> signal $x[n]$ has values only at separate instants, the samples, where $n$ is an integer.",
           "A <b>periodic</b> signal repeats itself: $x(t) = x(t + T_0)$ for every $t$. The smallest such $T_0$ is the <b>fundamental period</b>. An <b>aperiodic</b> signal does not repeat.",
           "A <b>deterministic</b> signal is known exactly at every instant, for example $5\\cos(2\\pi \\cdot 50t)$. A <b>random</b> signal is described only by its statistics, for example noise.",
-          "An <b>energy signal</b> has a finite energy. A <b>power signal</b> has a finite average power. Section 4 defines both.",
+          "An <b>energy signal</b> has a finite energy. A <b>power signal</b> has a finite average power. Section 5 defines both.",
         ])] },
 
       { kind: "visual", part: P1, title: "Examples of the signal classes",
@@ -28,7 +30,7 @@
           "<b>Time reversal</b>: $x(-t)$ is $x(t)$ reflected about $t = 0$.",
           "<b>Time scaling</b>: $x(at)$ is $x(t)$ compressed in time when $a > 1$, and expanded when $0 < a < 1$.",
           "Each operation changes only the time variable. For example, $x(2t - 4) = x(2(t - 2))$: compress $x(t)$ by 2, then delay the result by 2 s.",
-          "Convolution in Section 6 uses the shift and the reversal.",
+          "Convolution in Section 7 uses the shift and the reversal.",
         ])] },
 
       { kind: "visual", part: P1, title: "Time operations on a pulse",
@@ -131,7 +133,7 @@
             "The sum and the difference of $e^{j\\theta}$ and $e^{-j\\theta}$ give the cosine and the sine:",
           ]),
           M("\\cos\\theta = \\frac{e^{j\\theta} + e^{-j\\theta}}{2}, \\qquad \\sin\\theta = \\frac{e^{j\\theta} - e^{-j\\theta}}{2j}"),
-          T("A cosine is the sum of two complex exponentials that turn in opposite directions. Chapter 3 uses this to draw two-sided spectra."),
+          T("A cosine is the sum of two complex exponentials that turn in opposite directions. Section 4 uses this to draw two-sided spectra."),
         ] },
 
       { kind: "concept", part: P3, title: "Phasors",
@@ -177,7 +179,91 @@
           "$0.5e^{j45^\\circ}e^{j2\\pi \\cdot 100t} + 0.5e^{-j45^\\circ}e^{-j2\\pi \\cdot 100t}$",
         ], { ordered: true })] },
 
-      /* ---------------- 4. Energy and power ---------------- */
+      /* ---------------- 4. Line spectra ---------------- */
+      { kind: "concept", part: PS, title: "Time domain and frequency domain",
+        blocks: [L([
+          "The <b>time domain</b> shows the value of a signal at each instant: $x(t)$ against $t$. An oscilloscope shows this view.",
+          "The <b>frequency domain</b> shows which sinusoids make up the signal: the amplitude and the phase of each frequency component. A spectrum analyzer shows this view.",
+          "The plot of the components against frequency is the <b>spectrum</b> of the signal.",
+          "Both views describe the same signal. Filters, modulation and bandwidth are easier to study in the frequency domain.",
+        ])] },
+
+      { kind: "visual", part: PS, title: "A signal and its spectrum",
+        blocks: [
+          T("Left: the sum of three sinusoids in the time domain. Right: the amplitude spectrum, with one line for each sinusoid. The buttons add or remove a sinusoid."),
+          W("timeFreq"),
+        ] },
+
+      { kind: "concept", part: PS, title: "The one-sided line spectrum",
+        blocks: [
+          T("Write each sinusoid in the cosine form $A\\cos(2\\pi f t + \\phi)$, with $A > 0$ and $-180^\\circ < \\phi \\le 180^\\circ$. Then:"),
+          L([
+            "The <b>amplitude spectrum</b> has a vertical line with the height $A$ at the frequency $f$.",
+            "The <b>phase spectrum</b> has a point at the height $\\phi$ at the same frequency $f$.",
+            "A DC term $A_0$ is a line at $f = 0$. A negative DC term $-A_0$ has the amplitude $A_0$ and the phase $180^\\circ$.",
+            "This spectrum uses only $f \\ge 0$, so it is called <b>one-sided</b>.",
+          ]),
+        ] },
+
+      { kind: "visual", part: PS, title: "The spectrum of one sinusoid",
+        blocks: [
+          T("The sliders set $A$, $f$ and $\\phi$ of $x(t) = A\\cos(2\\pi f t + \\phi)$. Right: its amplitude and phase spectra."),
+          W("specBuilder", { A: 1.5, f: 2, ph: -60 }),
+        ] },
+
+      { kind: "example", part: PS, title: "Example: one-sided spectrum",
+        top: [T("Find the one-sided spectrum of $x(t) = 5 - 8\\cos(60\\pi t + 30^\\circ) + 6\\sin(100\\pi t)$.")],
+        blocks: [EX([
+          ["Given", "$x(t) = 5 - 8\\cos(60\\pi t + 30^\\circ) + 6\\sin(100\\pi t)$"],
+          ["Find", "the frequency, the amplitude and the phase of each component"],
+          ["Model", "$-\\cos\\theta = \\cos(\\theta - 180^\\circ)$, $\\sin\\theta = \\cos(\\theta - 90^\\circ)$, and $f = \\omega/2\\pi$"],
+          ["Solve", M("x(t) = 5 + 8\\cos(2\\pi \\cdot 30t - 150^\\circ) + 6\\cos(2\\pi \\cdot 50t - 90^\\circ)"),
+            TB(["$f$ (Hz)", "0", "30", "50"], [["amplitude $A$", "5", "8", "6"], ["phase $\\phi$", "0°", "\u2212150°", "\u221290°"]], { center: [1, 2, 3], widths: [260, 130, 130, 130] })],
+          ["Check", "Every amplitude is positive, and every phase is between $-180^\\circ$ and $180^\\circ$."],
+        ])] },
+
+      { kind: "concept", part: PS, title: "The two-sided line spectrum",
+        blocks: [
+          T("Euler's formula splits each sinusoid into two phasors that turn in opposite directions:"),
+          M("A\\cos(2\\pi f t + \\phi) = \\frac{A}{2}e^{j\\phi}e^{j2\\pi f t} + \\frac{A}{2}e^{-j\\phi}e^{-j2\\pi f t}"),
+          L([
+            "Each sinusoid gives two lines with the height $A/2$: the phase $\\phi$ at $+f$, and the phase $-\\phi$ at $-f$.",
+            "A DC term stays as one line at $f = 0$, with its full value.",
+            "The amplitude spectrum is <b>even</b>, symmetric about $f = 0$. The phase spectrum is <b>odd</b>.",
+            "A negative frequency is a part of the model. It is not a second physical signal.",
+          ]),
+        ] },
+
+      { kind: "visual", part: PS, title: "One-sided and two-sided spectra",
+        blocks: [
+          T("The signal $x(t)$ of the example. The buttons switch between the one-sided and the two-sided spectrum."),
+          W("lineSpec", { comps: EXS, fmax: 60, two: true, toggle: true }),
+        ] },
+
+      { kind: "example", part: PS, title: "Example: two-sided spectrum",
+        top: [T("Find the two-sided spectrum of $x(t) = 5 + 8\\cos(2\\pi \\cdot 30t - 150^\\circ) + 6\\cos(2\\pi \\cdot 50t - 90^\\circ)$.")],
+        blocks: [EX([
+          ["Given", "one-sided amplitudes 5, 8, 6 at 0, 30, 50 Hz, with the phases 0°, $-150^\\circ$, $-90^\\circ$"],
+          ["Find", "the height and the phase of every line from $-50$ Hz to 50 Hz"],
+          ["Model", "Each sinusoid gives $A/2$ at $\\pm f$, with the phases $\\pm\\phi$. The DC line keeps its value."],
+          ["Solve", TB(["$f$ (Hz)", "\u221250", "\u221230", "0", "30", "50"], [["amplitude", "3", "4", "5", "4", "3"], ["phase", "90°", "150°", "0°", "\u2212150°", "\u221290°"]], { center: [1, 2, 3, 4, 5], widths: [200, 120, 120, 120, 120, 120] })],
+          ["Check", "The amplitude spectrum is even and the phase spectrum is odd. The two lines at $\\pm30$ Hz add up to 8, the one-sided amplitude."],
+        ])] },
+
+      { kind: "practice", part: PS, title: "Practice: line spectra",
+        blocks: [
+          T("Write each signal in cosine form. Give its one-sided and its two-sided spectra."),
+          L([
+            "$y(t) = 3 + 4\\cos(80\\pi t + 45^\\circ) - 2\\sin(200\\pi t - 30^\\circ)$",
+            "$z(t) = -6 + 10\\sin(40\\pi t + 120^\\circ)$",
+          ], { ordered: true }),
+        ],
+        answer: [L([
+          "$y(t) = 3 + 4\\cos(2\\pi \\cdot 40t + 45^\\circ) + 2\\cos(2\\pi \\cdot 100t + 60^\\circ)$. One-sided: 3, 4, 2 at 0, 40, 100 Hz with 0°, 45°, 60°. Two-sided: 1, 2, 3, 2, 1 at $-100$, $-40$, 0, 40, 100 Hz with $-60^\\circ$, $-45^\\circ$, 0°, 45°, 60°.",
+          "$z(t) = -6 + 10\\cos(2\\pi \\cdot 20t + 30^\\circ)$. One-sided: 6 with 180° at 0 Hz, 10 with 30° at 20 Hz. Two-sided: 6 with 180° at 0 Hz, and 5 at $\\pm20$ Hz with $\\pm30^\\circ$.",
+        ], { ordered: true })] },
+
+      /* ---------------- 5. Energy and power ---------------- */
       { kind: "concept", part: P4, title: "Energy and average power",
         blocks: [
           T("Let $x(t)$ be a voltage across a 1 Ω resistor. Then $|x(t)|^2$ is the power at the instant $t$, and"),
@@ -250,7 +336,7 @@
           "G = 10\\log_{10}\\frac{2}{0.5\\times10^{-3}} = 36.0\\dB, \\qquad P_{\\text{out}} = 33.0\\dBm",
         ])] },
 
-      /* ---------------- 5. Special signals ---------------- */
+      /* ---------------- 6. Special signals ---------------- */
       { kind: "concept", part: P5, title: "The unit step and the rectangular pulse",
         cols: [
           [T("<b>Unit step</b>: $u(t) = 1$ for $t \\ge 0$, and $u(t) = 0$ for $t < 0$. It switches a signal on at $t = 0$."),
@@ -259,16 +345,6 @@
             W("fnplot", { w: 542, h: 250, x: [-1.5, 1.5], y: [-0.2, 1.4], xticks: [[-0.5, "$-\\tau/2$"], [0.5, "$\\tau/2$"]], yticks: [0, 1], xlabel: "$t$", ylabel: "$\\rect(t/\\tau)$", pad: { l: 50, r: 30, t: 44, b: 44 }, curves: [{ f: (t) => (Math.abs(t) < 0.5 ? 1 : 0), cls: "s2" }] })],
         ],
         bottom: [T("A pulse is the difference of two steps: $\\rect(t/\\tau) = u(t + \\tau/2) - u(t - \\tau/2)$.")] },
-
-      { kind: "concept", part: P5, title: "The sinc function",
-        blocks: [
-          M("\\sinc(x) = \\frac{\\sin(\\pi x)}{\\pi x}, \\qquad \\sinc(0) = 1"),
-          W("fnplot", { w: App.BW, h: 270, x: [-5, 5], y: [-0.4, 1.2], xticks: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], yticks: [0, 1], xlabel: "$x$", ylabel: "$\\sinc(x)$", xaxis: "zero", pad: { l: 64, r: 30, t: 44, b: 44 }, curves: [{ f: (x) => App.dsp.sinc(x), cls: "s1", n: 800 }] }),
-          L([
-            "$\\sinc(x) = 0$ at $x = \\pm1, \\pm2, \\pm3$ and so on. The peaks become smaller as $|x|$ grows.",
-            "Chapter 4 shows that the spectrum of a rectangular pulse has the shape of a sinc function.",
-          ]),
-        ] },
 
       { kind: "concept", part: P5, title: "The unit impulse",
         blocks: [
@@ -313,7 +389,7 @@
         ],
         answer: [T("(a) $e^{1} = 2.72$ \u2003 (b) $2^3 = 8$ \u2003 (c) $\\cos(60^\\circ) = 0.5$ \u2003 (d) $5/3 = 1.67$")] },
 
-      /* ---------------- 6. Systems ---------------- */
+      /* ---------------- 7. Systems ---------------- */
       { kind: "concept", part: P6, title: "Systems",
         blocks: [
           T("A <b>system</b> changes an input signal $x(t)$ into an output signal $y(t)$. We write $x(t) \\to y(t)$."),
@@ -332,33 +408,6 @@
           "A system with both properties is an <b>LTI system</b>. Amplifiers, filters, cables and radio paths are LTI systems to a good approximation.",
           "A modulator, $y(t) = x(t)\\cos(2\\pi f_c t)$, is linear but not time-invariant. A square law, $y(t) = x^2(t)$, is not linear.",
         ])] },
-
-      { kind: "example", part: P6, title: "Example: testing two systems",
-        top: [T("Test system A, $y(t) = 3x(t - 2)$, and system B, $y(t) = x^2(t)$, for linearity and time invariance.")],
-        blocks: [EX([
-          ["Given", "system A: $y(t) = 3x(t - 2)$; system B: $y(t) = x^2(t)$"],
-          ["Find", "whether each system is linear and whether it is time-invariant"],
-          ["Model", "Apply the input $a_1x_1 + a_2x_2$ for linearity, and the input $x(t - t_0)$ for time invariance."],
-          ["Solve", M(["\\text{A:} \\ \\ 3[a_1x_1(t - 2) + a_2x_2(t - 2)] = a_1y_1 + a_2y_2, \\qquad 3x(t - t_0 - 2) = y(t - t_0)", "\\text{B:} \\ \\ (a_1x_1 + a_2x_2)^2 \\ne a_1x_1^2 + a_2x_2^2, \\qquad x^2(t - t_0) = y(t - t_0)"])],
-          ["Check", "System A is LTI: a gain of 3 and a delay of 2 s. System B is time-invariant but not linear."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: linearity and time invariance",
-        blocks: [
-          T("For each system, decide whether it is linear and whether it is time-invariant."),
-          L([
-            "$y(t) = 5x(t) + 2$",
-            "$y(t) = t\\,x(t)$",
-            "$y(t) = x(t) + 0.5x(t - 1)$",
-            "$y(t) = x(2t)$",
-          ], { ordered: true }),
-        ],
-        answer: [L([
-          "Not linear (the constant 2 stays when $x = 0$), time-invariant.",
-          "Linear, not time-invariant (the factor $t$ changes with time).",
-          "Linear and time-invariant: an LTI system.",
-          "Linear, not time-invariant: a delay of the input by $t_0$ delays the output by $t_0/2$.",
-        ], { ordered: true })] },
 
       { kind: "concept", part: P6, title: "Impulse response and convolution",
         blocks: [
@@ -432,7 +481,7 @@
           "$\\lambda = 1$ m, so $d_2 = 11$ m. The amplitude is then $0.6 + 0.4 = 1$.",
         ], { ordered: true })] },
 
-      /* ---------------- 7. Frequency response ---------------- */
+      /* ---------------- 8. Frequency response ---------------- */
       { kind: "concept", part: P7, title: "Frequency response",
         blocks: [
           T("When the input of an LTI system is a sinusoid, the output is a sinusoid with the same frequency. Only the amplitude and the phase change:"),
@@ -440,7 +489,7 @@
           L([
             "$H(f) = |H(f)|\\,e^{j\\theta(f)}$ is the <b>frequency response</b> of the system.",
             "$|H(f)|$ is the <b>amplitude response</b>, the gain at the frequency $f$. $\\theta(f)$ is the <b>phase response</b>.",
-            "$H(f)$ is the Fourier transform of the impulse response $h(t)$. Chapter 4 explains the Fourier transform.",
+            "$H(f)$ is the Fourier transform of the impulse response $h(t)$. Chapter 3 explains the Fourier transform.",
           ]),
         ] },
 
@@ -526,14 +575,20 @@
           "Signals are continuous-time or discrete-time, periodic or aperiodic, deterministic or random, energy signals or power signals.",
           "A sinusoid $A\\cos(2\\pi f t + \\phi)$ has an amplitude, a frequency and a phase. A delay $t_0$ gives the phase $-360^\\circ f t_0$.",
           "Euler's formula, $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$, gives the phasor $A\\angle\\phi$. Sinusoids with the same frequency add as phasors.",
-          "The energy is the integral of $|x(t)|^2$. The power is its average over time. A sinusoid has $P = A^2/2$.",
-          "A power in dBm is $10\\log_{10}(P/1\\,\\mathrm{mW})$. Gains in dB add.",
+          "The one-sided spectrum has a line $A$ at $f$, with the phase $\\phi$. Write each term as a cosine with $A > 0$ first.",
+          "The two-sided spectrum has two lines $A/2$ at $\\pm f$, with the phases $\\pm\\phi$. The amplitude spectrum is even, and the phase spectrum is odd.",
         ])] },
 
       { kind: "summary", part: P8, title: "Summary (2)",
         blocks: [L([
-          "The unit step, the rectangular pulse, the sinc function and the unit impulse are the basic test signals.",
+          "The energy is the integral of $|x(t)|^2$. The power is its average over time. A sinusoid has $P = A^2/2$.",
+          "A power in dBm is $10\\log_{10}(P/1\\,\\mathrm{mW})$. Gains in dB add.",
+          "The unit step, the rectangular pulse and the unit impulse are the basic test signals.",
           "Sifting: the integral of $x(t)\\,\\delta(t - t_0)$ is $x(t_0)$.",
+        ])] },
+
+      { kind: "summary", part: P8, title: "Summary (3)",
+        blocks: [L([
           "An LTI system is described by its impulse response $h(t)$. The output is the convolution $y = x * h$.",
           "A multipath channel adds delayed copies of the signal. The copies add constructively or destructively.",
           "An LTI system multiplies a sinusoid by $|H(f)|$ and shifts its phase by $\\theta(f)$. A distortionless channel has a constant gain and a linear phase.",
@@ -544,6 +599,7 @@
           ["Sinusoid", "$x(t) = A\\cos(2\\pi f t + \\phi)$, $T = 1/f$, $\\omega = 2\\pi f$"],
           ["Phase of a delay $t_0$", "$\\phi = -360^\\circ f t_0$"],
           ["Euler's formula", "$e^{j\\theta} = \\cos\\theta + j\\sin\\theta$"],
+          ["Two-sided lines", "height $A/2$ at $\\pm f$, phases $\\pm\\phi$; DC: one line $A_0$"],
           ["Power of DC and sinusoids", "$P = A_0^2 + A_1^2/2 + A_2^2/2 + \\dots$ (different frequencies)"],
           ["Power in dBm", "$P_{\\mathrm{dBm}} = 10\\log_{10}(P/1\\,\\mathrm{mW})$"],
           ["Multipath delay", "$\\tau_i = d_i/v$"],
@@ -563,12 +619,12 @@
         blocks: [TB(["Term", "Meaning"], [
           ["Periodic signal", "a signal with $x(t) = x(t + T_0)$ for every $t$"],
           ["Fundamental period", "the smallest $T_0$ after which a periodic signal repeats"],
-          ["Amplitude", "the peak value $A$ of a sinusoid"],
           ["Phase", "the angle $\\phi$ of a sinusoid at $t = 0$"],
           ["Phasor", "the complex number $A\\angle\\phi$ of a sinusoid"],
+          ["Spectrum", "the amplitudes and phases of the sinusoids in a signal, against frequency"],
+          ["Two-sided spectrum", "a spectrum with lines at negative and positive frequencies"],
           ["Energy signal", "a signal with finite energy and zero average power"],
           ["Power signal", "a signal with finite average power and infinite energy"],
-          ["dBm", "a power compared with 1 mW, in decibels"],
         ], { widths: [320, null], full: true })] },
 
       { kind: "terms", part: P8, title: "Key terms (2)",
@@ -586,7 +642,7 @@
       { kind: "review", part: P8, title: "Review questions (1)",
         blocks: [
           Q("1. Which cosine is equal to $4\\sin(\\omega t)$?", ["$4\\cos(\\omega t + 90^\\circ)$", "$4\\cos(\\omega t - 90^\\circ)$", "$-4\\cos(\\omega t)$", "$4\\cos(\\omega t + 180^\\circ)$"], 1),
-          Q("2. What is the average power of $x(t) = 6\\cos(2\\pi \\cdot 100t)$ V across 1 Ω?", ["6 W", "18 W", "36 W", "72 W"], 1),
+          Q("2. In the two-sided spectrum of $6\\cos(2\\pi \\cdot 100t + 40^\\circ)$, what is the line at $-100$ Hz?", ["3, with the phase $40^\\circ$", "3, with the phase $-40^\\circ$", "6, with the phase $-40^\\circ$", "6, with the phase $40^\\circ$"], 1),
         ] },
 
       { kind: "review", part: P8, title: "Review questions (2)",
@@ -599,12 +655,12 @@
         blocks: [L([
           "Explain the difference between an energy signal and a power signal. Give one example of each.",
           "Explain why two paths of one radio signal can cancel each other.",
-          "Write $5\\cos(\\omega t + 20^\\circ) + 5\\cos(\\omega t - 100^\\circ)$ as one sinusoid.",
+          "Write $x(t) = 4 + 5\\cos(2\\pi \\cdot 50t + 20^\\circ) + 5\\cos(2\\pi \\cdot 50t - 100^\\circ)$ as a DC term and one sinusoid. Give its two-sided spectra.",
         ], { ordered: true, start: 5 })],
         answer: [L([
           "An energy signal has finite energy and zero power, for example one pulse. A power signal has finite power and infinite energy, for example a sinusoid.",
           "The two copies have different delays. When the path difference is an odd number of half wavelengths, the copies have opposite phases and their sum is small.",
-          "$5\\angle 20^\\circ + 5\\angle{-}100^\\circ = 5\\angle{-}40^\\circ$, so the sum is $5\\cos(\\omega t - 40^\\circ)$.",
+          "$5\\angle 20^\\circ + 5\\angle{-}100^\\circ = 5\\angle{-}40^\\circ$, so $x(t) = 4 + 5\\cos(2\\pi \\cdot 50t - 40^\\circ)$: 4 at 0 Hz; 2.5 at 50 Hz with $-40^\\circ$, and 2.5 at $-50$ Hz with $40^\\circ$.",
         ], { ordered: true, start: 5 })] },
 
       { kind: "homework", part: P8, title: "Homework (1)",
@@ -630,6 +686,16 @@
           "$\\lambda = 0.5$ m and $\\Delta d = \\lambda/2$: $y(t) = 0.5\\cos(2\\pi \\cdot 680t)$ (destructive)",
           "$y(t) = (1 - e^{-5t})u(t)$, $y(0.2) = 0.632$",
         ], { ordered: true, start: 4 })] },
+
+      { kind: "homework", part: P8, title: "Homework (3)",
+        blocks: [L([
+          "Give the one-sided and the two-sided spectra of $x(t) = 2 - 6\\cos(2\\pi \\cdot 200t - 20^\\circ) + 3\\sin(2\\pi \\cdot 600t + 45^\\circ)$.",
+          "Find the average power of $x(t)$ in problem 7 from its one-sided spectrum.",
+        ], { ordered: true, start: 7 })],
+        answer: [L([
+          "One-sided: 2 at 0 Hz; 6 with $160^\\circ$ at 200 Hz; 3 with $-45^\\circ$ at 600 Hz. Two-sided: 2 at 0 Hz; 3 at $\\pm200$ Hz with $\\pm160^\\circ$; 1.5 at $\\pm600$ Hz with $\\mp45^\\circ$.",
+          "$P = 2^2 + 6^2/2 + 3^2/2 = 26.5\\W$",
+        ], { ordered: true, start: 7 })] },
     ],
   });
 })();

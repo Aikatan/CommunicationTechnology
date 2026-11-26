@@ -1,641 +1,640 @@
-/* Chapter 11 - Digital Modulation */
+/* Chapter 11 - Radio Wave Propagation */
 (function () {
   const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Bits and symbols", P2 = "Binary keying", P3 = "Constellations", P4 = "Pulse shaping and bandwidth",
-    P5 = "Detection and bit errors", P6 = "Coherent and noncoherent detection", P7 = "Modulation in real systems", P8 = "Chapter review";
+  const P1 = "Antennas and radiated power", P2 = "Free-space propagation", P3 = "The link budget",
+    P4 = "Ground wave and sky wave", P5 = "Line-of-sight propagation", P6 = "Fresnel zones", P7 = "Chapter review";
 
   App.registerChapter({
-    id: "11", week: 12, title: "Digital Modulation",
+    id: "11", week: 12, title: "Radio Wave Propagation",
     slides: [
-      /* ---------------- 1. Bits and symbols ---------------- */
-      { kind: "concept", part: P1, title: "Digital modulation",
+      /* ---------------- 1. Antennas and radiated power ---------------- */
+      { kind: "concept", part: P1, title: "Radio links",
         blocks: [L([
-          "<b>Digital modulation</b> sends a stream of bits on a sinusoidal carrier $A\\cos(2\\pi f_ct + \\phi)$.",
-          "For each group of bits, the modulator sets the amplitude $A$, the frequency $f_c$ or the phase $\\phi$ of the carrier.",
-          "<b>ASK</b> (amplitude-shift keying) changes the amplitude, <b>FSK</b> (frequency-shift keying) changes the frequency, and <b>PSK</b> (phase-shift keying) changes the phase.",
-          "<b>QAM</b> (quadrature amplitude modulation) changes both the amplitude and the phase.",
-          "The receiver does not need to rebuild the waveform exactly. It only has to decide which bits were sent.",
+          "A <b>radio link</b> sends a modulated carrier through space, from a transmitting antenna to a receiving antenna.",
+          "The wave travels at $c = 3\\times10^8$ m/s and has the wavelength $\\lambda = c/f$ (Chapter 1).",
+          "On the way, the power spreads over a larger and larger area. The received power is very small, often below 1 nW.",
+          "The ground, the air, the ionosphere and obstacles also reflect, bend, scatter or absorb the wave.",
+          "The received power sets the SNR (Chapter 9), and the SNR sets the bit error rate (Chapter 10).",
         ])] },
 
-      { kind: "concept", part: P1, title: "Bits, symbols and baud",
+      { kind: "concept", part: P1, title: "Antennas",
+        blocks: [L([
+          "An <b>antenna</b> changes a current in a conductor into an electromagnetic wave, and a wave back into a current.",
+          "An antenna has the same pattern and gain when it transmits and when it receives. This property is called <b>reciprocity</b>.",
+          "A <b>half-wave dipole</b> is two wires, each $\\lambda/4$ long, fed at the centre. A <b>monopole</b> is one wire $\\lambda/4$ long above a metal ground plane.",
+          "The <b>radiation pattern</b> shows the power that the antenna sends in each direction.",
+          "The <b>polarization</b> is the direction of the electric field of the wave. A vertical dipole antenna sends a vertically polarized wave.",
+        ])] },
+
+      { kind: "concept", part: P1, title: "The isotropic antenna and antenna gain",
         blocks: [
-          T("The modulator takes $k$ bits at a time. Each group of $k$ bits is one <b>symbol</b>, and it selects one of $M$ carrier states:"),
-          M("M = 2^k, \\qquad R_s = \\frac{R_b}{k}, \\qquad T_s = \\frac{1}{R_s} = kT_b"),
+          T("An <b>isotropic antenna</b> sends the same power in every direction. It cannot be built, but it is the reference for all antennas. At the distance $d$, its power $P$ spreads over a sphere of area $4\\pi d^2$:"),
+          M("S = \\frac{P}{4\\pi d^2} \\quad (\\text{W/m}^2), \\qquad G = \\frac{S \\text{ in the strongest direction}}{S \\text{ of an isotropic antenna}}, \\qquad G_{\\text{dBi}} = 10\\log_{10}G"),
           L([
-            "$R_b$ is the bit rate in bit/s, and $T_b = 1/R_b$ is the bit time. $R_s$ is the <b>symbol rate</b> in symbols per second, called <b>baud</b> (Bd).",
-            "Binary modulation ($M = 2$) sends 1 bit per symbol. <b>M-ary</b> modulation sends $k = \\log_2M$ bits per symbol.",
-            "The bandwidth depends on the symbol rate (Chapter 1). More bits per symbol give a higher bit rate in the same bandwidth.",
+            "$S$ is the <b>power density</b>. The <b>gain</b> $G$ compares an antenna with an isotropic antenna that has the same input power. Its unit in decibels is dBi.",
+            "An antenna does not add power. A gain above 1 means that the antenna sends more power in some directions and less in others.",
           ]),
         ] },
 
-      { kind: "visual", part: P1, title: "Grouping bits into symbols",
+      { kind: "visual", part: P1, title: "Radiation patterns",
         blocks: [
-          T("The same 12 bits sent with $k$ bits per symbol. Each symbol lasts $kT_b$ and has one of $M = 2^k$ values. Click a bit to change it."),
-          W("bitsSymbols", { k: 2 }),
+          T("The power sent in each direction, on a linear scale. The dashed circle is an isotropic antenna with the same input power. A higher gain gives a narrower beam."),
+          W("pattern", { mode: "dipole", g: 15 }),
         ] },
 
-      { kind: "example", part: P1, title: "Example: bit rate and symbol rate",
-        top: [T("A 16-QAM modem sends 40 Mbit/s. Find the number of bits per symbol, the symbol rate and the symbol time.")],
-        blocks: [EX([
-          ["Given", "$M = 16$, $R_b = 40$ Mbit/s"],
-          ["Find", "$k$, $R_s$ and $T_s$"],
-          ["Model", "$k = \\log_2M$, $R_s = R_b/k$ and $T_s = 1/R_s$"],
-          ["Solve", M(["k = \\log_2 16 = 4",
-            "R_s = \\frac{40\\times10^6}{4} = 10^7\\ \\text{Bd} = 10\\ \\text{MBd}, \\qquad T_s = \\frac{1}{10^7} = 0.1\\us"])],
-          ["Check", "One symbol lasts as long as 4 bits: $T_b = 25$ ns and $4 \\times 25$ ns = 0.1 µs."],
+      { kind: "concept", part: P1, title: "Common antennas",
+        blocks: [
+          TB(["Antenna", "Gain", "Typical use"], [
+            ["Half-wave dipole", "2.15 dBi", "FM and TV, the reference antenna"],
+            ["Quarter-wave monopole", "about 5 dBi", "vehicles and handheld radios"],
+            ["Patch", "6 to 9 dBi", "Wi-Fi access points, GNSS receivers"],
+            ["Yagi-Uda", "7 to 15 dBi", "TV reception, point-to-point links"],
+            ["Horn", "10 to 25 dBi", "feeds of dishes, measurements"],
+            ["Parabolic dish", "25 to 45 dBi", "microwave and satellite links (Chapter 12)"],
+          ], { widths: [340, 220, null], full: true }),
+          L(["A higher gain gives a narrower beam, so a high-gain antenna must be pointed at the other station."]),
+        ] },
+
+      { kind: "concept", part: P1, title: "Polarization",
+        blocks: [L([
+          "A <b>linearly polarized</b> wave has its electric field in one direction: vertical or horizontal.",
+          "A <b>circularly polarized</b> wave has a field that turns once in every cycle. Satellites and GNSS use circular polarization, because the orientation of the receiver is not known.",
+          "The receiving antenna must match the polarization of the wave. With an angle $\\psi$ between them, the received power falls by the factor $\\cos^2\\psi$.",
+          "At $\\psi = 90^\\circ$ (<b>cross polarization</b>) almost no power is received: in practice 20 dB to 30 dB less.",
+          "So a link can send two signals on the same frequency, one with vertical and one with horizontal polarization.",
         ])] },
 
-      { kind: "practice", part: P1, title: "Practice: bits and symbols",
+      { kind: "concept", part: P1, title: "Effective isotropic radiated power",
+        blocks: [
+          T("The <b>effective isotropic radiated power</b> (EIRP) is the power that an isotropic antenna would need to give the same power density as the real antenna in its strongest direction:"),
+          M("\\text{EIRP} = \\frac{P_tG_t}{L_t}, \\qquad \\text{EIRP (dBm)} = P_t\\ (\\text{dBm}) - L_t\\ (\\text{dB}) + G_t\\ (\\text{dBi})"),
+          L([
+            "$P_t$ is the transmitter power, $L_t$ the loss of the cable and connectors between the transmitter and the antenna, and $G_t$ the gain of the transmitting antenna.",
+            "Regulators limit the EIRP of each service. A common limit for 2.4 GHz Wi-Fi is 100 mW, that is, 20 dBm.",
+          ]),
+        ] },
+
+      { kind: "example", part: P1, title: "Example: EIRP of an access point",
+        top: [T("A Wi-Fi access point gives 17 dBm to a cable with a loss of 1.5 dB and an 8 dBi antenna. Find the EIRP. If it is above a limit of 20 dBm, find the largest allowed transmitter power.")],
+        blocks: [EX([
+          ["Given", "$P_t = 17$ dBm, $L_t = 1.5$ dB, $G_t = 8$ dBi; the limit is 20 dBm"],
+          ["Find", "the EIRP, and the largest $P_t$ for an EIRP of 20 dBm"],
+          ["Model", "$\\text{EIRP} = P_t - L_t + G_t$ in dBm; the same equation solved for $P_t$"],
+          ["Solve", M(["\\text{EIRP} = 17 - 1.5 + 8 = 23.5\\dBm = 224\\ \\text{mW} > 20\\dBm",
+            "P_{t,\\max} = 20 + 1.5 - 8 = 13.5\\dBm = 22.4\\ \\text{mW}"])],
+          ["Check", "The antenna and the cable together add 6.5 dB, so the transmitter must be set 6.5 dB below the limit."],
+        ])] },
+
+      { kind: "practice", part: P1, title: "Practice: antennas and EIRP",
         blocks: [L([
-          "An 8-PSK modem sends 9600 symbols per second. Find the bit rate.",
-          "A method must send 6 bits per symbol. Find the number of symbols $M$.",
-          "A telephone modem sends 9600 bit/s at 2400 baud. Find $k$ and $M$.",
+          "A transmitter gives 5 W to a cable with a loss of 2 dB and a 12 dBi Yagi antenna. Find the EIRP in dBm and in watts.",
+          "An antenna has a gain of 15 dBi. Find the ratio of its power density in the strongest direction to that of an isotropic antenna.",
+          "A vertical antenna receives a wave whose electric field is tilted by 45°. Find the polarization loss in dB.",
         ], { ordered: true })],
         answer: [L([
-          "$k = 3$, $R_b = 3 \\times 9600 = 28.8$ kbit/s",
-          "$M = 2^6 = 64$",
-          "$k = 9600/2400 = 4$, $M = 16$",
+          "5 W = 37.0 dBm; $\\text{EIRP} = 37.0 - 2 + 12 = 47.0$ dBm = 50 W",
+          "$10^{1.5} = 31.6$",
+          "$\\cos^2 45^\\circ = 0.5$, a loss of 3.0 dB",
         ], { ordered: true })] },
 
-      /* ---------------- 2. Binary keying ---------------- */
-      { kind: "concept", part: P2, title: "Amplitude-shift keying",
+      /* ---------------- 2. Free-space propagation ---------------- */
+      { kind: "concept", part: P2, title: "Spreading of power in free space",
         blocks: [
-          T("<b>ASK</b> sends each bit as one of two amplitudes. The simplest form is <b>on-off keying</b> (OOK):"),
-          M("s(t) = \\begin{cases} A\\cos(2\\pi f_ct) & \\text{for a 1} \\\\ 0 & \\text{for a 0} \\end{cases}"),
+          T("In free space nothing absorbs the wave. The power only spreads. At the distance $d$ from a transmitter, the power density is:"),
+          M("S = \\frac{\\text{EIRP}}{4\\pi d^2} \\quad (\\text{W/m}^2)"),
           L([
-            "OOK is AM (Chapter 6) with a binary message. An envelope detector can receive it.",
-            "Noise and changes of the received level move the amplitude, so ASK makes more errors than FSK and PSK.",
-            "ASK is used in simple remote controls and in fibre optics, where a laser is switched on and off.",
+            "This is the <b>inverse square law</b>: $S$ falls with $1/d^2$.",
+            "Twice the distance gives a quarter of the power density, 6 dB less. Ten times the distance gives 20 dB less.",
+            "The same law holds for light and sound from a small source.",
           ]),
         ] },
 
-      { kind: "concept", part: P2, title: "Frequency-shift keying",
-        blocks: [
-          T("<b>FSK</b> sends each bit as one of two carrier frequencies: $f_1$ for a 1 and $f_0$ for a 0."),
-          M("s(t) = \\begin{cases} A\\cos(2\\pi f_1t) & \\text{for a 1} \\\\ A\\cos(2\\pi f_0t) & \\text{for a 0} \\end{cases} \\qquad f_1 = f_c + \\Delta f, \\quad f_0 = f_c - \\Delta f"),
-          L([
-            "FSK is FM (Chapter 7) with a binary message. $\\Delta f$ is the frequency deviation.",
-            "The amplitude is constant, so the transmitter can use an efficient nonlinear power amplifier, and noise on the amplitude does not change the bits.",
-            "FSK is used in Bluetooth (as GFSK), in pagers and in simple data radios.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "Phase-shift keying",
-        blocks: [
-          T("<b>BPSK</b> (binary PSK) sends a 1 with the carrier phase 0° and a 0 with the phase 180°."),
-          M("s(t) = \\begin{cases} +A\\cos(2\\pi f_ct) & \\text{for a 1} \\\\ -A\\cos(2\\pi f_ct) & \\text{for a 0} \\end{cases} \\qquad \\text{because } \\cos(\\theta + 180^\\circ) = -\\cos\\theta"),
-          L([
-            "BPSK is DSB-SC (Chapter 6) with a polar NRZ message of ±1 (Chapter 8). It needs a coherent receiver.",
-            "The amplitude is constant. The two signals are as different as possible, because one is the negative of the other.",
-            "So BPSK makes the fewest errors of all binary methods. It is used in GPS and in links to space probes.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P2, title: "ASK, FSK and BPSK",
-        blocks: [
-          T("The same bits with each method: ASK switches the carrier on and off, FSK changes its frequency, and BPSK inverts it. Click a bit to change it."),
-          W("keying", {}),
-        ] },
-
-      { kind: "concept", part: P2, title: "Bandwidth of binary keying",
-        blocks: [L([
-          "With rectangular pulses, ASK and BPSK have a $\\sinc^2$ spectrum centred on $f_c$ (Chapter 4). Its main lobe is $2R_b$ wide.",
-          "So ASK and BPSK need $B_T = 2R_b$. Half of the ASK power is in a carrier line that carries no data. BPSK has no carrier line.",
-          "FSK is the sum of two ASK signals, at $f_0$ and at $f_1$. Its main lobes span $B_T \\approx |f_1 - f_0| + 2R_b$.",
-          "The side lobes of rectangular pulses spread into the neighbouring channels. Section 4 shows how shaped pulses remove them.",
-        ])] },
-
-      { kind: "visual", part: P2, title: "Spectra of ASK, BPSK and FSK",
-        blocks: [
-          T("The power spectral density for random bits with rectangular pulses. The arrows are carrier lines, and $B_T$ marks the main lobes."),
-          W("keySpec", { mode: "bpsk", df: 2 }),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: a BPSK signal",
-        top: [T("A BPSK transmitter sends 2 Mbit/s on a 100 MHz carrier with rectangular pulses. Find the bit time, the number of carrier cycles in one bit and the bandwidth of the main lobe.")],
+      { kind: "example", part: P2, title: "Example: power density near a base station",
+        top: [T("A base station antenna has an EIRP of 1000 W. Find the power density in its main beam at 100 m and at 1 km.")],
         blocks: [EX([
-          ["Given", "$R_b = 2$ Mbit/s, $f_c = 100$ MHz, rectangular pulses"],
-          ["Find", "$T_b$, the carrier cycles per bit and $B_T$"],
-          ["Model", "$T_b = 1/R_b$; the cycles per bit are $f_cT_b$; the main lobe is $B_T = 2R_b$ wide."],
-          ["Solve", M(["T_b = \\frac{1}{2\\times10^6} = 0.5\\us, \\qquad f_cT_b = (100\\times10^6)(0.5\\times10^{-6}) = 50",
-            "B_T = 2 \\times 2 = 4\\MHz, \\ \\text{from 98 MHz to 102 MHz}"])],
-          ["Check", "The polar NRZ message has its first spectral null at $R_b = 2$ MHz. BPSK is DSB, so its bandwidth is twice that."],
+          ["Given", "EIRP = 1000 W; $d = 100$ m and $d = 1000$ m"],
+          ["Find", "the power density $S$ at each distance"],
+          ["Model", "$S = \\text{EIRP}/(4\\pi d^2)$, with $d$ in metres"],
+          ["Solve", M(["S_{100\\,\\text{m}} = \\frac{1000}{4\\pi\\,(100)^2} = 7.96\\times10^{-3}\\ \\text{W/m}^2",
+            "S_{1\\,\\text{km}} = \\frac{1000}{4\\pi\\,(1000)^2} = 7.96\\times10^{-5}\\ \\text{W/m}^2"])],
+          ["Check", "Ten times the distance gives one hundredth of the power density, which is 20 dB less."],
         ])] },
 
-      { kind: "example", part: P2, title: "Example: an FSK signal",
-        top: [T("A 433 MHz data radio uses FSK with $f_0 = 433.90$ MHz and $f_1 = 433.94$ MHz at 20 kbit/s. Find $f_c$, $\\Delta f$ and the bandwidth of the main lobes.")],
+      { kind: "concept", part: P2, title: "Effective area of a receiving antenna",
+        blocks: [
+          T("A receiving antenna collects the power that falls on its <b>effective area</b> $A_e$:"),
+          M("P_r = S\\,A_e, \\qquad A_e = \\frac{G\\lambda^2}{4\\pi} \\quad (\\text{m}^2)"),
+          L([
+            "$G$ is the gain of the receiving antenna and $\\lambda$ the wavelength.",
+            "An isotropic antenna has $A_e = \\lambda^2/(4\\pi)$: 88 cm² at 900 MHz, but only 12 cm² at 2.4 GHz.",
+            "So an antenna with a given gain collects less power at a higher frequency. A large dish has both a large area and a high gain.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P2, title: "The Friis transmission equation",
+        blocks: [
+          T("With $S = P_tG_t/(4\\pi d^2)$ and $A_e = G_r\\lambda^2/(4\\pi)$, the received power is:"),
+          M("P_r = P_tG_tG_r\\left(\\frac{\\lambda}{4\\pi d}\\right)^2, \\qquad L_{fs} = \\left(\\frac{4\\pi d}{\\lambda}\\right)^2"),
+          L([
+            "This is the <b>Friis transmission equation</b>. $G_t$ and $G_r$ are the gains of the two antennas.",
+            "$L_{fs}$ is the <b>free-space path loss</b>: the ratio $P_t/P_r$ between two isotropic antennas.",
+            "The equation holds for a clear path in free space, with the antennas many wavelengths apart.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P2, title: "Free-space path loss in decibels",
+        blocks: [
+          T("In decibels, with $f$ in MHz and $d$ in km:"),
+          M("L_{fs} = 20\\log_{10}\\frac{4\\pi d f}{c} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}} \\quad (\\text{dB})"),
+          L([
+            "The constant is $20\\log_{10}(4\\pi\\times10^9/c) = 32.44$ dB, because 1 MHz × 1 km is $10^9$ Hz·m.",
+            "Twice the distance or twice the frequency adds 6 dB. Ten times the distance or the frequency adds 20 dB.",
+            "The received power in dBm is $P_r = \\text{EIRP} - L_{fs} + G_r - L_r$, where $L_r$ is the cable loss at the receiver.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P2, title: "Free-space path loss",
+        blocks: [
+          T("The free-space path loss against the distance, on a logarithmic distance scale. Each line rises by 20 dB for ten times the distance."),
+          W("fspl", { f: 2400, d: 5 }),
+        ] },
+
+      { kind: "example", part: P2, title: "Example: free-space path loss",
+        top: [T("An 1800 MHz base station serves a phone 2 km away. Find the free-space path loss.")],
         blocks: [EX([
-          ["Given", "$f_0 = 433.90$ MHz, $f_1 = 433.94$ MHz, $R_b = 20$ kbit/s"],
-          ["Find", "$f_c$, $\\Delta f$ and $B_T$"],
-          ["Model", "$f_c$ is midway between $f_0$ and $f_1$, $\\Delta f = |f_1 - f_0|/2$ and $B_T \\approx |f_1 - f_0| + 2R_b$."],
-          ["Solve", M(["f_c = \\frac{433.90 + 433.94}{2} = 433.92\\MHz, \\qquad \\Delta f = \\frac{40}{2} = 20\\kHz",
-            "B_T \\approx 40 + 2 \\times 20 = 80\\kHz, \\ \\text{from 433.88 MHz to 433.96 MHz}"])],
-          ["Check", "BPSK at the same bit rate needs only 40 kHz, half of the FSK bandwidth."],
+          ["Given", "$f = 1800$ MHz, $d = 2$ km"],
+          ["Find", "$L_{fs}$ in dB"],
+          ["Model", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
+          ["Solve", M(["20\\log_{10}1800 = 65.11\\dB, \\qquad 20\\log_{10}2 = 6.02\\dB",
+            "L_{fs} = 32.44 + 65.11 + 6.02 = 103.6\\dB"])],
+          ["Check", "Between isotropic antennas $P_r/P_t = 10^{-10.36}$. A real path between buildings has a larger loss."],
         ])] },
 
-      { kind: "practice", part: P2, title: "Practice: binary keying",
+      { kind: "example", part: P2, title: "Example: received power",
+        top: [T("A 2.4 GHz link is 400 m long. The transmitter gives 20 dBm, each cable loses 1 dB, and the antennas have 6 dBi and 3 dBi. Find the received power in dBm and in watts.")],
+        blocks: [EX([
+          ["Given", "$f = 2400$ MHz, $d = 0.4$ km, $P_t = 20$ dBm, $L_t = L_r = 1$ dB, $G_t = 6$ dBi, $G_r = 3$ dBi"],
+          ["Find", "$P_r$ in dBm and in W"],
+          ["Model", "$P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$, with $L_{fs}$ in dB"],
+          ["Solve", M(["L_{fs} = 32.44 + 67.60 - 7.96 = 92.09\\dB",
+            "P_r = 20 - 1 + 6 - 92.09 + 3 - 1 = -65.1\\dBm = 3.1\\times10^{-10}\\W"])],
+          ["Check", "The Friis equation with linear values gives the same result, $P_r = 0.31$ nW."],
+        ])] },
+
+      { kind: "practice", part: P2, title: "Practice: free-space propagation",
         blocks: [L([
-          "Find the bandwidth of the main lobe of an OOK signal at 5 kbit/s.",
-          "An old telephone modem sent 300 bit/s with FSK at 1070 Hz and 1270 Hz. Find $\\Delta f$ and $B_T$.",
-          "A radio sends BPSK on a 2.4 GHz carrier at 1 Mbit/s. Find the number of carrier cycles in one bit.",
+          "Find the free-space path loss over 1 km at 2.4 GHz and at 5.8 GHz, and the difference between them.",
+          "A receiver measures −60 dBm at 2 km from a transmitter in free space. Find the received power at 8 km.",
+          "Find the effective area of a 20 dBi antenna at 10 GHz.",
         ], { ordered: true })],
         answer: [L([
-          "$B_T = 2R_b = 10$ kHz",
-          "$\\Delta f = 100$ Hz, $B_T \\approx 200 + 600 = 800$ Hz",
-          "$f_cT_b = (2.4\\times10^9)(10^{-6}) = 2400$ cycles",
+          "100.0 dB and 107.7 dB; the difference is $20\\log_{10}(5.8/2.4) = 7.7$ dB",
+          "Four times the distance adds 12 dB: $P_r = -72$ dBm",
+          "$\\lambda = 0.03$ m; $A_e = 100 \\times 0.03^2/(4\\pi) = 7.16\\times10^{-3}$ m² = 71.6 cm²",
         ], { ordered: true })] },
 
-      /* ---------------- 3. Constellations ---------------- */
-      { kind: "concept", part: P3, title: "In-phase and quadrature components",
+      /* ---------------- 3. The link budget ---------------- */
+      { kind: "concept", part: P3, title: "The link budget",
         blocks: [
-          T("A carrier with the amplitude $A$ and the phase $\\phi$ is the sum of a cosine and a sine of the same frequency:"),
-          M("A\\cos(2\\pi f_ct + \\phi) = I\\cos(2\\pi f_ct) - Q\\sin(2\\pi f_ct), \\qquad I = A\\cos\\phi, \\quad Q = A\\sin\\phi"),
+          T("A <b>link budget</b> adds all gains and subtracts all losses from the transmitter to the receiver, in dB:"),
+          M("P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r \\quad (\\text{dBm})"),
           L([
-            "$I$ is the <b>in-phase</b> component and $Q$ is the <b>quadrature</b> component. The cosine and the sine are 90° apart.",
-            "So one symbol can be given as a pair $(I, Q)$, or as an amplitude and a phase with $A^2 = I^2 + Q^2$.",
-            "An <b>IQ modulator</b> multiplies $I$ by $\\cos(2\\pi f_ct)$ and $Q$ by $-\\sin(2\\pi f_ct)$, and adds the two products.",
+            "$L_p$ is the path loss: $L_{fs}$ for a clear path, or a larger value from a model of the terrain.",
+            "$L_o$ collects the other losses: walls, trees, rain, the body of the user and a polarization mismatch.",
+            "Each line of the budget can be checked on its own, and the effect of a change is easy to see.",
           ]),
         ] },
 
-      { kind: "concept", part: P3, title: "Constellation diagram",
-        blocks: [L([
-          "A <b>constellation diagram</b> shows each symbol as a point at $(I, Q)$. The horizontal axis is $I$ and the vertical axis is $Q$.",
-          "The distance of a point from the origin is the amplitude $A$. Its angle from the $I$ axis is the phase $\\phi$.",
-          "A method with $M$ symbols has $M$ points. Each point is labelled with its $k$ bits.",
-          "A symbol with the amplitude $A$ has the energy $A^2T_s/2$ in 1 Ω. $E_s$ is the average energy of the symbols, and $E_b = E_s/k$.",
-        ])] },
-
-      { kind: "visual", part: P3, title: "Constellation points and the carrier",
+      { kind: "concept", part: P3, title: "Link margin",
         blocks: [
-          T("Click a point. The right side shows the carrier for that symbol: its amplitude $A$ is the distance from the origin, and its phase is the angle $\\phi$."),
-          W("iqPoint", { mode: "16qam", pick: "1011" }),
-        ] },
-
-      { kind: "concept", part: P3, title: "QPSK",
-        blocks: [
-          T("<b>QPSK</b> (quadrature PSK) sends 2 bits per symbol with four phases, 90° apart:"),
-          M("\\phi = 45^\\circ,\\ 135^\\circ,\\ 225^\\circ,\\ 315^\\circ, \\qquad I = \\pm\\frac{A}{\\sqrt2}, \\quad Q = \\pm\\frac{A}{\\sqrt2}"),
+          T("The receiver needs at least its sensitivity $S_{\\min}$ (Chapter 9). The <b>link margin</b> is the amount by which the received power is above it:"),
+          M("M = P_r - S_{\\min} \\quad (\\text{dB})"),
           L([
-            "The first bit sets the sign of $I$ and the second bit sets the sign of $Q$. So QPSK is two BPSK signals, one on the cosine and one on the sine.",
-            "At the same symbol rate, QPSK has the bandwidth of BPSK but twice the bit rate. With the same $E_b/N_0$, it has the same bit error rate as BPSK.",
+            "A positive margin means that the link works. A negative margin means that the SNR is too low and the bit error rate too high.",
+            "The received power changes with fading, rain and moving obstacles. The <b>fade margin</b> is the margin kept for these changes.",
+            "A link that may fail for only a few minutes per year needs a larger margin than a link that may fail for a few hours.",
           ]),
         ] },
 
-      { kind: "concept", part: P3, title: "Gray coding",
-        blocks: [L([
-          "When noise causes a symbol error, the receiver almost always picks a neighbouring point, not a distant one.",
-          "<b>Gray coding</b> labels the points so that neighbouring points differ in only one bit.",
-          "Then most symbol errors cause only one bit error. The bit error rate is $P_b \\approx P_s/k$, where $P_s$ is the symbol error rate.",
-          "QPSK with Gray coding: 11 at 45°, 01 at 135°, 00 at 225° and 10 at 315°.",
-          "On one axis, four levels from the lowest to the highest are labelled 00, 01, 11, 10.",
-        ])] },
-
-      { kind: "concept", part: P3, title: "8-PSK and 16-QAM",
-        blocks: [L([
-          "<b>8-PSK</b> sends 3 bits per symbol with eight phases, 45° apart, all with the same amplitude.",
-          "<b>16-QAM</b> sends 4 bits per symbol. $I$ and $Q$ each take one of four levels, ±1 or ±3 (times a scale factor), which gives a square of 16 points.",
-          "QAM carries data in the amplitude, so the transmitter needs a linear power amplifier.",
-          "64-QAM ($8 \\times 8$ points, 6 bits) and 256-QAM ($16 \\times 16$ points, 8 bits) follow the same pattern.",
-          "More points give more bits per symbol, but with the same average power the points are closer together.",
-        ])] },
-
-      { kind: "concept", part: P3, title: "Distance between points",
+      { kind: "visual", part: P3, title: "A link budget",
         blocks: [
-          T("The noise causes an error when it moves a point past the middle between two points. With the same $E_b$, the nearest points are this far apart:"),
-          TB(["Method", "$k$", "$d_{\\min}^2/E_b$", "Extra $E_b/N_0$ needed"], [
-            ["BPSK", "1", "4.00", "0 dB"],
-            ["QPSK", "2", "4.00", "0 dB"],
-            ["8-PSK", "3", "1.76", "3.6 dB"],
-            ["16-QAM", "4", "1.60", "4.0 dB"],
-            ["64-QAM", "6", "0.57", "8.5 dB"],
-          ], { widths: [240, 160, 300, null], full: true, center: [1, 2, 3] }),
-          L(["$d_{\\min}$ is the distance between the nearest points. To keep the same error rate, a method with closer points needs more $E_b/N_0$."]),
+          T("The bars add the gains and subtract the losses of a 5.8 GHz point-to-point link. The link works while $P_r$ stays above the sensitivity line."),
+          W("linkBudget", { d: 12 }),
         ] },
 
-      { kind: "example", part: P3, title: "Example: amplitude and phase in 16-QAM",
-        top: [T("16-QAM uses the levels ±1 V and ±3 V on each axis. Find $A$ and $\\phi$ of the symbol $(3, 1)$, the average of $A^2$ over all points, and the ratio of the peak to the average.")],
+      { kind: "example", part: P3, title: "Example: link budget and margin",
+        top: [T("A 5.8 GHz link is 12 km long: $P_t = 20$ dBm, a cable loss of 2 dB at each end, two 25 dBi antennas, and a receiver sensitivity of −80 dBm. Find the path loss, the received power and the link margin.")],
         blocks: [EX([
-          ["Given", "$I$ and $Q$ each in {−3, −1, 1, 3} V; the symbol $(3, 1)$"],
-          ["Find", "$A$, $\\phi$, the average of $A^2$ and the ratio of the peak to the average"],
-          ["Model", "$A^2 = I^2 + Q^2$ and $\\tan\\phi = Q/I$. Of the 16 points, 4 have $A^2 = 2$, 8 have $A^2 = 10$ and 4 have $A^2 = 18$."],
-          ["Solve", M(["A = \\sqrt{3^2 + 1^2} = 3.16\\ \\text{V}, \\qquad \\phi = \\tan^{-1}\\frac{1}{3} = 18.4^\\circ",
-            "\\overline{A^2} = \\frac{4 \\times 2 + 8 \\times 10 + 4 \\times 18}{16} = 10\\ \\text{V}^2, \\qquad \\frac{A_{\\max}^2}{\\overline{A^2}} = \\frac{18}{10} = 1.8 = 2.55\\dB"])],
-          ["Check", "The point $(3, 1)$ has $A^2 = 10$, the average. The amplifier must handle peaks 2.55 dB above the average power."],
+          ["Given", "$f = 5800$ MHz, $d = 12$ km, $P_t = 20$ dBm, $L_t = L_r = 2$ dB, $G_t = G_r = 25$ dBi, $S_{\\min} = -80$ dBm"],
+          ["Find", "$L_{fs}$, $P_r$ and $M$"],
+          ["Model", "$L_{fs}$ in dB; $P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$; $M = P_r - S_{\\min}$"],
+          ["Solve", M(["L_{fs} = 32.44 + 75.27 + 21.58 = 129.3\\dB",
+            "P_r = 20 - 2 + 25 - 129.3 + 25 - 2 = -63.3\\dBm", "M = -63.3 - (-80) = 16.7\\dB"])],
+          ["Check", "The EIRP is 43 dBm. Without the 50 dB of antenna gain, the margin would be negative."],
         ])] },
 
-      { kind: "practice", part: P3, title: "Practice: constellations",
+      { kind: "example", part: P3, title: "Example: maximum range",
+        top: [T("The link of the last example must keep a margin of 15 dB. Find the longest distance in free space.")],
+        blocks: [EX([
+          ["Given", "the same link, with $M = 15$ dB"],
+          ["Find", "the largest distance $d$"],
+          ["Model", "The largest path loss is $L_{\\max} = P_t - L_t + G_t + G_r - L_r - S_{\\min} - M$. Then solve the $L_{fs}$ formula for $d$."],
+          ["Solve", M(["L_{\\max} = 20 - 2 + 25 + 25 - 2 + 80 - 15 = 131\\dB",
+            "20\\log_{10}d_{\\text{km}} = 131 - 32.44 - 75.27 = 23.29, \\qquad d = 10^{23.29/20} = 14.6\\km"])],
+          ["Check", "The margin was 16.7 dB at 12 km. 1.7 dB less margin allows $10^{1.7/20} = 1.22$ times the distance, 14.6 km."],
+        ])] },
+
+      { kind: "practice", part: P3, title: "Practice: link budget",
         blocks: [L([
-          "A symbol has $I = -2$ V and $Q = 2$ V. Find $A$ and $\\phi$.",
-          "Find the bits per symbol of 64-QAM and of 256-QAM, and the number of levels on each axis.",
-          "16-QAM uses the labels 00, 01, 11, 10 for the levels −3, −1, 1, 3, and the first two bits give $I$. Find the point for the bits 1101.",
+          "A 900 MHz link is 10 km long: $P_t = 30$ dBm, $L_t = 2$ dB, $G_t = 10$ dBi, $G_r = 2$ dBi, and no receiver cable. The sensitivity is −100 dBm. Find $P_r$ and the margin.",
+          "A 433 MHz sensor sends 10 dBm over 2 km. Both antennas have 2 dBi, and a wall adds 10 dB of loss. The sensitivity is −110 dBm. Find the margin.",
+          "By how many dB does the margin of a free-space link change when the distance doubles?",
         ], { ordered: true })],
         answer: [L([
-          "$A = 2.83$ V, $\\phi = 135°$",
-          "64-QAM: 6 bits, 8 levels; 256-QAM: 8 bits, 16 levels",
-          "$I$: 11 gives 1; $Q$: 01 gives −1; the point is $(1, -1)$",
+          "$L_{fs} = 111.5$ dB; $P_r = 30 - 2 + 10 - 111.5 + 2 = -71.5$ dBm; $M = 28.5$ dB",
+          "$L_{fs} = 91.2$ dB; $P_r = 10 + 2 - 91.2 - 10 + 2 = -87.2$ dBm; $M = 22.8$ dB",
+          "It falls by 6 dB.",
         ], { ordered: true })] },
 
-      /* ---------------- 4. Pulse shaping and bandwidth ---------------- */
-      { kind: "concept", part: P4, title: "Rectangular pulses and ISI",
+      /* ---------------- 4. Ground wave and sky wave ---------------- */
+      { kind: "concept", part: P4, title: "Three propagation modes",
         blocks: [L([
-          "A rectangular pulse of the width $T_s$ has a $\\sinc$ spectrum (Chapter 4). Its side lobes fall slowly with frequency.",
-          "So a signal with rectangular pulses puts power far outside its main lobe, into the neighbouring channels.",
-          "A filter that removes the side lobes makes each pulse longer than $T_s$, so each pulse overlaps the next symbols.",
-          "This overlap is <b>intersymbol interference</b> (ISI), as in Chapter 9. It changes the sampled values and causes errors, like noise.",
+          "The <b>ground wave</b> travels along the surface of the earth. It is the main mode below about 3 MHz.",
+          "The <b>sky wave</b> goes up to the ionosphere, a layer of charged gas 60 km to 500 km high, which bends it back to the earth. It is the main mode from 3 MHz to 30 MHz.",
+          "The <b>space wave</b> travels in a straight line from antenna to antenna, often with a reflection from the ground. It is the main mode above 30 MHz.",
+          "The frequency decides which modes are possible, so each band suits different services.",
         ])] },
 
-      { kind: "concept", part: P4, title: "Nyquist pulses",
-        blocks: [L([
-          "The receiver samples each symbol once, at its centre. A pulse causes no ISI if it is zero at the sampling instants of all the other symbols.",
-          "Such a pulse is a <b>Nyquist pulse</b>. It is zero at $t = \\pm T_s, \\pm2T_s, \\ldots$ from its own centre.",
-          "The narrowest Nyquist pulse is $\\sinc(t/T_s)$. Its spectrum is flat up to $R_s/2$, the minimum bandwidth $B \\ge R_s/2$ of Chapter 1.",
-          "The $\\sinc$ pulse decays slowly, so a small timing error picks up large values of many other pulses. It is not used in practice.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "Raised-cosine pulses",
+      { kind: "visual", part: P4, title: "Ground wave, sky wave and space wave",
         blocks: [
-          T("A <b>raised-cosine</b> pulse is a Nyquist pulse with a smooth spectrum. Its <b>roll-off factor</b> $\\alpha$, from 0 to 1, sets the extra bandwidth:"),
-          M("B = \\frac{(1 + \\alpha)R_s}{2} \\ \\ \\text{in baseband}, \\qquad B_T = (1 + \\alpha)R_s \\ \\ \\text{on a carrier}"),
+          T("The three ways in which a radio wave reaches a receiver: along the surface of the earth, by the ionosphere, or in a straight line."),
+          W("modes", {}),
+        ] },
+
+      { kind: "concept", part: P4, title: "The ground wave",
+        blocks: [L([
+          "The ground wave follows the curve of the earth. The wave induces currents in the ground, which guide it.",
+          "The ground absorbs part of the wave. The loss rises with frequency and is smallest over sea water, which conducts well.",
+          "The ground short-circuits a horizontal electric field. So ground wave stations use vertical polarization and tall vertical masts.",
+          "Medium-wave AM stations (531 kHz to 1602 kHz) cover a few hundred kilometres by ground wave.",
+          "VLF waves reach thousands of kilometres and enter sea water a few metres deep, so navies use them to reach submarines.",
+        ])] },
+
+      { kind: "concept", part: P4, title: "The ionosphere",
+        blocks: [L([
+          "Ultraviolet light and X-rays from the sun remove electrons from gas molecules in the upper atmosphere. The free electrons form the <b>ionosphere</b>.",
+          "The <b>D layer</b> (60 km to 90 km) exists only in the daytime. It absorbs MF and low HF waves.",
+          "The <b>E layer</b> (90 km to 150 km) is weak at night. The <b>F layer</b> (150 km to 500 km) has the most electrons and returns HF waves to the earth.",
+          "At night the D layer disappears, and an MF wave can reach the F layer and return. So distant AM stations can be heard at night.",
+          "The number of electrons changes with the time of day, the season and the 11-year cycle of the sun.",
+        ])] },
+
+      { kind: "concept", part: P4, title: "Critical frequency and maximum usable frequency",
+        blocks: [
+          T("The free electrons bend a wave back to the earth only up to a certain frequency. For a wave sent straight up, this is the <b>critical frequency</b>:"),
+          M("f_c = 9\\sqrt{N_{\\max}} \\quad (\\text{Hz}), \\qquad \\text{MUF} = \\frac{f_c}{\\cos\\theta_i}"),
           L([
-            "$\\alpha = 0$ gives the $\\sinc$ pulse with the minimum bandwidth. $\\alpha = 1$ doubles the bandwidth, but the pulse decays fast.",
-            "Real systems use $\\alpha$ from 0.2 to 0.35. The filter is usually split into two equal parts, one in the transmitter and one in the receiver.",
+            "$N_{\\max}$ is the largest electron density of the layer, in electrons per m³. A wave above $f_c$ passes through the layer into space.",
+            "A wave that meets the layer at the angle of incidence $\\theta_i$ (from the vertical) returns up to the <b>maximum usable frequency</b> (MUF). This is the <b>secant law</b>.",
+            "Operators use about 85 % of the MUF, the <b>optimum working frequency</b>, because the MUF changes from hour to hour.",
           ]),
         ] },
 
-      { kind: "visual", part: P4, title: "Raised-cosine pulses",
+      { kind: "visual", part: P4, title: "Sky wave and the skip distance",
         blocks: [
-          T("Top: the spectrum for the roll-off factor $\\alpha$ (dashed: $\\alpha = 0$). Bottom: the pulses of eight symbols and their sum. At each dot, only one pulse is not zero."),
-          W("raisedCos", { a: 0.35 }),
+          T("Rays leave the transmitter at different angles and meet a layer 300 km high. Steep rays pass through it. The orange arc is the skip distance."),
+          W("skyWave", { f: 14, fc: 7 }),
         ] },
 
-      { kind: "concept", part: P4, title: "Spectral efficiency",
+      { kind: "concept", part: P4, title: "Skip distance",
         blocks: [
-          T("The <b>spectral efficiency</b> $\\rho$ is the bit rate per hertz of bandwidth, in bit/s/Hz:"),
-          M("\\rho = \\frac{R_b}{B_T} = \\frac{kR_s}{(1 + \\alpha)R_s} = \\frac{k}{1 + \\alpha}"),
+          T("The steepest ray that still returns lands at the <b>skip distance</b>. For a layer at the height $h$ above a flat earth:"),
+          M("d_{\\text{skip}} = 2h\\sqrt{\\left(\\frac{f}{f_c}\\right)^2 - 1}"),
           L([
-            "With $\\alpha = 0.25$: BPSK gives 0.8, QPSK 1.6, 16-QAM 3.2, 64-QAM 4.8 and 256-QAM 6.4 bit/s/Hz.",
-            "Radio bandwidth is limited and expensive, so systems with a high data rate use many bits per symbol.",
-            "FSK needs more bandwidth than PSK at the same bit rate, so its spectral efficiency is lower.",
+            "Closer than $d_{\\text{skip}}$, no sky wave arrives. Where the ground wave also does not reach, there is no signal: this region is the <b>skip zone</b>.",
+            "A higher frequency gives a longer skip distance. Below $f_c$ every ray returns, and there is no skip zone.",
+            "On the curved earth the skip distance is a little longer: 1127 km instead of 1039 km for $f = 2f_c$ and $h = 300$ km.",
           ]),
         ] },
 
-      { kind: "example", part: P4, title: "Example: bandwidth of a 16-QAM link",
-        top: [T("A 16-QAM link sends 40 Mbit/s with raised-cosine pulses and $\\alpha = 0.25$. Find the symbol rate, the bandwidth on the carrier and the spectral efficiency.")],
+      { kind: "example", part: P4, title: "Example: MUF and skip distance",
+        top: [T("The F layer has $N_{\\max} = 1.0\\times10^{12}$ electrons per m³ at a height of 300 km. Find $f_c$, the MUF for $\\theta_i = 60^\\circ$, and the skip distance at that frequency.")],
         blocks: [EX([
-          ["Given", "$M = 16$, $R_b = 40$ Mbit/s, $\\alpha = 0.25$"],
-          ["Find", "$R_s$, $B_T$ and $\\rho$"],
-          ["Model", "$R_s = R_b/k$, $B_T = (1 + \\alpha)R_s$ and $\\rho = R_b/B_T$"],
-          ["Solve", M(["R_s = \\frac{40}{4} = 10\\ \\text{MBd}, \\qquad B_T = 1.25 \\times 10 = 12.5\\MHz",
-            "\\rho = \\frac{40}{12.5} = 3.2\\ \\text{bit/s/Hz}"])],
-          ["Check", "$k/(1 + \\alpha) = 4/1.25 = 3.2$, the same value."],
+          ["Given", "$N_{\\max} = 1.0\\times10^{12}$ m⁻³, $h = 300$ km, $\\theta_i = 60^\\circ$"],
+          ["Find", "$f_c$, the MUF and $d_{\\text{skip}}$"],
+          ["Model", "$f_c = 9\\surd N_{\\max}$, $\\text{MUF} = f_c/\\cos\\theta_i$ and the flat-earth formula for $d_{\\text{skip}}$"],
+          ["Solve", M(["f_c = 9\\sqrt{10^{12}} = 9\\times10^6\\Hz = 9\\MHz, \\qquad \\text{MUF} = \\frac{9}{\\cos60^\\circ} = 18\\MHz",
+            "d_{\\text{skip}} = 2(300)\\sqrt{(18/9)^2 - 1} = 600\\sqrt{3} = 1039\\km"])],
+          ["Check", "At the MUF the skip ray meets the layer at 60°: half of the skip distance divided by the height is $519.6/300 = \\tan60^\\circ$."],
         ])] },
 
-      { kind: "example", part: P4, title: "Example: the highest bit rate in a channel",
-        top: [T("A channel 5 MHz wide carries QPSK with raised-cosine pulses and $\\alpha = 0.35$. Find the highest symbol rate and bit rate.")],
-        blocks: [EX([
-          ["Given", "$B_T = 5$ MHz, QPSK with $k = 2$, $\\alpha = 0.35$"],
-          ["Find", "$R_s$ and $R_b$"],
-          ["Model", "$B_T = (1 + \\alpha)R_s$, so $R_s = B_T/(1 + \\alpha)$; $R_b = kR_s$"],
-          ["Solve", M(["R_s = \\frac{5\\times10^6}{1.35} = 3.70\\ \\text{MBd}",
-            "R_b = 2 \\times 3.70 = 7.41\\ \\text{Mbit/s}"])],
-          ["Check", "$\\rho = 7.41/5 = 1.48$ bit/s/Hz, which equals $2/1.35$."],
-        ])] },
+      { kind: "concept", part: P4, title: "Propagation in each frequency band",
+        blocks: [TB(["Band", "Main propagation", "Typical use"], [
+          ["VLF, LF: below 300 kHz", "ground wave over thousands of km", "navigation, time signals, submarines"],
+          ["MF: 0.3 MHz to 3 MHz", "ground wave, and sky wave at night", "AM broadcasting"],
+          ["HF: 3 MHz to 30 MHz", "sky wave, around the world", "shortwave radio, ships and aircraft"],
+          ["VHF, UHF: 30 MHz to 3 GHz", "space wave; diffraction over hills", "Wi-Fi, phones, FM, TV"],
+          ["SHF, EHF: above 3 GHz", "space wave; rain loss", "satellites, radar and microwave links"],
+        ], { widths: [410, 340, null], full: true })] },
 
-      { kind: "practice", part: P4, title: "Practice: pulse shaping and bandwidth",
+      { kind: "practice", part: P4, title: "Practice: ground wave and sky wave",
         blocks: [L([
-          "Find the bandwidth on the carrier of BPSK at 1 Mbit/s with $\\alpha = 0$, $\\alpha = 0.5$ and $\\alpha = 1$.",
-          "64-QAM with $\\alpha = 0.2$ must fit in a satellite channel 36 MHz wide. Find the highest bit rate.",
-          "Explain why rectangular pulses are not used in a band with many neighbouring channels.",
+          "The F layer has $N_{\\max} = 2.0\\times10^{12}$ electrons per m³. Find the critical frequency.",
+          "A layer has $f_c = 6$ MHz. Find the MUF for an angle of incidence of 70°.",
+          "Explain why an AM station 1000 km away can be heard at night but not in the daytime.",
         ], { ordered: true })],
         answer: [L([
-          "1 MHz, 1.5 MHz and 2 MHz",
-          "$R_s = 36/1.2 = 30$ MBd, $R_b = 6 \\times 30 = 180$ Mbit/s",
-          "Their side lobes fall slowly and put power into the neighbouring channels.",
+          "$f_c = 9 \\times 1.414\\times10^6 = 12.7$ MHz",
+          "$\\text{MUF} = 6/\\cos70^\\circ = 6/0.342 = 17.5$ MHz",
+          "In the daytime the D layer absorbs MF waves. At night it disappears, and the sky wave returns from the F layer.",
         ], { ordered: true })] },
 
-      /* ---------------- 5. Detection and bit errors ---------------- */
-      { kind: "concept", part: P5, title: "The correlation receiver",
-        blocks: [L([
-          "A coherent BPSK receiver multiplies the received signal $r(t)$ by a copy of the carrier, $A\\cos(2\\pi f_ct)$, with the same frequency and phase.",
-          "It integrates the product over each bit. At the end of the bit, the output $z$ is $+E_b$ for a 1 and $-E_b$ for a 0, plus noise.",
-          "The receiver samples $z$, decides 1 if $z > 0$ and 0 if $z < 0$, and resets the integrator for the next bit.",
-          "The integrator adds up the signal over the whole bit, while the noise partly cancels. No other receiver makes fewer errors in white noise.",
-        ])] },
-
-      { kind: "visual", part: P5, title: "Coherent detection of BPSK",
+      /* ---------------- 5. Line-of-sight propagation ---------------- */
+      { kind: "concept", part: P5, title: "The space wave and the radio horizon",
         blocks: [
-          T("Top: the received BPSK signal with noise. Middle: its product with the carrier. Bottom: the integrator output, sampled at the end of each bit."),
-          W("corrDetect", { eb: 6 }),
-        ] },
-
-      { kind: "concept", part: P5, title: "Decision regions",
-        blocks: [L([
-          "For QPSK and QAM, the receiver has two correlators, one with the cosine and one with the sine. They give the received point $(I, Q)$.",
-          "Noise moves the received point away from the sent point. The noise is Gaussian, with the same rms value $\\sigma$ in $I$ and in $Q$.",
-          "The receiver chooses the nearest constellation point. This divides the plane into <b>decision regions</b>, one around each point.",
-          "A symbol error occurs when the noise moves the point across a boundary into another region.",
-        ])] },
-
-      { kind: "visual", part: P5, title: "Constellations with noise",
-        blocks: [
-          T("1000 received symbols at the chosen $E_b/N_0$. The dashed lines are the boundaries of the decision regions, and the orange points are symbol errors."),
-          W("constNoise", { mode: "16qam", eb: 10 }),
-        ] },
-
-      { kind: "concept", part: P5, title: "Bit error rate of BPSK",
-        blocks: [
-          T("The correlator output is $z = \\pm E_b + n_z$. The noise $n_z$ is Gaussian with the variance $\\sigma^2 = N_0E_b/2$. An error occurs when $n_z$ moves $z$ across zero:"),
-          M("P_b = Q\\!\\left(\\frac{E_b}{\\sigma}\\right) = Q\\!\\left(\\sqrt{\\frac{2E_b}{N_0}}\\right)"),
+          T("Above 30 MHz the ionosphere does not return the wave, and the wave travels in nearly straight lines. The curve of the earth limits the range to the <b>radio horizon</b>:"),
+          M("d = \\sqrt{2kRh}, \\qquad d_{\\text{km}} = 4.12\\left(\\sqrt{h_1} + \\sqrt{h_2}\\right) \\quad (h \\text{ in m})"),
           L([
-            "$Q(x)$ is the probability that a Gaussian value with zero mean and $\\sigma = 1$ is larger than $x$ (Chapter 10).",
-            "QPSK is two BPSK signals on the cosine and the sine, so it has the same $P_b$ for the same $E_b/N_0$.",
+            "$R = 6370$ km is the radius of the earth, and $h_1$ and $h_2$ are the heights of the two antennas.",
+            "The air bends radio waves slightly downward. This is modelled by an earth with a larger radius $kR$, where $k = 4/3$.",
+            "So the radio horizon is about 15 % farther than the visible horizon $3.57\\surd h$ km.",
           ]),
         ] },
 
-      { kind: "concept", part: P5, title: "The Q function",
+      { kind: "visual", part: P5, title: "The radio horizon",
         blocks: [
-          T("$Q(x)$ is the area under the Gaussian curve ($\\sigma = 1$) above $x$. It falls fast as $x$ grows:"),
-          TB(["$x$", "1", "2", "3", "4", "5"], [
-            ["$Q(x)$", "0.159", "0.0228", "$1.35\\times10^{-3}$", "$3.17\\times10^{-5}$", "$2.87\\times10^{-7}$"],
-          ], { widths: [160, 160, 180, 200, 210, null], full: true, center: [1, 2, 3, 4, 5] }),
+          T("Two antennas can just see each other when the straight line between them touches the earth. The heights are drawn much larger than the distances."),
+          W("horizon", { h1: 100, h2: 10 }),
+        ] },
+
+      { kind: "example", part: P5, title: "Example: range of a TV transmitter",
+        top: [T("A TV transmitting antenna is 250 m above the ground. Find the range to receiving antennas on roofs 10 m high.")],
+        blocks: [EX([
+          ["Given", "$h_1 = 250$ m, $h_2 = 10$ m"],
+          ["Find", "the radio horizon distance $d$"],
+          ["Model", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$, with the heights in metres"],
+          ["Solve", M("d = 4.12\\left(\\sqrt{250} + \\sqrt{10}\\right) = 4.12\\,(15.81 + 3.16) = 65.1 + 13.0 = 78.2\\km")],
+          ["Check", "The tall tower gives 65 km of the range. A higher antenna on the roof adds only a little."],
+        ])] },
+
+      { kind: "example", part: P5, title: "Example: antenna heights for a link",
+        top: [T("A 50 km link over flat ground uses two towers of the same height. Find the smallest height that gives a line of sight.")],
+        blocks: [EX([
+          ["Given", "$d = 50$ km, $h_1 = h_2 = h$"],
+          ["Find", "the height $h$"],
+          ["Model", "$d = 4.12 \\times 2\\surd h$, so $\\surd h = d/8.24$"],
+          ["Solve", M("\\sqrt{h} = \\frac{50}{8.24} = 6.07, \\qquad h = 6.07^2 = 36.8\\m")],
+          ["Check", "Each tower sees 25 km to the horizon point in the middle: $4.12\\surd36.8 = 25.0$ km. Real towers must be higher, to clear the Fresnel zone (Section 6)."],
+        ])] },
+
+      { kind: "concept", part: P5, title: "Reflection, diffraction and scattering",
+        blocks: [L([
+          "<b>Reflection</b>: a wave meets a surface much larger than $\\lambda$, such as the ground, a wall or the sea, and bounces off it.",
+          "<b>Diffraction</b>: a wave bends around the edge of an obstacle such as a hill or a roof. It gives a weaker signal behind the obstacle. Low frequencies diffract more.",
+          "<b>Scattering</b>: a wave meets objects about as small as $\\lambda$ or smaller, such as leaves, rain drops or a rough surface, and spreads in many directions.",
+          "<b>Absorption</b>: walls, trees, rain and the human body turn part of the wave into heat. The loss rises with frequency.",
+          "In a city a phone often has no line of sight. It receives the sum of many reflected, diffracted and scattered waves.",
+        ])] },
+
+      { kind: "concept", part: P5, title: "Ground reflection: the two-ray model",
+        blocks: [
+          T("Over flat ground the receiver gets a direct wave and a wave reflected from the ground. At a small angle the ground reflects with the factor −1, so the two waves nearly cancel when their paths are almost equal:"),
+          M("\\Delta d \\approx \\frac{2h_1h_2}{d}, \\qquad P_r \\approx P_tG_tG_r\\frac{h_1^2h_2^2}{d^4} \\quad \\text{for } d > d_b = \\frac{4h_1h_2}{\\lambda}"),
           L([
-            "For BPSK, $x^2 = 2E_b/N_0$. Example: $E_b/N_0 = 4.5$ (6.5 dB) gives $x = 3$ and $P_b = 1.35\\times10^{-3}$.",
-            "From $x = 3$ to $x = 4$, $E_b/N_0$ grows by only 2.5 dB, but $P_b$ falls about 40 times.",
+            "$\\Delta d$ is the path difference. Beyond the <b>breakpoint distance</b> $d_b$, the power falls with $1/d^4$: 40 dB for ten times the distance instead of 20 dB.",
+            "In this region the power does not depend on the frequency, and higher antennas give more power.",
           ]),
         ] },
 
-      { kind: "visual", part: P5, title: "Bit error rate curves",
+      { kind: "visual", part: P5, title: "The two-ray model",
         blocks: [
-          T("The bit error rate against $E_b/N_0$, with coherent detection and Gray coding. The vertical axis is logarithmic. Choose a method and move $E_b/N_0$."),
-          W("berCurves", { set: "mary", mode: "bpsk", eb: 9.6 }),
+          T("A 900 MHz link with an EIRP of 30 dBm and a receiving antenna 1.5 m high. The arrows add the direct and the reflected wave at the chosen distance."),
+          W("twoRay", { d: 2, h1: 30 }),
         ] },
 
-      { kind: "concept", part: P5, title: "Required Eb/N0",
-        blocks: [
-          T("The $E_b/N_0$ that each method needs for a given bit error rate, with coherent detection and Gray coding:"),
-          TB(["Method", "$k$", "$P_b = 10^{-5}$", "$P_b = 10^{-6}$"], [
-            ["BPSK, QPSK", "1, 2", "9.6 dB", "10.5 dB"],
-            ["8-PSK", "3", "13.0 dB", "14.0 dB"],
-            ["16-QAM", "4", "13.4 dB", "14.4 dB"],
-            ["64-QAM", "6", "17.8 dB", "18.8 dB"],
-            ["256-QAM", "8", "22.5 dB", "23.5 dB"],
-          ], { widths: [280, 200, 300, null], full: true, center: [1, 2, 3] }),
-          L(["Each extra bit per symbol needs more $E_b/N_0$. 16-QAM needs about 4 dB more than QPSK, as the distances between the points showed."]),
-        ] },
-
-      { kind: "example", part: P5, title: "Example: bit error rate of a link",
-        top: [T("A BPSK receiver with NF = 3 dB receives −102 dBm at $R_b = 1$ Mbit/s. Find $E_b/N_0$, $P_b$ and the average number of bit errors per second.")],
+      { kind: "example", part: P5, title: "Example: the two-ray model",
+        top: [T("A 900 MHz base station antenna is 30 m high. A phone 1.5 m high is 5 km away over flat ground. Find the breakpoint distance and the path loss, and compare the loss with free space.")],
         blocks: [EX([
-          ["Given", "$S = -102$ dBm, NF = 3 dB, $R_b = 10^6$ bit/s, BPSK"],
-          ["Find", "$E_b/N_0$, $P_b$ and the bit errors per second"],
-          ["Model", "In dB, $E_b/N_0 = S - N_0 - 10\\log_{10}R_b$ with $N_0 = -174 + \\mathrm{NF}$ (Chapter 10). Then $P_b = Q(x)$ with $x^2 = 2E_b/N_0$."],
-          ["Solve", M(["\\frac{E_b}{N_0} = -102 + 171 - 60 = 9.0\\dB = 7.94, \\qquad x = \\sqrt{2 \\times 7.94} = 3.99",
-            "P_b \\approx Q(4) = 3.2\\times10^{-5}, \\qquad 10^6 \\times 3.2\\times10^{-5} = 32\\ \\text{errors per second}"])],
-          ["Check", "About 3 bits in every $10^5$ are wrong. At 11 dB, $P_b$ would fall to $2.6\\times10^{-7}$."],
+          ["Given", "$f = 900$ MHz, $\\lambda = 0.333$ m, $h_1 = 30$ m, $h_2 = 1.5$ m, $d = 5$ km"],
+          ["Find", "$d_b$, the two-ray path loss $L$, and $L_{fs}$"],
+          ["Model", "$d_b = 4h_1h_2/\\lambda$; between isotropic antennas $P_t/P_r = d^4/(h_1h_2)^2$"],
+          ["Solve", M(["d_b = \\frac{4(30)(1.5)}{0.333} = 540\\m, \\qquad L_{fs} = 105.5\\dB",
+            "L = 40\\log_{10}5000 - 20\\log_{10}(30\\times1.5) = 147.96 - 33.06 = 114.9\\dB"])],
+          ["Check", "5 km is far beyond 540 m, so the formula holds. The ground reflection adds 9.4 dB of loss compared with free space."],
         ])] },
 
-      { kind: "example", part: P5, title: "Example: received power for a bit error rate",
-        top: [T("A 16-QAM receiver with NF = 5 dB must give $P_b = 10^{-6}$ at 10 Mbit/s. Find the smallest received power.")],
-        blocks: [EX([
-          ["Given", "16-QAM, $P_b = 10^{-6}$, NF = 5 dB, $R_b = 10^7$ bit/s"],
-          ["Find", "$S_{\\min}$ in dBm"],
-          ["Model", "The table gives $E_b/N_0 = 14.4$ dB. In dB, $S = E_b/N_0 + N_0 + 10\\log_{10}R_b$ with $N_0 = -174 + \\mathrm{NF}$."],
-          ["Solve", M(["N_0 = -174 + 5 = -169\\ \\text{dBm/Hz}",
-            "S_{\\min} = 14.4 + (-169) + 70 = -84.6\\dBm"])],
-          ["Check", "QPSK needs only 10.5 dB, so it works down to −88.5 dBm, but it needs twice the bandwidth."],
-        ])] },
-
-      { kind: "practice", part: P5, title: "Practice: bit errors",
+      { kind: "concept", part: P5, title: "Multipath fading",
         blocks: [L([
-          "A BPSK link has $E_b/N_0 = 2$ (3.0 dB). Find $P_b$ with the table of $Q(x)$.",
-          "A QPSK link at 2 Mbit/s has $P_b = 10^{-5}$. Find the average time between bit errors.",
-          "Find how much more $E_b/N_0$ 64-QAM needs than QPSK for $P_b = 10^{-6}$.",
+          "A mobile receiver gets many waves with different path lengths. Their phases change as the receiver moves.",
+          "The waves add or cancel. The level falls by 20 dB to 30 dB in deep <b>fades</b>, which come about every half wavelength.",
+          "Each wave is shifted in frequency by the <b>Doppler shift</b> $f_D = (v/\\lambda)\\cos\\alpha$, where $v$ is the speed of the receiver and $\\alpha$ the angle between its motion and the wave. The largest shift is $v/\\lambda$.",
+          "The different delays also spread each symbol in time. This <b>delay spread</b> causes ISI at high symbol rates.",
+        ])] },
+
+      { kind: "visual", part: P5, title: "Multipath fading",
+        blocks: [
+          T("The received level relative to its average, as a receiver moves through the sum of many waves. Two antennas half a wavelength apart rarely fade at the same place."),
+          W("fading", { mode: "many", div: false }),
+        ] },
+
+      { kind: "concept", part: P5, title: "Countering multipath fading",
+        blocks: [L([
+          "<b>Fade margin</b>: send enough power that most fades stay above the sensitivity.",
+          "<b>Diversity</b>: receive with two antennas at least $\\lambda/2$ apart, or on two frequencies, and use the stronger signal.",
+          "<b>OFDM</b> with a cyclic prefix (Chapter 8) makes each symbol longer than the delay spread, so the ISI stays small.",
+          "<b>Error-correcting codes</b> with interleaving spread the bits of one block over time, so a fade damages only a few bits of each block.",
+          "<b>MIMO</b> uses several antennas at both ends and sends several data streams over the different paths.",
+        ])] },
+
+      { kind: "example", part: P5, title: "Example: Doppler shift and fades",
+        top: [T("A car drives at 108 km/h and receives a 2.1 GHz signal. Find the largest Doppler shift and the time between fades.")],
+        blocks: [EX([
+          ["Given", "$v = 108$ km/h = 30 m/s, $f = 2.1$ GHz"],
+          ["Find", "$f_D$ and the time between fades"],
+          ["Model", "$\\lambda = c/f$ and $f_D = v/\\lambda$; fades are about $\\lambda/2$ apart, so the time between fades is $\\lambda/(2v)$."],
+          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{2.1\\times10^9} = 0.143\\m, \\qquad f_D = \\frac{30}{0.143} = 210\\Hz",
+            "\\frac{\\lambda}{2} = 7.1\\ \\text{cm}, \\qquad \\frac{\\lambda}{2v} = \\frac{0.0714}{30} = 2.4\\ms"])],
+          ["Check", "This is about 420 fades per second. A symbol much shorter than 2.4 ms sees an almost constant channel."],
+        ])] },
+
+      { kind: "practice", part: P5, title: "Practice: line-of-sight propagation",
+        blocks: [L([
+          "A base station antenna is 40 m high, and a phone is held at 1.5 m. Find the radio horizon distance.",
+          "Find the breakpoint distance for $h_1 = 20$ m and $h_2 = 2$ m at 2.4 GHz. Beyond it, by how many dB does $P_r$ fall from 2 km to 4 km?",
+          "A train at 300 km/h uses a 2.6 GHz LTE band. Find the largest Doppler shift.",
         ], { ordered: true })],
         answer: [L([
-          "$x^2 = 4$, $x = 2$, $P_b = Q(2) = 0.0228$",
-          "$2\\times10^6 \\times 10^{-5} = 20$ errors per second, so 50 ms between errors",
-          "$18.8 - 10.5 = 8.3$ dB",
+          "$d = 4.12(6.32 + 1.22) = 31.1$ km",
+          "$d_b = 4(20)(2)/0.125 = 1280$ m; $40\\log_{10}2 = 12$ dB",
+          "$\\lambda = 0.115$ m, $v = 83.3$ m/s, $f_D = 722$ Hz",
         ], { ordered: true })] },
 
-      /* ---------------- 6. Coherent and noncoherent detection ---------------- */
-      { kind: "concept", part: P6, title: "Carrier recovery",
-        blocks: [L([
-          "A coherent receiver needs a local carrier with the same frequency and phase as the received carrier.",
-          "A phase error $\\theta$ multiplies the correlator output by $\\cos\\theta$, as in DSB (Chapter 6). At 90°, the output is zero.",
-          "The receiver recovers the carrier from the received signal with a PLL (Chapter 7) or a similar loop.",
-          "For BPSK, the recovered carrier can be 180° off, which inverts every bit. Differential encoding of the bits removes this problem.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "Noncoherent detection",
-        blocks: [L([
-          "A <b>noncoherent</b> receiver does not need the carrier phase. It uses envelope detectors (Chapter 6).",
-          "OOK: a band-pass filter at $f_c$ and an envelope detector. The receiver decides 1 when the envelope is above a threshold.",
-          "FSK: two band-pass filters, at $f_0$ and at $f_1$, each with an envelope detector. The receiver decides for the larger envelope.",
-          "Noncoherent receivers are simpler, but they need about 1 dB more $E_b/N_0$ than coherent receivers of the same method.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "Differential PSK",
-        blocks: [L([
-          "<b>DPSK</b> sends each bit as a change of phase: a 0 changes the phase by 180°, and a 1 keeps the phase.",
-          "The receiver multiplies each symbol by the previous symbol and integrates. The sign of the result gives the bit.",
-          "The previous symbol is the phase reference, so no carrier recovery is needed, and the 180° ambiguity of BPSK does not matter.",
-          "The reference symbol is also noisy, so DPSK needs about 1 dB more $E_b/N_0$ than BPSK. Bluetooth uses DPSK with 4 and 8 phases for its higher rates.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "Bit errors of the binary methods",
+      /* ---------------- 6. Fresnel zones ---------------- */
+      { kind: "concept", part: P6, title: "Fresnel zones",
         blocks: [
-          T("With $E_b/N_0$ as a ratio, the binary methods have these bit error rates:"),
-          M(["\\text{BPSK: } P_b = Q\\big(\\sqrt{2E_b/N_0}\\big) \\qquad\\quad \\text{DPSK: } P_b = \\tfrac{1}{2}\\,e^{-E_b/N_0}",
-            "\\text{coherent FSK: } P_b = Q\\big(\\sqrt{E_b/N_0}\\big) \\qquad\\quad \\text{noncoherent FSK: } P_b = \\tfrac{1}{2}\\,e^{-E_b/2N_0}"]),
-          TB(["Method", "Receiver", "$E_b/N_0$ for $P_b = 10^{-5}$"], [
-            ["BPSK", "coherent", "9.6 dB"],
-            ["DPSK", "differential", "10.3 dB"],
-            ["FSK", "coherent", "12.6 dB"],
-            ["FSK", "noncoherent", "13.4 dB"],
-          ], { widths: [240, 400, null], full: true, center: [2] }),
+          T("A radio wave does not travel along a thin line. The power flows through a region around the line of sight. The <b>first Fresnel zone</b> contains the points through which the path is at most $\\lambda/2$ longer than the direct path:"),
+          M("r_n = \\sqrt{\\frac{n\\lambda d_1d_2}{d_1 + d_2}}, \\qquad r_1 = 17.32\\sqrt{\\frac{d_1d_2}{f\\,d}} \\quad (r_1 \\text{ in m}, \\ d \\text{ in km}, \\ f \\text{ in GHz})"),
+          L([
+            "$r_n$ is the radius of zone $n$ at a point $d_1$ from one antenna and $d_2$ from the other, with $d = d_1 + d_2$.",
+            "The first zone is the widest at the middle of the path, where $r_1 = \\surd(\\lambda d)/2$.",
+          ]),
         ] },
 
-      { kind: "visual", part: P6, title: "Coherent and noncoherent methods",
+      { kind: "concept", part: P6, title: "Fresnel zone clearance",
+        blocks: [L([
+          "Most of the received power passes through the first Fresnel zone. An obstacle inside it causes a <b>diffraction loss</b>.",
+          "The rule for fixed links: keep at least 60 % of the first Fresnel zone free of obstacles, that is, a clearance of $0.6r_1$ below the line of sight.",
+          "With this clearance the loss is close to 0 dB. An obstacle that just touches the line of sight causes about 6 dB of loss, and more if it blocks the line.",
+          "So the heights of the antennas must allow for the Fresnel zone, the obstacles and the curve of the earth.",
+        ])] },
+
+      { kind: "visual", part: P6, title: "Fresnel zone and an obstacle",
         blocks: [
-          T("FSK needs 3 dB more $E_b/N_0$ than BPSK, and the noncoherent receivers need about 1 dB more than the coherent ones."),
-          W("berCurves", { set: "binary", mode: "dpsk", eb: 10.3 }),
+          T("A 4 km link between two 30 m masts. The shaded region is the first Fresnel zone, and the dashed lines mark 60 % of it. The loss comes from the knife-edge diffraction model."),
+          W("fresnel", { f: 2400, h: 22, x: 1 }),
         ] },
 
-      { kind: "example", part: P6, title: "Example: coherent and noncoherent receivers",
-        top: [T("A link has $E_b/N_0 = 10$ dB. Find $P_b$ for DPSK and for noncoherent FSK.")],
+      { kind: "example", part: P6, title: "Example: Fresnel zone of a 5.8 GHz link",
+        top: [T("Find the radius of the first Fresnel zone at the middle of a 10 km link at 5.8 GHz, and the clearance that the 60 % rule asks for.")],
         blocks: [EX([
-          ["Given", "$E_b/N_0 = 10$ dB, which is the ratio 10"],
-          ["Find", "$P_b$ for DPSK and for noncoherent FSK"],
-          ["Model", "DPSK: $P_b = 0.5e^{-E_b/N_0}$. Noncoherent FSK: $P_b = 0.5e^{-E_b/2N_0}$."],
-          ["Solve", M(["\\text{DPSK: } P_b = 0.5\\,e^{-10} = 2.27\\times10^{-5}",
-            "\\text{noncoherent FSK: } P_b = 0.5\\,e^{-5} = 3.37\\times10^{-3}"])],
-          ["Check", "FSK makes about 150 times more errors. BPSK would give $3.9\\times10^{-6}$."],
+          ["Given", "$f = 5.8$ GHz, $d_1 = d_2 = 5$ km"],
+          ["Find", "$r_1$ and $0.6r_1$"],
+          ["Model", "$\\lambda = c/f$ and $r_1 = \\surd(\\lambda d_1d_2/d)$, with all lengths in metres"],
+          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{5.8\\times10^9} = 0.0517\\m, \\qquad r_1 = \\sqrt{\\frac{0.0517 \\times 5000 \\times 5000}{10\\,000}} = 11.4\\m",
+            "0.6r_1 = 6.8\\m"])],
+          ["Check", "The practical formula gives the same: $17.32\\surd(25/58) = 11.4$ m."],
         ])] },
 
-      { kind: "practice", part: P6, title: "Practice: coherent and noncoherent detection",
+      { kind: "example", part: P6, title: "Example: clearance over a building",
+        top: [T("A 2.4 GHz link joins two 30 m masts 4 km apart over flat ground. A building 22 m high stands 1 km from one mast. Check the 60 % rule.")],
+        blocks: [EX([
+          ["Given", "$\\lambda = 0.125$ m, $d_1 = 1$ km, $d_2 = 3$ km; the line of sight at 30 m, the building at 22 m"],
+          ["Find", "$r_1$ at the building, and the clearance compared with $0.6r_1$"],
+          ["Model", "$r_1 = \\surd(\\lambda d_1d_2/d)$; the clearance is the height of the line of sight minus the height of the building."],
+          ["Solve", M(["r_1 = \\sqrt{\\frac{0.125 \\times 1000 \\times 3000}{4000}} = 9.68\\m, \\qquad 0.6r_1 = 5.81\\m",
+            "\\text{clearance} = 30 - 22 = 8\\m = 0.83r_1 > 0.6r_1"])],
+          ["Check", "The rule is met. A building 26 m high would leave only 4 m, which is $0.41r_1$ and too little."],
+        ])] },
+
+      { kind: "practice", part: P6, title: "Practice: Fresnel zones",
         blocks: [L([
-          "Encode the bits 1 0 1 1 0 with DPSK, starting from the phase 0°.",
-          "A BPSK receiver has a carrier phase error of 60°. Find by how many dB the effective $E_b/N_0$ falls.",
-          "Find the $E_b/N_0$ in dB that gives $P_b = 10^{-4}$ with noncoherent FSK.",
+          "Find $r_1$ at the middle of a 2 km link at 5 GHz, and the clearance for the 60 % rule.",
+          "Find $r_1$ at the middle of an 8 km link at 700 MHz. Explain why a link at a lower frequency needs a wider clear region.",
+          "In the 2.4 GHz link of the last example, a tree 25 m high stands at the middle of the path. Is the 60 % rule met?",
         ], { ordered: true })],
         answer: [L([
-          "0°, 180°, 180°, 180°, 0°",
-          "The output falls to $\\cos60° = 0.5$, so the power ratio falls to 0.25: 6.0 dB",
-          "$e^{-x/2} = 2\\times10^{-4}$ gives $x = 17.0$, which is 12.3 dB",
-        ], { ordered: true })] },
-
-      /* ---------------- 7. Modulation in real systems ---------------- */
-      { kind: "concept", part: P7, title: "Choosing a modulation method",
-        blocks: [
-          T("More bits per symbol give a higher spectral efficiency, but they need more $E_b/N_0$:"),
-          TB(["Method", "$k$", "$\\rho$ with $\\alpha = 0.25$", "$E_b/N_0$ for $P_b = 10^{-6}$"], [
-            ["BPSK", "1", "0.8 bit/s/Hz", "10.5 dB"],
-            ["QPSK", "2", "1.6 bit/s/Hz", "10.5 dB"],
-            ["8-PSK", "3", "2.4 bit/s/Hz", "14.0 dB"],
-            ["16-QAM", "4", "3.2 bit/s/Hz", "14.4 dB"],
-            ["64-QAM", "6", "4.8 bit/s/Hz", "18.8 dB"],
-            ["256-QAM", "8", "6.4 bit/s/Hz", "23.5 dB"],
-          ], { widths: [240, 120, 360, null], full: true, center: [1, 2, 3] }),
-          L(["A strong link can use many points. A weak link must use few points, or it makes too many errors."]),
-        ] },
-
-      { kind: "concept", part: P7, title: "Adaptive modulation and coding",
-        blocks: [L([
-          "The SNR of a radio link changes with the distance, obstacles and interference. One fixed method would be too slow on a strong link or fail on a weak one.",
-          "The receiver measures the channel quality and reports it. The transmitter then chooses the <b>MCS</b> (modulation and coding scheme) for the next block of data.",
-          "An error-correcting code adds check bits. The <b>code rate</b> $r_c$ is the fraction of the sent bits that are data, for example 3/4.",
-          "The data rate is $R_b = kr_cR_s$. A 4G phone near the base station can use 256-QAM with $r_c$ above 0.9; at the cell edge, it uses QPSK with $r_c$ below 0.1.",
-        ])] },
-
-      { kind: "visual", part: P7, title: "Adaptive modulation and the Shannon limit",
-        blocks: [
-          T("The fastest uncoded method that gives $P_b = 10^{-6}$ at each SNR, with $B = R_s$. The dashed curve is the Shannon limit $\\log_2(1 + \\SNR)$ of Chapter 1."),
-          W("adaptive", { snr: 18 }),
-        ] },
-
-      { kind: "concept", part: P7, title: "Modulation in Wi-Fi, 4G and 5G",
-        blocks: [
-          TB(["System", "Modulation"], [
-            ["Bluetooth", "GFSK; DPSK for the higher rates"],
-            ["GSM (2G)", "GMSK, a form of FSK with smooth pulses"],
-            ["Wi-Fi 6 and 7", "OFDM with BPSK up to 1024-QAM and 4096-QAM"],
-            ["4G LTE", "OFDM with QPSK, 16-QAM, 64-QAM and 256-QAM"],
-            ["5G NR", "OFDM with QPSK up to 1024-QAM"],
-            ["DVB-S2 (satellite TV)", "QPSK, 8-PSK, 16-APSK and 32-APSK"],
-          ], { widths: [400, null], full: true }),
-          L(["OFDM (Chapter 9) carries one QAM symbol on each subcarrier. APSK puts its points on a few circles, which suits the power amplifier of a satellite."]),
-        ] },
-
-      { kind: "example", part: P7, title: "Example: Wi-Fi data rates",
-        top: [T("802.11a Wi-Fi sends 48 data subcarriers and one OFDM symbol every 4 µs (Chapter 9). Find the data rate with 64-QAM and $r_c = 3/4$, and with 16-QAM and $r_c = 1/2$.")],
-        blocks: [EX([
-          ["Given", "48 subcarriers, $T_{\\text{sym}} = 4\\us$; 64-QAM with $r_c = 3/4$; 16-QAM with $r_c = 1/2$"],
-          ["Find", "$R_b$ for each MCS"],
-          ["Model", "Each OFDM symbol carries $48 \\times k \\times r_c$ data bits, so $R_b = 48kr_c/T_{\\text{sym}}$."],
-          ["Solve", M(["\\text{64-QAM: } R_b = \\frac{48 \\times 6 \\times 3/4}{4\\times10^{-6}} = 54\\ \\text{Mbit/s}",
-            "\\text{16-QAM: } R_b = \\frac{48 \\times 4 \\times 1/2}{4\\times10^{-6}} = 24\\ \\text{Mbit/s}"])],
-          ["Check", "54 Mbit/s is the highest rate of 802.11a, as in Chapter 9. A user far from the access point gets the lower rate."],
-        ])] },
-
-      { kind: "practice", part: P7, title: "Practice: modulation in real systems",
-        blocks: [L([
-          "A 20 MHz LTE carrier has 1200 subcarriers and 14 OFDM symbols per millisecond. Find the raw bit rate with 64-QAM and with 256-QAM, without coding.",
-          "A link has SNR = 25 dB with $B = R_s$. Use $\\SNR = kE_b/N_0$ and the table to find the fastest method for $P_b = 10^{-6}$.",
-          "Find the Shannon capacity of a 20 MHz channel with SNR = 20 dB, and compare it with 16-QAM at $R_s = 20$ MBd.",
-        ], { ordered: true })],
-        answer: [L([
-          "$1200 \\times 14 \\times 6/10^{-3} = 100.8$ Mbit/s; with 256-QAM, 134.4 Mbit/s",
-          "16-QAM needs $14.4 + 6.0 = 20.4$ dB and 64-QAM needs $18.8 + 7.8 = 26.6$ dB, more than 25 dB. The fastest method is 16-QAM",
-          "$C = 20 \\times \\log_2101 = 133$ Mbit/s; 16-QAM gives 80 Mbit/s, which is 60 % of $C$",
+          "$\\lambda = 0.06$ m, $r_1 = 5.48$ m, $0.6r_1 = 3.29$ m",
+          "$\\lambda = 0.429$ m, $r_1 = 29.3$ m. The radius grows with $\\surd\\lambda$, so a longer wavelength needs a wider region.",
+          "$r_1 = 11.2$ m and $0.6r_1 = 6.71$ m, but the clearance is only 5 m: the rule is not met.",
         ], { ordered: true })] },
 
       /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P8, title: "Summary (1)",
+      { kind: "summary", part: P7, title: "Summary (1)",
         blocks: [L([
-          "Digital modulation keys the amplitude (ASK), the frequency (FSK) or the phase (PSK) of a carrier. QAM keys both the amplitude and the phase.",
-          "A symbol carries $k = \\log_2M$ bits. The symbol rate is $R_s = R_b/k$, in baud.",
-          "With rectangular pulses, ASK and BPSK need $B_T = 2R_b$, and FSK needs $|f_1 - f_0| + 2R_b$.",
-          "A constellation shows each symbol as a point $(I, Q)$, with $A^2 = I^2 + Q^2$. Gray coding makes neighbouring labels differ in one bit.",
-          "Raised-cosine pulses give no ISI and need $B_T = (1 + \\alpha)R_s$. The spectral efficiency is $\\rho = k/(1 + \\alpha)$.",
+          "An antenna with the gain $G$ sends more power in some directions. Gains are given in dBi, against an isotropic antenna.",
+          "$\\text{EIRP} = P_t - L_t + G_t$ in dBm. In free space the power density is $S = \\text{EIRP}/(4\\pi d^2)$.",
+          "The free-space path loss $L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$ rises by 6 dB when $d$ or $f$ doubles.",
+          "A link budget adds the gains and subtracts the losses. The link margin is $M = P_r - S_{\\min}$.",
         ])] },
 
-      { kind: "summary", part: P8, title: "Summary (2)",
+      { kind: "summary", part: P7, title: "Summary (2)",
         blocks: [L([
-          "A correlation receiver multiplies the signal by the carrier, integrates over each symbol and chooses the nearest point.",
-          "BPSK and QPSK give $P_b = Q(x)$ with $x^2 = 2E_b/N_0$. They need 9.6 dB for $P_b = 10^{-5}$.",
-          "More points need more $E_b/N_0$: 16-QAM needs about 4 dB more than QPSK, and 64-QAM needs about 8 dB more.",
-          "Noncoherent receivers (envelope detectors and DPSK) need no carrier phase, but about 1 dB more $E_b/N_0$.",
-          "Adaptive modulation and coding choose the MCS from the measured SNR. The data rate is $R_b = kr_cR_s$.",
+          "Below about 3 MHz the ground wave carries the signal. From 3 MHz to 30 MHz the ionosphere returns the sky wave, up to $\\text{MUF} = f_c/\\cos\\theta_i$.",
+          "Above 30 MHz the space wave travels in straight lines, up to the radio horizon $d = 4.12(\\surd h_1 + \\surd h_2)$ km.",
+          "A ground reflection makes the power fall with $1/d^4$ beyond the breakpoint $d_b = 4h_1h_2/\\lambda$.",
+          "Multipath causes fades about every $\\lambda/2$ and Doppler shifts up to $v/\\lambda$. Diversity, OFDM and coding reduce their effect.",
+          "Fixed links keep 60 % of the first Fresnel zone, $r_1 = \\surd(\\lambda d_1d_2/d)$, free of obstacles.",
         ])] },
 
-      { kind: "formulas", part: P8, title: "Key formulas",
+      { kind: "formulas", part: P7, title: "Key formulas (1)",
         blocks: [TB(["Quantity", "Formula"], [
-          ["Bits and symbols", "$M = 2^k$, $R_s = R_b/k$, $T_s = kT_b$"],
-          ["Binary bandwidth", "$B_T = 2R_b$ (ASK, BPSK), $B_T \\approx |f_1 - f_0| + 2R_b$ (FSK)"],
-          ["IQ components", "$I = A\\cos\\phi$, $Q = A\\sin\\phi$, $A^2 = I^2 + Q^2$"],
-          ["Raised cosine", "$B_T = (1 + \\alpha)R_s$, $\\rho = R_b/B_T = k/(1 + \\alpha)$"],
-          ["BPSK, QPSK", "$P_b = Q(x)$, where $x^2 = 2E_b/N_0$"],
-          ["DPSK, noncoherent FSK", "$P_b = 0.5e^{-E_b/N_0}$, $P_b = 0.5e^{-E_b/2N_0}$"],
-          ["Data rate", "$R_b = kr_cR_s$"],
+          ["Power density", "$S = \\text{EIRP}/(4\\pi d^2)$"],
+          ["Gain and EIRP", "$G_{\\text{dBi}} = 10\\log_{10}G$, $\\text{EIRP} = P_t - L_t + G_t$"],
+          ["Effective area", "$A_e = G\\lambda^2/(4\\pi)$"],
+          ["Friis equation", "$P_r = P_tG_tG_r(\\lambda/(4\\pi d))^2$"],
+          ["Free-space path loss", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
+          ["Link budget", "$P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r$"],
+          ["Link margin", "$M = P_r - S_{\\min}$"],
         ], { widths: [340, null], full: true })] },
 
-      { kind: "terms", part: P8, title: "Key terms",
+      { kind: "formulas", part: P7, title: "Key formulas (2)",
+        blocks: [TB(["Quantity", "Formula"], [
+          ["Critical frequency", "$f_c = 9\\surd N_{\\max}$"],
+          ["Maximum usable frequency", "$\\text{MUF} = f_c/\\cos\\theta_i$"],
+          ["Skip distance, flat earth", "$d_{\\text{skip}} = 2h\\surd((f/f_c)^2 - 1)$"],
+          ["Radio horizon", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$"],
+          ["Two-ray model", "$P_r = P_tG_tG_rh_1^2h_2^2/d^4$ for $d > 4h_1h_2/\\lambda$"],
+          ["Doppler shift", "$f_D = (v/\\lambda)\\cos\\alpha$"],
+          ["Fresnel zone", "$r_n = \\surd(n\\lambda d_1d_2/(d_1 + d_2))$"],
+        ], { widths: [400, null], full: true })] },
+
+      { kind: "terms", part: P7, title: "Key terms (1)",
         blocks: [TB(["Term", "Meaning"], [
-          ["Symbol", "a group of $k$ bits sent as one carrier state"],
-          ["Baud", "the unit of the symbol rate: one symbol per second"],
-          ["Constellation", "the points $(I, Q)$ of all symbols of a method"],
-          ["Gray coding", "a labelling in which neighbouring points differ in one bit"],
-          ["ISI", "pulses of other symbols present at a sampling instant"],
-          ["Roll-off factor", "the extra bandwidth $\\alpha$ of a raised-cosine pulse"],
-          ["MCS", "the modulation and code rate chosen for the channel"],
-        ], { widths: [300, null], full: true })] },
+          ["Isotropic antenna", "a reference antenna that sends the same power in every direction"],
+          ["Gain (dBi)", "the power density in the strongest direction, compared with an isotropic antenna"],
+          ["Polarization", "the direction of the electric field of a wave"],
+          ["EIRP", "the transmitter power times the antenna gain, less the cable loss"],
+          ["Free-space path loss", "the ratio $P_t/P_r$ between two isotropic antennas in free space"],
+          ["Link margin", "the received power minus the receiver sensitivity, in dB"],
+        ], { widths: [340, null], full: true })] },
 
-      { kind: "review", part: P8, title: "Review questions (1)",
+      { kind: "terms", part: P7, title: "Key terms (2)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["Ground wave", "a wave that follows the surface of the earth"],
+          ["Sky wave", "a wave returned to the earth by the ionosphere"],
+          ["Critical frequency", "the highest frequency that a layer returns when the wave is sent straight up"],
+          ["Skip zone", "the region between the end of the ground wave and the first return of the sky wave"],
+          ["Radio horizon", "the longest straight path over the curved earth, with $k = 4/3$"],
+          ["Multipath fading", "changes of the received level caused by waves that add and cancel"],
+          ["Fresnel zone", "the region around the line of sight that carries most of the power"],
+        ], { widths: [340, null], full: true })] },
+
+      { kind: "review", part: P7, title: "Review questions (1)",
         blocks: [
-          Q("1. A modem sends 4800 symbols per second with 16-QAM. Its bit rate is", ["1200 bit/s", "4800 bit/s", "19.2 kbit/s", "76.8 kbit/s"], 2),
-          Q("2. In a constellation with Gray coding, neighbouring points differ in", ["one bit", "two bits", "all of their bits", "the amplitude only"], 0),
+          Q("1. In free space, twice the distance changes the path loss by", ["+3 dB", "+6 dB", "+12 dB", "+20 dB"], 1),
+          Q("2. An antenna gain of 20 dBi means that the power density in the main beam, compared with an isotropic antenna, is", ["2 times", "20 times", "100 times", "1000 times"], 2),
         ] },
 
-      { kind: "review", part: P8, title: "Review questions (2)",
+      { kind: "review", part: P7, title: "Review questions (2)",
         blocks: [
-          Q("3. For the same $E_b/N_0$, the lowest bit error rate is given by", ["BPSK", "coherent FSK", "noncoherent FSK", "16-QAM"], 0),
-          Q("4. Raised-cosine pulses with $\\alpha = 0.5$ at 2 MBd need a bandwidth on the carrier of", ["1 MHz", "2 MHz", "3 MHz", "4 MHz"], 2),
+          Q("3. A 50 MHz wave sent up to the ionosphere usually", ["returns at the skip distance", "passes through into space", "follows the ground", "is reflected by the D layer"], 1),
+          Q("4. Beyond the breakpoint distance of the two-ray model, ten times the distance reduces the received power by", ["10 dB", "20 dB", "30 dB", "40 dB"], 3),
         ] },
 
-      { kind: "review", part: P8, title: "Review questions (3)",
+      { kind: "review", part: P7, title: "Review questions (3)",
         blocks: [L([
-          "Explain why QPSK can send twice the bit rate of BPSK in the same bandwidth, with the same bit error rate.",
-          "A QPSK link has $E_b/N_0 = 12.5$ (11.0 dB). Find $P_b$ with the table of $Q(x)$.",
-          "A 64-QAM link with $\\alpha = 0.2$ sends 60 Mbit/s. Find $R_s$ and $B_T$.",
+          "Explain why the free-space path loss rises by 6 dB when the distance doubles.",
+          "Find the free-space path loss at 3.5 GHz over 500 m.",
+          "Find the radius of the first Fresnel zone at the middle of a 3 km link at 2.4 GHz.",
         ], { ordered: true, start: 5 })],
         answer: [L([
-          "QPSK is two BPSK signals, on the cosine and on the sine, which do not disturb each other. Each carries $R_s$ bit/s in the same band, with the BPSK error rate.",
-          "The same as BPSK: $x^2 = 25$, $x = 5$, $P_b = Q(5) = 2.87\\times10^{-7}$",
-          "$R_s = 60/6 = 10$ MBd; $B_T = 1.2 \\times 10 = 12$ MHz",
+          "The power spreads over a sphere of area $4\\pi d^2$. Twice the distance gives four times the area, so a quarter of the power density: $10\\log_{10}4 = 6$ dB.",
+          "$L_{fs} = 32.44 + 70.88 - 6.02 = 97.3$ dB",
+          "$r_1 = \\surd(0.125 \\times 1500 \\times 1500/3000) = 9.68$ m",
         ], { ordered: true, start: 5 })] },
 
-      { kind: "homework", part: P8, title: "Homework (1)",
+      { kind: "homework", part: P7, title: "Homework (1)",
         blocks: [L([
-          "A 256-QAM link sends 80 Mbit/s with $\\alpha = 0.25$. Find $k$, $R_s$, $B_T$ and $\\rho$.",
-          "Find $A$ and $\\phi$ of the 16-QAM symbol for the bits 0010. Use the labels 00, 01, 11, 10 for the levels −3, −1, 1, 3, with the first two bits for $I$.",
-          "A BPSK link at 500 kbit/s has $E_b/N_0 = 8$ (9.0 dB). Find $P_b$ and the average number of bit errors per second.",
+          "A transmitter gives 2 W to a cable with a loss of 3 dB and a 14 dBi antenna. Find the EIRP in dBm and in watts, and the power density at 1 km.",
+          "Two links are 3 km long, one at 868 MHz and one at 2.4 GHz. Find the free-space path loss of each and the difference.",
+          "A 2.4 GHz link is 8 km long: $P_t = 23$ dBm, $L_t = L_r = 1.5$ dB, $G_t = G_r = 18$ dBi and $S_{\\min} = -88$ dBm. Find $L_{fs}$, $P_r$ and the link margin.",
         ], { ordered: true })],
         answer: [L([
-          "$k = 8$, $R_s = 10$ MBd, $B_T = 12.5$ MHz, $\\rho = 6.4$ bit/s/Hz",
-          "$(I, Q) = (-3, 3)$, $A = 4.24$, $\\phi = 135°$",
-          "$x = 4$, $P_b = 3.17\\times10^{-5}$; $5\\times10^5 \\times 3.17\\times10^{-5} = 16$ errors per second",
+          "2 W = 33.0 dBm; $\\text{EIRP} = 44.0$ dBm = 25.2 W; $S = 2.0\\times10^{-6}$ W/m²",
+          "100.8 dB and 109.6 dB; the difference is 8.8 dB",
+          "$L_{fs} = 118.1$ dB; $P_r = -62.1$ dBm; $M = 25.9$ dB",
         ], { ordered: true })] },
 
-      { kind: "homework", part: P8, title: "Homework (2)",
+      { kind: "homework", part: P7, title: "Homework (2)",
         blocks: [L([
-          "A QPSK receiver with NF = 4 dB must give $P_b = 10^{-6}$ at 2 Mbit/s. Find the smallest received power in dBm.",
-          "Find $P_b$ for DPSK and for noncoherent FSK at $E_b/N_0 = 12$ dB.",
-          "With $B = R_s$, find the fastest method (BPSK, QPSK or M-QAM) that gives $P_b = 10^{-6}$ at SNR = 30 dB and at SNR = 12 dB.",
+          "A layer 300 km high has $f_c = 7$ MHz. Find the angle of incidence and the skip distance (flat earth) at 21 MHz.",
+          "Find the longest line-of-sight path between two antennas 60 m and 20 m high.",
+          "A 1.5 GHz link is 6 km long. Find $r_1$ at 2 km from one end, and the clearance for the 60 % rule.",
         ], { ordered: true, start: 4 })],
         answer: [L([
-          "$S_{\\min} = 10.5 + (-174 + 4) + 63.0 = -96.5$ dBm",
-          "DPSK: $0.5e^{-15.85} = 6.5\\times10^{-8}$; FSK: $0.5e^{-7.92} = 1.8\\times10^{-4}$",
-          "30 dB: 64-QAM, which needs 26.6 dB; 12 dB: BPSK, which needs 10.5 dB",
+          "$\\cos\\theta_i = 7/21$, $\\theta_i = 70.5^\\circ$; $d_{\\text{skip}} = 600\\surd8 = 1697$ km",
+          "$d = 4.12(7.75 + 4.47) = 50.3$ km",
+          "$\\lambda = 0.2$ m, $r_1 = 16.3$ m, $0.6r_1 = 9.8$ m",
         ], { ordered: true, start: 4 })] },
     ],
   });

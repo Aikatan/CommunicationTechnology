@@ -1,342 +1,251 @@
 /* ============================================================
-   widgets/ch08.js - Chapter 8: Pulse Modulation and Baseband Coding
+   widgets/ch08.js - Chapter 8: Multiplexing
    ============================================================ */
 (function () {
   const W = App.widgets, D = App.dsp, h = App.h, sv = App.sv, ui = App.ui;
   const TAU = 2 * Math.PI;
   const num = (v, d) => String(+v.toFixed(d == null ? 2 : d)).replace("-", "−");
-  const frac = (x) => ((x % 1) + 1) % 1;
-  // rectangular pulses [start, end, height] as one polyline on the zero line
-  function pulsePath(list, x0, x1) {
-    const xs = [x0], ys = [0];
-    list.forEach(([a, b, v]) => { xs.push(a, a, b, b); ys.push(0, v, v, 0); });
-    xs.push(x1); ys.push(0);
-    return [xs, ys];
-  }
-  // draw pulses (a light area and the outline) into a layer
-  function drawPulses(P, g, list, x0, x1, c) {
-    const [xs, ys] = pulsePath(list, x0, x1);
-    P.area(xs, ys, "f" + c, 0, g);
-    P.line(xs, ys, "s" + c + " pl-thin", g);
-  }
+  const rect = (x, y, w, hh, cls, op) => { const r = sv("rect", { x, y, width: w, height: hh, rx: 4, class: cls }); if (op != null) r.style.fillOpacity = op; return r; };
 
-  /* 1. one message, three kinds of analog pulse modulation */
-  W.pulseTypes = function (host, cfg) {
-    const m = (t) => 0.7 * Math.sin(TAU * t) + 0.25 * Math.sin(TAU * 2 * t + 1);
-    const ts = D.linspace(0, 1, 801);
-    const common = { w: App.BW, x: [0, 1], xticks: [], yticks: [], yaxisLine: false, grid: false, pad: { l: 110, r: 24, t: 6, b: 4 } };
-    const PM = App.plot(host, Object.assign({ h: 90, y: [-1.1, 1.1], xaxis: "zero" }, common));
-    PM.labelPx(0, 45, "$m(t)$", "l", "c2");
-    PM.line(ts, ts.map(m), "s2");
-    const gM = PM.layer();
-    const PA = App.plot(host, Object.assign({ h: 110, y: [0, 2.2] }, common));
-    PA.labelPx(0, 55, "PAM", "l", "c1");
-    const gA = PA.layer();
-    const PW = App.plot(host, Object.assign({ h: 90, y: [0, 1.25] }, common));
-    PW.labelPx(0, 45, "PWM", "l", "c3");
-    const gW = PW.layer();
-    const PP = App.plot(host, Object.assign({ h: 90, y: [0, 1.25] }, common));
-    PP.labelPx(0, 45, "PPM", "l", "c4");
-    const gP = PP.layer();
-    const sN = ui.slider("pulses in one period of $m(t)$:", { min: 6, max: 20, step: 1, value: cfg.n || 10, digits: 0, w: 300 }, () => draw());
-    function draw() {
-      const N = sN.get(), T = 1 / N;
-      const tn = D.linspace(0, N - 1, N).map((n) => n * T);
-      [[PM, gM], [PA, gA], [PW, gW], [PP, gP]].forEach(([P, g]) => P.clear(g));
-      tn.forEach((t) => { PM.seg(t, 0, t, m(t), "s2 pl-thin", gM); PM.dot(t, m(t), "f2 s2", 6, gM); });
-      drawPulses(PA, gA, tn.map((t) => [t, t + 0.4 * T, 1.15 + m(t)]), 0, 1, 1);
-      drawPulses(PW, gW, tn.map((t) => [t, t + (0.5 + 0.45 * m(t)) * T, 1]), 0, 1, 3);
-      tn.forEach((t) => PP.seg(t + 0.5 * T, 0, t + 0.5 * T, 1.15, "sd pl-dash pl-thin", gP));
-      drawPulses(PP, gP, tn.map((t) => { const p = t + (0.5 + 0.45 * m(t)) * T; return [p, p + 0.07 * T, 1]; }), 0, 1, 4);
-    }
-    host.appendChild(ui.row(sN));
-    draw();
-    return null;
-  };
-
-  /* 2. the linear model for one pulse: amplitude, width and position against the sample */
-  W.pulseModel = function (host, cfg) {
-    const ticks = [[0, "0"], [25, "25"], [50, "50"], [75, "75"], [100, "100 µs"]];
-    const common = { w: App.BW, x: [0, 100], yticks: [], yaxisLine: false, grid: false };
-    const mk = (hh, y, xticks, b) => App.plot(host, Object.assign({ h: hh, y, xticks, pad: { l: 100, r: 400, t: 10, b } }, common));
-    const PA = mk(110, [0, 10], [], 6), PW = mk(110, [0, 1.3], [], 6), PP = mk(150, [0, 1.3], ticks, 44);
-    const rows = [[PA, "PAM", "c1"], [PW, "PWM", "c3"], [PP, "PPM", "c4"]];
-    const eqs = rows.map(([P, name, c]) => {
-      P.labelPx(0, (P.H - P.pad.b + P.pad.t) / 2, name, "l", c);
-      return P.labelPx(P.W - P.pad.r + 30, (P.H - P.pad.b + P.pad.t) / 2, "", "l");
-    });
-    PA.seg(0, 5, 100, 5, "sd pl-dash pl-thin");
-    PW.vline(50); PP.vline(50);
-    const g = rows.map(([P]) => P.layer());
-    const sM = ui.slider("sample $m$ =", { min: -4, max: 4, step: 0.5, value: cfg.m == null ? 1.5 : cfg.m, fmt: (v) => num(v, 1), unit: "V", w: 360 }, () => draw());
-    function draw() {
-      const v = sM.get(), mm = num(v, 1);
-      const A = 5 + v, tau = 50 + 10 * v, t = 50 + 10 * v;
-      g.forEach((x, i) => rows[i][0].clear(x));
-      drawPulses(PA, g[0], [[0, 40, A]], 0, 100, 1);
-      drawPulses(PW, g[1], [[0, tau, 1]], 0, 100, 3);
-      drawPulses(PP, g[2], [[t, t + 5, 1]], 0, 100, 4);
-      eqs[0].innerHTML = App.rich("$A = 5 + 1 \\times (" + mm + ") = " + num(A, 1) + "$ V");
-      eqs[1].innerHTML = App.rich("$\\tau = 50 + 10 \\times (" + mm + ") = " + num(tau, 0) + "$ µs");
-      eqs[2].innerHTML = App.rich("$t = 50 + 10 \\times (" + mm + ") = " + num(t, 0) + "$ µs");
-    }
-    host.appendChild(ui.row(sM));
-    draw();
-    return null;
-  };
-
-  /* 3. PAM through a low-pass filter: the output is tau/Ts times the message */
-  W.pamRecon = function (host, cfg) {
-    const N = 2048, span = 2, fs = 8, Ts = 1 / fs;                // t in ms, two message periods
-    const m = (t) => 0.75 * Math.cos(TAU * t) + 0.3 * Math.sin(TAU * 2 * t);
-    const ts = D.linspace(0, span, N + 1).slice(0, N);
-    const P = App.plot(host, { w: App.BW, h: 360, x: [0, 2], y: [-1.25, 1.25], xticks: [0, 0.5, 1, 1.5, 2], yticks: [], yaxisLine: false, xaxis: "zero", grid: false, xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 20, r: 100, t: 10, b: 44 } });
-    const gP = P.layer();
-    P.line(ts, ts.map(m), "sd pl-dash pl-thin");
-    const out = P.line(ts, ts, "s3");
+  /* 1. four users in the time-frequency plane: FDM, TDM, CDMA and OFDMA */
+  W.muxPlane = function (host, cfg) {
+    const C = App.canvas(host, App.BW, 350);
+    const x0 = 60, y0 = 20, w = 1000, hh = 300;
+    C.arrowLine(x0, y0 + hh, x0 + w + 40, y0 + hh); C.arrowLine(x0, y0 + hh, x0, y0 - 14);
+    C.label(x0 + w + 44, y0 + hh, "$t$", "l"); C.label(x0 - 14, y0 + 6, "$f$", "r");
+    const g = C.add(sv("g"));
+    const labs = [];
+    const lab = (x, y, t, c) => labs.push(C.label(x, y, t, "c", c));
+    const MODES = {
+      fdm: "Each user has its own band all the time. Guard bands separate the bands.",
+      tdm: "Each user has the whole band, but only in its own slot of every frame.",
+      cdma: "All users send in the whole band all the time. Their codes separate them.",
+      ofdma: "Each user gets groups of subcarriers for a short time.",
+    };
     const read = ui.read("");
-    const sD = ui.slider("$\\tau/T_s$ =", { min: 0.1, max: 1, step: 0.05, value: cfg.d || 0.4, fmt: (v) => num(v, 2), w: 260 }, () => draw());
-    function draw() {
-      const d = sD.get(), tau = d * Ts;
-      const p = ts.map((t) => { const n = Math.floor(t / Ts + 1e-9); return t - n * Ts < tau ? m(n * Ts) : 0; });
-      P.clear(gP);
-      const list = [];
-      for (let n = 0; n < span * fs; n++) list.push([n * Ts, n * Ts + tau, m(n * Ts)]);
-      drawPulses(P, gP, list, 0, span, 1);
-      // ideal low-pass filter with the cutoff fs/2 (bin k is k/span kHz)
-      const re = p.slice(), im = new Array(N).fill(0);
-      D.fft(re, im);
-      const kc = Math.round(fs / 2 * span);
-      for (let k = 0; k < N; k++) if (k >= kc && k <= N - kc) { re[k] = 0; im[k] = 0; }
-      D.fft(re, im, true);
-      P.set(out, ts, re);
-      read.set("output ≈ <b>" + num(d, 2) + "</b> × $m(t)$, delayed by $\\tau/2$");
-    }
-    host.appendChild(ui.row(sD, read));
-    draw();
-    return null;
-  };
-
-  /* 4. the PWM comparator: m(t) against a sawtooth or a triangle */
-  W.pwmComp = function (host, cfg) {
-    const m = (t) => 0.75 * Math.sin(TAU * t) + 0.15 * Math.sin(TAU * 3 * t);
-    const ts = D.linspace(0, 1, 6001);
-    const A = App.plot(host, { w: App.BW, h: 230, x: [0, 1], y: [-1.15, 1.15], xticks: [], yticks: [[-1, "$-V_c$"], [0, "0"], [1, "$V_c$"]], yaxisLine: false, xaxis: "zero", grid: false, pad: { l: 90, r: 24, t: 8, b: 8 } });
-    const pc = A.line(ts, ts, "s1 pl-thin");
-    A.line(ts, ts.map(m), "s2");
-    const B = App.plot(host, { w: App.BW, h: 130, x: [0, 1], y: [-0.08, 1.2], xticks: [], yticks: [], yaxisLine: false, grid: false, pad: { l: 90, r: 24, t: 8, b: 8 } });
-    B.labelPx(0, 65, "PWM", "l", "c3");
-    const gB = B.layer();
-    let kind = cfg.kind || "saw";
-    const seg = ui.seg([["saw", "Sawtooth"], ["tri", "Triangle"]], kind, (v) => { kind = v; draw(); });
-    const sN = ui.slider("pulses per period of $m(t)$:", { min: 5, max: 20, step: 1, value: cfg.n || 10, digits: 0, w: 260 }, () => draw());
-    function draw() {
-      const N = sN.get();
-      const c = (t) => { const u = frac(t * N); return kind === "saw" ? -1 + 2 * u : Math.abs(4 * u - 2) - 1; };
-      const xs = [], ys = [];
-      for (let n = 0; n < N; n++) {
-        if (kind === "saw") { xs.push(n / N, (n + 1) / N); ys.push(-1, 1); }
-        else { xs.push(n / N, (n + 0.5) / N, (n + 1) / N); ys.push(1, -1, 1); }
+    Object.assign(read.el.style, { whiteSpace: "normal", flex: "1", minWidth: "0" });
+    function draw(m) {
+      g.replaceChildren(); labs.splice(0).forEach((n) => n.remove());
+      const L = ["A", "B", "C", "D"];
+      if (m === "fdm") for (let i = 0; i < 4; i++) {
+        const y = y0 + (3 - i) * hh / 4 + 6;
+        g.appendChild(rect(x0 + 4, y, w - 8, hh / 4 - 12, "pl-line f" + (i + 1) + " s" + (i + 1), 0.3));
+        lab(x0 + w / 2, y + hh / 8 - 6, L[i], "c" + (i + 1));
       }
-      A.set(pc, xs, ys);
-      const o = ts.map((t) => (m(t) > c(t) ? 1 : 0));
-      B.clear(gB);
-      B.area(ts, o, "f3", 0, gB);
-      B.line(ts, o, "s3 pl-thin", gB);
+      if (m === "tdm") for (let j = 0; j < 12; j++) {
+        const i = j % 4, x = x0 + j * w / 12 + 3;
+        g.appendChild(rect(x, y0 + 4, w / 12 - 6, hh - 8, "pl-line f" + (i + 1) + " s" + (i + 1), 0.3));
+        lab(x + w / 24 - 3, y0 + hh / 2, L[i], "c" + (i + 1));
+      }
+      if (m === "cdma") {
+        for (let i = 0; i < 4; i++) g.appendChild(rect(x0 + 4 + 10 * i, y0 + 4 + 10 * i, w - 8 - 30, hh - 8 - 30, "pl-line f" + (i + 1) + " s" + (i + 1), 0.12));
+        lab(x0 + w / 2, y0 + hh / 2, "A + B + C + D, each with its own code");
+      }
+      if (m === "ofdma") {
+        const nt = 6, nf = 8, user = (r, c) => (Math.floor(r / 2) + 2 * Math.floor(c / 3) + (c % 3 === 2 ? 1 : 0)) % 4;
+        for (let c = 0; c < nt; c++) for (let r = 0; r < nf; r++) {
+          const i = user(r, c), x = x0 + c * w / nt + 3, y = y0 + (nf - 1 - r) * hh / nf + 3;
+          g.appendChild(rect(x, y, w / nt - 6, hh / nf - 6, "pl-line f" + (i + 1) + " s" + (i + 1), 0.3));
+          lab(x + w / nt / 2 - 3, y + hh / nf / 2 - 3, L[i], "c" + (i + 1));
+        }
+      }
+      read.set(MODES[m]);
     }
-    host.appendChild(ui.row(seg, sN));
-    draw();
+    const seg = ui.seg([["fdm", "FDM"], ["tdm", "TDM"], ["cdma", "CDMA"], ["ofdma", "OFDMA"]], cfg.start || "fdm", (v) => draw(v));
+    host.appendChild(ui.row(seg, read));
+    draw(seg.get());
     return null;
   };
 
-  /* 5. duty cycle: the average, the RMS value and the power of a PWM signal; a lamp */
-  W.pwmAvg = function (host, cfg) {
-    const Vp = 12, R = 6;
-    const row = h("div", { class: "s-row", style: { gap: "40px", alignItems: "center" } });
-    host.appendChild(row);
-    const P = App.plot(row, { w: App.BW - 240, h: 300, x: [0, 4], y: [0, 14.5], xticks: [[0, "0"], [1, "$T_s$"], [2, "$2T_s$"], [3, "$3T_s$"], [4, "$4T_s$"]], yticks: [0, 4, 8, 12], ylabel: "V", grid: false, pad: { l: 64, r: 130, t: 40, b: 44 } });
+  /* 2. an FDM spectrum: N channels of 200 kHz and guard bands */
+  W.fdmBuild = function (host, cfg) {
+    const Bs = 200;
+    const P = App.plot(host, { w: App.BW, h: 320, x: [0, 2400], y: [0, 1.35], xticks: [0, 400, 800, 1200, 1600, 2000, 2400], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$ (kHz)", xlabelAnchor: "bl", pad: { l: 30, r: 110, t: 20, b: 44 } });
     const g = P.layer();
-    const avg = P.line([0, 4], [0, 0], "s2 pl-dash");
-    const lab = P.labelPx(0, 0, "$V_{\\text{avg}}$", "l", "c2");
-    const C = App.canvas(row, 200, 260);
-    const glow = C.add(sv("circle", { cx: 100, cy: 110, r: 95, class: "f2" }));
-    const bulb = C.add(sv("circle", { cx: 100, cy: 110, r: 62, class: "f2" }));
-    C.add(sv("circle", { cx: 100, cy: 110, r: 62, class: "pl-line sd pl-thin", fill: "none" }));
-    C.add(sv("rect", { x: 76, y: 176, width: 48, height: 40, rx: 6, class: "fd" }));
-    const sD = ui.slider("$D$ =", { min: 0, max: 1, step: 0.05, value: cfg.d == null ? 0.35 : cfg.d, fmt: (v) => Math.round(v * 100) + " %", w: 320 }, () => draw());
     const read = ui.read("");
+    const sN = ui.slider("$N$ =", { min: 2, max: 8, step: 1, value: cfg.n || 6, digits: 0, w: 220 }, () => draw());
+    const sG = ui.slider("$B_g$ =", { min: 0, max: 100, step: 5, value: cfg.g == null ? 50 : cfg.g, digits: 0, unit: "kHz", w: 220 }, () => draw());
     function draw() {
-      const d = sD.get(), va = d * Vp;
+      const N = sN.get(), Bg = sG.get();
       P.clear(g);
-      drawPulses(P, g, [0, 1, 2, 3].map((n) => [n, n + d, Vp]), 0, 4, 1);
-      P.set(avg, [0, 4], [va, va]);
-      lab.style.left = (P.W - P.pad.r + 12) + "px"; lab.style.top = P.Y(va) + "px";
-      bulb.style.opacity = 0.08 + 0.92 * d; glow.style.opacity = 0.25 * d;
-      read.set("$V_{\\text{avg}}$ = <b>" + num(va, 2) + " V</b> · $V_{\\text{rms}}$ = <b>" + num(Vp * Math.sqrt(d), 2) + " V</b> · $P$ = <b>" + num(d * Vp * Vp / R, 2) + " W</b>");
+      for (let i = 0; i < N; i++) {
+        const a = i * (Bs + Bg), c = String(i % 5 + 1);
+        const xs = [a, a + 20, a + Bs - 20, a + Bs], ys = [0, 1, 1, 0];
+        P.area(xs, ys, "f" + c, 0, g); P.line(xs, ys, "s" + c + " pl-thin", g);
+        if (i < N - 1 && Bg > 0) P.area([a + Bs, a + Bs + Bg], [1.15, 1.15], "fd", 0, g);
+      }
+      labs.forEach((n) => n.remove()); labs.length = 0;
+      for (let i = 0; i < N; i++) labs.push(P.label(i * (Bs + Bg) + Bs / 2, 1.02, String(i + 1), "b", "c" + (i % 5 + 1)));
+      const BT = N * Bs + (N - 1) * Bg;
+      read.set("$B_T$ = " + N + " × 200 + " + (N - 1) + " × " + Bg + " = <b>" + BT + " kHz</b>");
     }
-    host.append(ui.row(sD), ui.row(read));
+    const labs = [];
+    host.append(ui.row(sN, sG), ui.row(read));
     draw();
     return null;
   };
 
-  /* 6. from PWM to PPM: trailing edges, then pulses of fixed width (stepper) */
-  W.ppmGen = function (host) {
-    const N = 10, T = 1 / N;
-    const m = (t) => 0.75 * Math.sin(TAU * t) + 0.15 * Math.sin(TAU * 3 * t);
-    const ts = D.linspace(0, 1, 801);
-    // trailing edge in slot n: where the sawtooth -1 + 2N(t - nT) reaches m(t) (bisection)
-    const edges = D.linspace(0, N - 1, N).map((n) => {
-      let a = n * T, b = (n + 1) * T;
-      const f = (t) => -1 + 2 * N * (t - n * T) - m(t);
-      for (let k = 0; k < 40; k++) { const c = (a + b) / 2; if (f(c) < 0) a = c; else b = c; }
-      return (a + b) / 2;
+  /* 3. TDM of four messages: samples, interleaving and frames (stepper) */
+  W.tdmSteps = function (host) {
+    const N = 4, F = 3, ts = D.linspace(0, F, 601);
+    const msg = [(t) => Math.sin(TAU * t / 3), (t) => 0.8 * Math.cos(TAU * t / 2.2), (t) => Math.sin(TAU * t / 4 + 2), (t) => 0.9 * Math.cos(TAU * t / 1.6 + 1)];
+    const A = App.plot(host, { w: App.BW, h: 210, x: [0, F], y: [-0.55, 3.55], xticks: [], yticks: [], yaxisLine: false, grid: false, pad: { l: 80, r: 24, t: 6, b: 6 } });
+    const gS = A.layer();
+    msg.forEach((m, k) => {
+      const base = 3 - k;
+      A.seg(0, base, F, base, "pl-grid");
+      A.line(ts, ts.map((t) => base + 0.42 * m(t)), "s" + (k + 1) + " pl-thin");
+      A.labelPx(0, A.Y(base), "$m_" + (k + 1) + "$", "l", "c" + (k + 1));
+      for (let j = 0; j < F; j++) { const t = j + (k + 0.4) / N; A.seg(t, base, t, base + 0.42 * m(t), "s" + (k + 1), gS); A.dot(t, base + 0.42 * m(t), "f" + (k + 1) + " s" + (k + 1), 6, gS); }
     });
-    const common = { w: App.BW, x: [0, 1], xticks: [], yticks: [], yaxisLine: false, grid: false, pad: { l: 110, r: 24, t: 6, b: 4 } };
-    const PM = App.plot(host, Object.assign({ h: 90, y: [-1.1, 1.1], xaxis: "zero" }, common));
-    PM.labelPx(0, 45, "$m(t)$", "l", "c2");
-    PM.line(ts, ts.map(m), "s2");
-    const PW = App.plot(host, Object.assign({ h: 120, y: [0, 1.25] }, common));
-    PW.labelPx(0, 60, "PWM", "l", "c1");
-    const gW = PW.layer();
-    drawPulses(PW, gW, edges.map((e, n) => [n * T, e, 1]), 0, 1, 1);
-    const gE = PW.layer();
-    edges.forEach((e) => PW.dot(e, 0, "f5 s5", 7, gE));
-    const PP = App.plot(host, Object.assign({ h: 120, y: [0, 1.25] }, common));
-    PP.labelPx(0, 60, "PPM", "l", "c4");
-    const gR = PP.layer(), gP = PP.layer();
-    edges.forEach((e, n) => PP.seg((n + 0.5) * T, 0, (n + 0.5) * T, 1.15, "sd pl-dash pl-thin", gR));
-    drawPulses(PP, gP, edges.map((e) => [e, e + 0.008, 1]), 0, 1, 4);
+    const B = App.plot(host, { w: App.BW, h: 140, x: [0, F], y: [-1.1, 1.25], xticks: [], yticks: [], yaxisLine: false, xaxis: "zero", grid: false, pad: { l: 80, r: 24, t: 30, b: 6 } });
+    B.labelPx(0, B.Y(0), "line", "l");
+    const gO = B.layer(), gF = B.layer();
+    for (let j = 0; j < F; j++) for (let k = 0; k < N; k++) {
+      const a = j + (k + 0.4) / N - 0.08, v = msg[k](j + (k + 0.4) / N), c = String(k + 1);
+      const xs = [a, a, a + 0.16, a + 0.16], ys = [0, v, v, 0];
+      B.area(xs, ys, "f" + c, 0, gO); B.line(xs, ys, "s" + c + " pl-thin", gO);
+    }
+    for (let j = 0; j <= F; j++) B.vline(j, "sd pl-dash", gF);
+    const fl = [0, 1, 2].map((j) => B.labelPx(B.X(j + 0.5), 2, "frame " + (j + 1), "t", "dim"));
     const notes = [
-      "PWM from a sawtooth comparator. Each pulse starts at the start of its slot, and its width follows $m(t)$.",
-      "The trailing edges (dots) move with the message. A differentiator gives a short spike at each edge.",
-      "A monostable circuit starts a pulse of fixed width at each trailing edge. These pulses are the PPM signal.",
-      "Dashed: the rest positions $t_0 = T_s/2$. Each pulse is shifted from its rest position by $k_t m$.",
+      "Four messages $m_1$ to $m_4$ must share one line.",
+      "The commutator takes one sample from each message in turn: $m_1$, $m_2$, $m_3$, $m_4$, then $m_1$ again.",
+      "The samples are sent one after another on the line (PAM-TDM). Each message has one slot of $T_f/4$.",
+      "One sample of each message forms a frame of duration $T_f = 1/f_s$. The receiver uses the frame timing to separate the samples.",
     ];
     const S = App.anim.stepper({
       steps: notes.map((note) => ({ note })),
       onStep(i) {
-        gW.style.opacity = i >= 2 ? 0.35 : 1;
-        gE.style.display = i >= 1 ? "" : "none";
-        gP.style.display = i >= 2 ? "" : "none";
-        gR.style.display = i >= 3 ? "" : "none";
+        gS.style.display = i >= 1 ? "" : "none";
+        gO.style.display = i >= 2 ? "" : "none";
+        gF.style.display = i >= 3 ? "" : "none";
+        fl.forEach((n) => (n.style.visibility = i >= 3 ? "visible" : "hidden"));
       },
     });
     host.appendChild(S.el);
     return S;
   };
 
-  /* 7. PCM: samples, levels, codes and the serial bit stream for n bits */
-  W.pcmStream = function (host, cfg) {
-    const K = 8, x = (t) => 3.2 * Math.sin(TAU * t) + 0.6 * Math.sin(TAU * 2 * t + 0.4);   // t in ms, fs = 8 kHz
-    const ts = D.linspace(0, 1, 401), tk = D.linspace(0, K - 1, K).map((k) => (k + 0.5) / K);
-    const A = App.plot(host, { w: App.BW, h: 250, x: [0, 1], y: [-5, 4.4], xticks: [], yticks: [-4, 0, 4], ylabel: "V", xaxis: "zero", grid: false, pad: { l: 64, r: 24, t: 40, b: 8 } });
-    const gL = A.layer();
-    A.line(ts, ts.map(x), "sd pl-dash pl-thin");
-    const gQ = A.layer();
-    const codes = tk.map((t) => A.label(t, -4.55, "", "c", "c3"));
-    const B = App.plot(host, { w: App.BW, h: 110, x: [0, 1], y: [-0.1, 1.25], xticks: [], yticks: [], yaxisLine: false, grid: false, pad: { l: 64, r: 24, t: 8, b: 8 } });
-    B.labelPx(0, 55, "bits", "l", "c1");
-    const gB = B.layer();
-    for (let k = 1; k < K; k++) B.vline(k / K);
+  /* 4. the T1 and E1 frames, with one slot shown as 8 bits */
+  W.frameView = function (host, cfg) {
+    const C = App.canvas(host, App.BW, 300);
+    const x0 = 10, x1 = 1110, y0 = 50, bh = 60;
+    const g = C.add(sv("g"));
+    const labs = [];
+    const lab = (x, y, t, a, c) => labs.push(C.label(x, y, t, a, c));
     const read = ui.read("");
-    const sN = ui.slider("$n$ =", { min: 2, max: 5, step: 1, value: cfg.n || 3, digits: 0, unit: "bits", w: 200 }, () => draw());
-    function draw() {
-      const n = sN.get(), L = 1 << n;
-      A.clear(gL); A.clear(gQ); B.clear(gB);
-      const step = 8 / L;
-      if (L <= 16) for (let j = 0; j < L; j++) A.hline(-4 + (j + 0.5) * step, "pl-grid", gL);
-      const q = tk.map((t) => D.quantize(x(t), n, -4, 4));
-      A.stems(tk, q.map((r) => r.v), "3", {}, gQ);
-      q.forEach((r, i) => (codes[i].innerHTML = App.rich(D.bits(r.k, n))));
-      // NRZ: a run of 1s is one pulse
-      const bs = q.map((r) => D.bits(r.k, n)).join(""), Tb = 1 / (n * K), list = [];
-      for (let j = 0; j < bs.length; j++) if (bs[j] === "1") {
-        if (list.length && list[list.length - 1][1] > j * Tb - 1e-9) list[list.length - 1][1] = (j + 1) * Tb;
-        else list.push([j * Tb, (j + 1) * Tb, 1]);
-      }
-      drawPulses(B, gB, list, 0, 1, 1);
-      read.set("$R_b = nf_s$ = " + n + " × 8 kHz = <b>" + 8 * n + " kbit/s</b> · $T_b$ = <b>" + num(1000 / (8 * n), 1) + " µs</b>");
-    }
-    host.appendChild(ui.row(sN, read));
-    draw();
-    return null;
-  };
-
-  /* 8. five line codes for the same bits; a click on a bit changes it */
-  W.lineCodes = function (host, cfg) {
-    const nb = 10, X0 = 230, BWd = 88, top = 46, LH = 76, Am = 26;
-    const C = App.canvas(host, App.BW, top + 5 * LH);
-    const bits = (cfg.bits || "1011000110").split("").map(Number);
-    const CODES = [
-      ["Unipolar NRZ", (b) => (b ? [1, 1] : [0, 0])],
-      ["Polar NRZ", (b) => (b ? [1, 1] : [-1, -1])],
-      ["Unipolar RZ", (b) => (b ? [1, 0] : [0, 0])],
-      ["AMI", null],
-      ["Manchester", (b) => (b ? [-1, 1] : [1, -1])],
-    ];
-    for (let k = 0; k <= nb; k++) C.add(sv("line", { x1: X0 + k * BWd, y1: top, x2: X0 + k * BWd, y2: top + 5 * LH, class: "pl-grid" }));
-    const paths = CODES.map(([name], i) => {
-      const mid = top + i * LH + LH / 2;
-      C.add(sv("line", { x1: X0, y1: mid, x2: X0 + nb * BWd, y2: mid, class: "pl-grid" }));
-      C.label(0, mid, name, "l", "c" + (i + 1));
-      return C.add(sv("path", { class: "pl-line pl-thin s" + (i + 1), fill: "none" }));
-    });
-    const labs = bits.map((b, k) => {
-      const n = C.label(X0 + (k + 0.5) * BWd, top / 2, "", "c");
-      n.style.pointerEvents = "auto"; n.style.cursor = "pointer"; n.style.fontWeight = "700";
-      n.addEventListener("click", () => { bits[k] ^= 1; draw(); });
-      return n;
-    });
-    function draw() {
-      let last = -1;
-      const ami = bits.map((b) => (b ? (last = -last, [last, last]) : [0, 0]));
-      CODES.forEach(([, f], i) => {
-        const mid = top + i * LH + LH / 2;
-        const lv = [].concat(...bits.map((b, k) => (f ? f(b) : ami[k])));
-        let d = "M" + X0 + "," + (mid - Am * lv[0]);
-        lv.forEach((v, j) => {
-          const y = mid - Am * v;
-          if (j) d += "V" + y;
-          d += "H" + (X0 + (j + 1) * BWd / 2);
-        });
-        paths[i].setAttribute("d", d);
+    function draw(m) {
+      g.replaceChildren(); labs.splice(0).forEach((n) => n.remove());
+      const bits = m === "t1" ? 193 : 256, px = (x1 - x0) / bits;
+      const slots = [];
+      if (m === "t1") { slots.push([0, 1, "5", "F"]); for (let k = 1; k <= 24; k++) slots.push([1 + 8 * (k - 1), 8, "1", String(k)]); }
+      else for (let k = 0; k < 32; k++) slots.push([8 * k, 8, k === 0 ? "5" : k === 16 ? "4" : "1", String(k)]);
+      slots.forEach(([b, n, c, name], i) => {
+        const r = sv("rect", { x: x0 + b * px, y: y0, width: n * px, height: bh, class: "pl-line pl-thin f" + c + " s" + c });
+        r.style.fillOpacity = c === "1" ? (i % 2 ? 0.15 : 0.35) : 0.7;
+        g.appendChild(r);
       });
-      labs.forEach((n, k) => (n.textContent = bits[k]));
+      const show = m === "t1" ? [[0, "F"], [1, "1"], [12, "12"], [24, "24"]] : [[0, "0"], [1, "1"], [16, "16"], [31, "31"]];
+      show.forEach(([i, t]) => lab(x0 + (slots[i][0] + slots[i][1] / 2) * px, y0 + bh + 4, t, "t", "dim"));
+      lab(x0, y0 - 8, "one frame: " + bits + " bits in 125 µs", "bl");
+      // one slot (channel 1) opened up into its 8 bits
+      const s = slots[1], zx = 300, zw = 520, zy = 190;
+      g.appendChild(sv("path", { d: "M" + (x0 + s[0] * px) + "," + (y0 + bh) + " L" + zx + "," + zy + " M" + (x0 + (s[0] + 8) * px) + "," + (y0 + bh) + " L" + (zx + zw) + "," + zy, class: "pl-line pl-thin sd pl-dash", fill: "none" }));
+      for (let k = 0; k < 8; k++) {
+        const r = sv("rect", { x: zx + k * zw / 8, y: zy, width: zw / 8, height: 56, class: "pl-line pl-thin f1 s1" });
+        r.style.fillOpacity = 0.25; g.appendChild(r);
+        lab(zx + (k + 0.5) * zw / 8, zy + 28, "b" + (k + 1), "c");
+      }
+      lab(zx + zw + 20, zy + 28, "one 8-bit sample", "l");
+      lab(x1, y0 - 8, m === "t1" ? "<span class='c5'>framing bit</span> · <span class='c1'>speech</span>" : "<span class='c5'>framing</span> · <span class='c4'>signalling</span> · <span class='c1'>speech</span>", "br");
+      read.set(m === "t1" ? "T1: 24 × 8 + 1 = <b>193 bits</b>, × 8000 frames/s = <b>1.544 Mbit/s</b>" : "E1: 32 × 8 = <b>256 bits</b>, × 8000 frames/s = <b>2.048 Mbit/s</b>");
     }
-    draw();
+    const seg = ui.seg([["t1", "T1"], ["e1", "E1"]], cfg.start || "e1", (v) => draw(v));
+    host.appendChild(ui.row(seg, read));
+    draw(seg.get());
     return null;
   };
 
-  /* 9. delta modulation: the staircase, the bits, slope overload and granular noise */
-  W.deltaMod = function (host, cfg) {
-    const fs = 32, K = 64;                                       // t in ms, fs = 32 kHz, fm = 1 kHz
-    const ts = D.linspace(0, 2, 801);
-    const A = App.plot(host, { w: App.BW, h: 226, x: [0, 2], y: [-2.3, 2.3], xticks: [], yticks: [-2, -1, 0, 1, 2], ylabel: "V", xaxis: "zero", grid: false, pad: { l: 64, r: 100, t: 40, b: 8 } });
-    const pm = A.line(ts, ts, "s2");
-    const pq = A.line(ts, ts, "s1 pl-thin");
-    const B = App.plot(host, { w: App.BW, h: 110, x: [0, 2], y: [-1.3, 1.3], xticks: [0, 0.5, 1, 1.5, 2], yticks: [], yaxisLine: false, xaxis: "zero", grid: false, xlabel: "$t$ (ms)", xlabelAnchor: "bl", pad: { l: 64, r: 100, t: 8, b: 44 } });
-    B.labelPx(0, 37, "bits", "l", "c3");
-    const pb = B.line(ts, ts, "s3 pl-thin");
+  /* 5. the DWDM grid in the C band (1530 nm to 1565 nm) */
+  W.wdmGrid = function (host, cfg) {
+    const c = 3e8, fa = c / 1565e-9 / 1e12, fb = c / 1530e-9 / 1e12;
+    const P = App.plot(host, { w: App.BW, h: 320, x: [191.3, 196.5], y: [0, 1.3], xticks: [192, 193, 194, 195, 196], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$ (THz)", xlabelAnchor: "bl", pad: { l: 30, r: 130, t: 50, b: 44 } });
+    P.area([fa, fb], [1.12, 1.12], "f3");
+    [[1565, fa], [1550, c / 1550e-9 / 1e12], [1530, fb]].forEach(([l, f]) => { P.seg(f, 1.12, f, 1.2, "s3 pl-thin"); P.label(f, 1.22, l + " nm", "b", "c3"); });
+    const g = P.layer();
     const read = ui.read("");
-    const sDl = ui.slider("$\\delta$ =", { min: 0.05, max: 0.4, step: 0.01, value: cfg.d || 0.15, fmt: (v) => num(v, 2), unit: "V", w: 260 }, () => draw());
-    const sA = ui.slider("$A_m$ =", { min: 0.5, max: 2, step: 0.1, value: cfg.a || 1.5, fmt: (v) => num(v, 1), unit: "V", w: 260 }, () => draw());
-    function draw() {
-      const dl = sDl.get(), Am = sA.get(), m = (t) => Am * Math.sin(TAU * t);
-      A.set(pm, ts, ts.map(m));
-      let q = 0;
-      const qx = [], qy = [], bx = [], by = [];
-      for (let k = 0; k < K; k++) {
-        const t = k / fs, b = m(t) >= q ? 1 : -1;
-        q += b * dl;
-        qx.push(t, (k + 1) / fs); qy.push(q, q);
-        bx.push(t, (k + 1) / fs); by.push(b, b);
-      }
-      A.set(pq, qx, qy); B.set(pb, bx, by);
-      const st = dl * fs, sl = TAU * Am;
-      read.set("$\\delta f_s$ = " + num(st, 2) + " V/ms, largest slope $2\\pi f_m A_m$ = " + num(sl, 2) + " V/ms: " +
-        (st < sl ? "<b class='bad'>slope overload</b>" : "<b class='ok'>no slope overload</b>"));
+    function draw(sp) {
+      P.clear(g);
+      const d = sp / 1000, k0 = Math.ceil((fa - 193.1) / d - 1e-9), k1 = Math.floor((fb - 193.1) / d + 1e-9);
+      for (let k = k0; k <= k1; k++) P.seg(193.1 + k * d, 0, 193.1 + k * d, 1, k === 0 ? "s2" : "s1 pl-thin", g);
+      const n = k1 - k0 + 1, dl = 1550e-9 * 1550e-9 * sp * 1e9 / c * 1e9;
+      read.set("spacing " + sp + " GHz (" + num(dl, 2) + " nm): <b>" + n + " channels</b> · with 100 Gbit/s each: <b>" + num(n / 10, 1) + " Tbit/s</b>");
     }
-    host.append(ui.row(sDl, sA), ui.row(read));
+    const seg = ui.seg([[200, "200 GHz"], [100, "100 GHz"], [50, "50 GHz"]], cfg.sp || 100, (v) => draw(v));
+    host.append(ui.row(seg), ui.row(read));
+    draw(seg.get());
+    return null;
+  };
+
+  /* 6. two CDMA users with the Walsh codes c2 and c3 (stepper) */
+  W.cdmaSteps = function (host) {
+    const c2 = [1, -1, 1, -1], c3 = [1, 1, -1, -1], dA = [1, -1, 1], dB = [-1, -1, 1], N = 4, K = 12;
+    const chips = (d, c) => d.flatMap((b) => c.map((x) => b * x));
+    const sA = chips(dA, c2), sB = chips(dB, c3), r = sA.map((v, k) => v + sB[k]), p = r.map((v, k) => v * c2[k % N]);
+    const steps = (v) => { const xs = [], ys = []; v.forEach((y, k) => { xs.push(k, k + 1); ys.push(y, y); }); return [xs, ys]; };
+    const lane = (name, cls) => {
+      const P = App.plot(host, { w: App.BW, h: 78, x: [0, K], y: [-2.4, 2.4], xticks: [], yticks: [], yaxisLine: false, xaxis: "zero", grid: false, pad: { l: 110, r: 24, t: 4, b: 4 } });
+      P.labelPx(0, 39, name, "l", cls);
+      for (let k = 4; k < K; k += 4) P.vline(k);
+      return P;
+    };
+    const L1 = lane("user A", "c1"), L2 = lane("user B", "c4"), L3 = lane("channel", "c2"), L4 = lane("× $c_2$", "c3");
+    const g1 = L1.layer(), g2 = L2.layer(), g3 = L3.layer(), g4 = L4.layer();
+    L1.line(...steps(dA.flatMap((b) => [b, b, b, b])), "sd pl-dash pl-thin", g1); L1.line(...steps(sA), "s1", g1);
+    L2.line(...steps(dB.flatMap((b) => [b, b, b, b])), "sd pl-dash pl-thin", g2); L2.line(...steps(sB), "s4", g2);
+    L3.line(...steps(r), "s2", g3);
+    L4.line(...steps(p), "s3 pl-thin", g4);
+    dA.forEach((b, j) => { L4.seg(4 * j, b, 4 * j + 4, b, "s3 pl-dash", g4); L4.label(4 * j + 2, b, (b > 0 ? "+1" : "−1"), b > 0 ? "b" : "t", "c3"); });
+    const notes = [
+      "User A spreads its bits +1, −1, +1 (dashed) with the code $c_2$. Each bit becomes 4 chips.",
+      "User B spreads its bits −1, −1, +1 with the code $c_3$. Both users send at the same time in the same band.",
+      "The channel carries the sum of both signals. The bits of A and B cannot be read from it directly.",
+      "Receiver A multiplies the sum by $c_2$. The average over each bit (dashed) is +1, −1, +1: the bits of user A.",
+    ];
+    const S = App.anim.stepper({
+      steps: notes.map((note) => ({ note })),
+      onStep(i) {
+        g2.style.display = i >= 1 ? "" : "none";
+        g3.style.display = i >= 2 ? "" : "none";
+        g4.style.display = i >= 3 ? "" : "none";
+        L4.el.querySelectorAll(".pl-lab.c3").forEach((n) => (n.style.visibility = i >= 3 ? "visible" : "hidden"));
+      },
+    });
+    host.appendChild(S.el);
+    return S;
+  };
+
+  /* 7. OFDM subcarriers: sinc spectra, and interference from a frequency error */
+  W.ofdmSub = function (host, cfg) {
+    const K = 6, xs = D.linspace(-1.5, K + 0.5, 1201);
+    const P = App.plot(host, { w: App.BW, h: 330, x: [-1.5, K + 0.5], y: [-0.32, 1.12], xticks: [0, 1, 2, 3, 4, 5].map((k) => [k, k ? k + "$\\Delta f$" : "0"]), yticks: [], yaxisLine: false, xaxis: "zero", grid: false, xlabel: "$f$", xlabelAnchor: "bl", pad: { l: 20, r: 60, t: 10, b: 44 } });
+    for (let k = 0; k < K; k++) P.line(xs, xs.map((x) => D.sinc(x - k)), "s" + (k % 5 + 1) + " pl-thin");
+    const g = P.layer();
+    const read = ui.read("");
+    const sE = ui.slider("frequency error $\\varepsilon$ =", { min: 0, max: 0.3, step: 0.01, value: cfg.e || 0, fmt: (v) => num(v, 2), unit: "$\\Delta f$", w: 280 }, () => draw());
+    function draw() {
+      const e = sE.get();
+      P.clear(g);
+      const x = 2 + e;
+      P.vline(x, "sd pl-dash", g);
+      for (let k = 0; k < K; k++) P.dot(x, D.sinc(x - k), k === 2 ? "f3 s3" : "f5 s5", k === 2 ? 8 : 6, g);
+      let sig = Math.pow(D.sinc(e), 2), oth = 0;
+      for (let k = -64; k <= 64; k++) if (k) oth += Math.pow(D.sinc(k + e), 2);
+      read.set(e === 0 ? "At the centre of subcarrier 2, all other subcarriers are zero: <b class='ok'>no interference</b>."
+        : "The other subcarriers are not zero there: interference <b class='bad'>" + num(10 * Math.log10(sig / oth), 1) + " dB</b> below the signal.");
+    }
+    host.append(ui.row(sE), ui.row(read));
     draw();
     return null;
   };

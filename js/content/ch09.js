@@ -1,544 +1,657 @@
-/* Chapter 9 - Multiplexing */
+/* Chapter 9 - Noise: Spectrum and Power */
 (function () {
   const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Sharing a channel", P2 = "FDM", P3 = "TDM", P4 = "T1 and E1", P5 = "WDM", P6 = "CDMA",
-    P7 = "OFDM", P8 = "Comparison", P9 = "Chapter review";
+  const P1 = "Noise and its sources", P2 = "Random noise", P3 = "Power spectral density", P4 = "Thermal noise",
+    P5 = "Signal-to-noise ratio", P6 = "Noise figure", P7 = "Cascaded stages", P8 = "Noise in modulated systems", P9 = "Chapter review";
 
   App.registerChapter({
-    id: "09", week: 10, title: "Multiplexing",
+    id: "09", week: 10, title: "Noise: Spectrum and Power",
     slides: [
-      /* ---------------- 1. Sharing a channel ---------------- */
-      { kind: "concept", part: P1, title: "Multiplexing",
+      /* ---------------- 1. Noise and its sources ---------------- */
+      { kind: "concept", part: P1, title: "Noise",
         blocks: [L([
-          "<b>Multiplexing</b> sends several messages over one channel at the same time. A <b>multiplexer</b> (MUX) combines them, and a <b>demultiplexer</b> (DEMUX) separates them again.",
-          "The messages must not disturb each other, so each one gets its own part of the frequency, the time or a code.",
-          "<b>FDM</b> gives each message its own frequency band. <b>TDM</b> gives each message its own time slots.",
-          "<b>WDM</b> is FDM for light in an optical fibre. <b>CDMA</b> gives each message its own code. <b>OFDM</b> splits one fast signal into many slow subcarriers.",
-          "When the messages come from different users, the methods are called <b>multiple access</b>: FDMA, TDMA, CDMA and OFDMA.",
+          "<b>Noise</b> is an unwanted random signal that adds to the wanted signal. Its value at any instant cannot be predicted.",
+          "Noise can be described only by its averages: its mean, its power and its spectrum.",
+          "Noise is present even when no signal is sent. A filter cannot remove the noise inside the band of the wanted signal.",
+          "The noise sets the smallest signal that a receiver can use. A weaker signal is lost in the noise.",
+          "<b>Interference</b> is an unwanted signal from another transmitter. It is not random, and better filters or frequency planning can reduce it.",
         ])] },
 
-      { kind: "visual", part: P1, title: "Frequency, time and code",
-        blocks: [
-          T("How four users A, B, C and D share a channel. Each box is the time and the band used by one user."),
-          W("muxPlane", { start: "fdm" }),
-        ] },
-
-      { kind: "practice", part: P1, title: "Practice: which multiplexing method",
-        blocks: [
-          Q("Four FM stations broadcast at the same time on 88.5, 91.0, 95.5 and 101.0 MHz. Which method do they use?", [
-            "FDM", "TDM", "WDM", "CDMA",
-          ], 0),
-          Q("Two users send in the same band at the same time. The receiver separates them by multiplying by a code. Which method is this?", [
-            "FDM", "TDM", "WDM", "CDMA",
-          ], 3),
-        ] },
-
-      /* ---------------- 2. FDM ---------------- */
-      { kind: "concept", part: P2, title: "Frequency-division multiplexing (FDM)",
+      { kind: "concept", part: P1, title: "External noise",
         blocks: [L([
-          "Each message modulates its own carrier $f_1, f_2, \\dots, f_N$. The modulated signals are added and sent together.",
-          "The bands must not overlap. A <b>guard band</b> $B_g$ between neighbouring bands lets real filters separate them.",
-          "The receiver selects one band with a band-pass filter, and then demodulates it (Chapters 6 and 7).",
-          "Each message uses its band all the time. Radio and TV broadcasting, cable TV and the old analog telephone network use FDM.",
+          "External noise comes into the receiver through the antenna.",
+          "<b>Atmospheric noise</b> comes from lightning. It is strong below about 30 MHz.",
+          "<b>Cosmic noise</b> comes from the sun and from the stars of our galaxy. It matters from about 20 MHz to about 1 GHz.",
+          "<b>Man-made noise</b> comes from motors, car ignition systems, switching power supplies and power lines. It is strongest in cities.",
+          "The antenna also receives thermal noise from the warm ground and the sky.",
         ])] },
 
-      { kind: "concept", part: P2, title: "Bandwidth of an FDM signal",
-        blocks: [
-          T("$N$ channels, each with the bandwidth $B_s$, and a guard band $B_g$ between neighbouring channels need the total bandwidth"),
-          M("B_T = NB_s + (N - 1)B_g"),
-          L([
-            "There are $N - 1$ guard bands between $N$ channels. Some systems also put a guard band at each edge; then there are $N + 1$.",
-            "In a given band $B_T$, the number of channels is the largest whole number $N$ with $NB_s + (N - 1)B_g \\le B_T$.",
-            "SSB uses $B_s = W$, and AM or DSB uses $B_s = 2W$. SSB fits twice as many channels.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P2, title: "Building an FDM signal",
-        blocks: [
-          T("The spectrum of $N$ channels of 200 kHz. The grey bands are the guard bands."),
-          W("fdmBuild", { n: 6, g: 50 }),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: channels in a band",
-        top: [T("A band of 5 MHz carries channels of 200 kHz, with guard bands of 25 kHz between them. Find the largest number of channels.")],
-        blocks: [EX([
-          ["Given", "$B_T = 5\\MHz$, $B_s = 200\\kHz$, $B_g = 25\\kHz$"],
-          ["Find", "the largest number of channels $N$"],
-          ["Model", "$NB_s + (N - 1)B_g \\le B_T$, so $N \\le (B_T + B_g)/(B_s + B_g)$"],
-          ["Solve", M("N \\le \\frac{5000 + 25}{200 + 25} = \\frac{5025}{225} = 22.3 \\;\\Rightarrow\\; N = 22")],
-          ["Check", "22 channels use $22 \\times 200 + 21 \\times 25 = 4925$ kHz, which fits. 23 channels would need 5150 kHz."],
-        ])] },
-
-      { kind: "example", part: P2, title: "Example: a telephone group",
-        top: [T("A telephone group puts 12 voice channels of 4 kHz on the carriers $f_k = 60 + 4k$ kHz ($k$ = 1 to 12), with the lower sideband. Find the band of the group and of channel 5.")],
-        blocks: [EX([
-          ["Given", "12 channels of 4 kHz, $f_k = 60 + 4k$ kHz, lower sideband (SSB); speech from 0.3 kHz to 3.4 kHz"],
-          ["Find", "the band of the group, and the band of channel 5"],
-          ["Model", "The lower sideband of $f_k$ is from $f_k - 4$ kHz to $f_k$. Speech uses $f_k - 3.4$ to $f_k - 0.3$ kHz."],
-          ["Solve", M(["f_1 = 64\\kHz,\\ f_{12} = 108\\kHz \\;\\Rightarrow\\; \\text{group: } 60 \\text{ to } 108\\kHz", "f_5 = 80\\kHz \\;\\Rightarrow\\; \\text{channel 5: } 76 \\text{ to } 80\\kHz \\ \\ (\\text{speech: } 76.6 \\text{ to } 79.7\\kHz)"])],
-          ["Check", "$12 \\times 4 = 48$ kHz $= 108 - 60$ kHz. Around the 3.1 kHz of speech, each slot keeps 0.9 kHz as a guard band."],
-        ])] },
-
-      { kind: "example", part: P2, title: "Example: the largest guard band",
-        top: [T("A band of 120 MHz must carry 14 TV channels of 8 MHz. Find the largest guard band between neighbouring channels.")],
-        blocks: [EX([
-          ["Given", "$B_T = 120\\MHz$, $N = 14$, $B_s = 8\\MHz$"],
-          ["Find", "the largest $B_g$"],
-          ["Model", "$(N - 1)B_g \\le B_T - NB_s$"],
-          ["Solve", M("B_g \\le \\frac{120 - 14 \\times 8}{13} = \\frac{8}{13} = 0.615\\MHz")],
-          ["Check", "$14 \\times 8 + 13 \\times 0.615 = 120$ MHz. The guard band is 615 kHz."],
-        ])] },
-
-      { kind: "practice", part: P2, title: "Practice: FDM",
+      { kind: "concept", part: P1, title: "Internal noise",
         blocks: [L([
-          "Ten radio stations each need 180 kHz, with guard bands of 20 kHz between them. Find the total bandwidth.",
-          "A band of 2 MHz carries channels of 150 kHz with guard bands of 10 kHz. Find the number of channels.",
-          "Explain why SSB fits twice as many voice channels as DSB in the same band.",
-        ], { ordered: true })],
-        answer: [L([
-          "$10 \\times 180 + 9 \\times 20 = 1980$ kHz",
-          "$N \\le 2010/160 = 12.6$, so 12 channels",
-          "An SSB channel needs $B_s = W$, and a DSB channel needs $B_s = 2W$.",
-        ], { ordered: true })] },
-
-      /* ---------------- 3. TDM ---------------- */
-      { kind: "concept", part: P3, title: "Time-division multiplexing (TDM)",
-        blocks: [L([
-          "In <b>TDM</b>, the messages take turns. A switch called a <b>commutator</b> takes one sample from each of the $N$ messages in turn.",
-          "One sample from each message forms a <b>frame</b>. Frames repeat at the sampling rate $f_s$, so a frame lasts $T_f = 1/f_s$.",
-          "Each message gets one <b>time slot</b> of $T_f/N$ in every frame. It uses the whole bandwidth, but only in its own slots.",
-          "The receiver must know where each frame starts. <b>Framing bits</b> mark the start of each frame (synchronization).",
+          "Internal noise is made inside the receiver by its resistors and transistors.",
+          "<b>Thermal noise</b> comes from the random motion of electrons in every conductor. It grows with the temperature and the bandwidth.",
+          "<b>Shot noise</b> comes from the current being a flow of single electrons. It appears where a current crosses a junction: in diodes, transistors and photodiodes.",
+          "<b>Flicker noise</b> (1/f noise) has a power that falls with frequency. It matters only at low frequencies.",
+          "In most radio receivers, the thermal noise of the first stage sets the noise level.",
         ])] },
 
-      { kind: "visual", part: P3, title: "A four-channel TDM system",
-        blocks: [
-          T("Four messages share one line with TDM. Use the arrows or the forward key to see each step."),
-          W("tdmSteps"),
-        ] },
-
-      { kind: "concept", part: P3, title: "Bit rate and bandwidth of TDM",
-        blocks: [
-          T("$N$ messages, each sampled at $f_s$ and coded with $n$ bits (PCM), with $b$ framing bits in each frame, give"),
-          M("R_b = (Nn + b)f_s, \\qquad T_f = \\frac{1}{f_s}, \\qquad T_{\\text{slot}} = \\frac{T_f}{N}, \\qquad B_{\\min} = \\frac{R_b}{2}"),
-          L([
-            "Without framing bits, each of the $N$ users gets $R_b/N$ of the line rate.",
-            "PAM-TDM (one pulse per sample) needs at least $B_{\\min} = Nf_s/2$.",
-          ]),
-        ] },
-
-      { kind: "example", part: P3, title: "Example: a sensor multiplexer",
-        top: [T("Four sensor signals with $W = 1\\kHz$ are sampled at 2.5 kHz with 10 bits. Each frame has one framing bit. Find the frame size, $T_f$, $R_b$ and $T_b$.")],
-        blocks: [EX([
-          ["Given", "$N = 4$, $f_s = 2.5\\kHz$, $n = 10$, $b = 1$"],
-          ["Find", "the bits per frame, $T_f$, $R_b$ and $T_b$"],
-          ["Model", "A frame has $Nn + b$ bits and lasts $T_f = 1/f_s$. $R_b = (Nn + b)f_s$ and $T_b = 1/R_b$."],
-          ["Solve", M(["Nn + b = 4 \\times 10 + 1 = 41\\ \\text{bits}, \\qquad T_f = \\frac{1}{2500} = 400\\us",
-            "R_b = 41 \\times 2500 = 102.5\\ \\text{kbit/s}, \\qquad T_b = \\frac{1}{102\\,500} = 9.76\\us"])],
-          ["Check", "$f_s = 2.5\\kHz > 2W$, so there is no aliasing. The framing bit adds only 2.5 kbit/s."],
-        ])] },
-
-      { kind: "example", part: P3, title: "Example: frame size",
-        top: [T("A TDM link carries 12 users of 2 Mbit/s with 4000 frames per second and no framing bits. Find the bits of each user in a frame, the frame size and the line rate.")],
-        blocks: [EX([
-          ["Given", "$N = 12$, 2 Mbit/s per user, 4000 frames/s"],
-          ["Find", "the bits per user in one frame, the frame size and $R_b$"],
-          ["Model", "bits per user in a frame = user rate / frame rate; frame size = $N$ × that; $R_b$ = frame size × frame rate"],
-          ["Solve", M(["\\frac{2\\times10^6}{4000} = 500\\ \\text{bits}, \\qquad 12 \\times 500 = 6000\\ \\text{bits per frame}",
-            "R_b = 6000 \\times 4000 = 24\\ \\text{Mbit/s}, \\qquad T_f = \\frac{1}{4000} = 250\\us"])],
-          ["Check", "$12 \\times 2 = 24$ Mbit/s, the same line rate."],
-        ])] },
-
-      { kind: "concept", part: P3, title: "Synchronous and statistical TDM",
-        blocks: [L([
-          "<b>Synchronous TDM</b> gives every user a fixed slot in every frame, even when the user has nothing to send. The empty slots waste capacity.",
-          "<b>Statistical TDM</b> gives slots only to users that have data. Each slot carries an address that names its user.",
-          "Statistical TDM needs a line rate near the average total rate, not the sum of the peak rates. A buffer holds the data when many users send at once.",
-          "Example: 20 terminals of 64 kbit/s, each active 25 % of the time, need 1280 kbit/s with synchronous TDM, but only about 320 kbit/s on average.",
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: TDM",
-        blocks: [L([
-          "Six users of 48 kbit/s share a line with synchronous TDM. Find the line rate without framing bits.",
-          "A TDM frame lasts 2 ms. Find the frame rate.",
-          "Ten messages with $W = 4\\kHz$ are sampled at 10 kHz with 8 bits. Each frame has 2 framing bits. Find $R_b$ and $B_{\\min}$.",
-        ], { ordered: true })],
-        answer: [L([
-          "$6 \\times 48 = 288$ kbit/s",
-          "500 frames per second",
-          "$R_b = (10 \\times 8 + 2) \\times 10\\,000 = 820$ kbit/s; $B_{\\min} = 410\\kHz$",
-        ], { ordered: true })] },
-
-      /* ---------------- 4. T1 and E1 ---------------- */
-      { kind: "concept", part: P4, title: "The T1 carrier",
-        blocks: [L([
-          "<b>T1</b> (North America and Japan) multiplexes 24 telephone channels of 64 kbit/s (G.711 PCM, Chapter 8).",
-          "One frame has one 8-bit sample of each channel and one framing bit: $24 \\times 8 + 1 = 193$ bits.",
-          "Frames repeat 8000 times per second, so $R_b = 193 \\times 8000 = 1.544$ Mbit/s.",
-          "The line code is AMI with B8ZS, which keeps enough pulses in long runs of 0s.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "The E1 carrier",
-        blocks: [L([
-          "<b>E1</b> (Europe, Thailand and most other countries) has 32 time slots of 8 bits: $32 \\times 8 = 256$ bits per frame.",
-          "Slot 0 carries the frame alignment signal, and slot 16 carries the signalling. The other 30 slots carry telephone channels.",
-          "At 8000 frames per second, $R_b = 256 \\times 8000 = 2.048$ Mbit/s. Each slot lasts $125/32 = 3.91\\us$.",
-          "The line code is HDB3, which is AMI with a rule for long runs of 0s.",
-        ])] },
-
-      { kind: "visual", part: P4, title: "T1 and E1 frames",
-        blocks: [
-          T("One frame of 125 µs. The buttons choose T1 or E1. Below the frame, slot 1 is shown as its 8 bits."),
-          W("frameView", { start: "e1" }),
-        ] },
-
-      { kind: "concept", part: P4, title: "The digital hierarchy",
-        blocks: [
-          TB(["Level", "T carrier (Mbit/s)", "E carrier (Mbit/s)", "Speech channels (E)"], [
-            ["1", "T1: 1.544", "E1: 2.048", "30"],
-            ["2", "T2: 6.312", "E2: 8.448", "120"],
-            ["3", "T3: 44.736", "E3: 34.368", "480"],
-            ["4", "", "E4: 139.264", "1920"],
-          ], { center: [0, 3], widths: [130, 300, 300, null], full: true }),
-          T("Each E level multiplexes four lines of the level below, and adds bits for framing and for small clock differences (justification). SDH carries these signals in frames of 155.52 Mbit/s (STM-1) and faster."),
-        ] },
-
-      { kind: "example", part: P4, title: "Example: overhead of T1 and E1",
-        top: [T("Find the speech rate, the overhead and the efficiency of T1 and E1. The efficiency is the speech rate divided by the line rate.")],
-        blocks: [EX([
-          ["Given", "T1: 24 channels, 1.544 Mbit/s. E1: 30 channels, 2.048 Mbit/s. 64 kbit/s per channel."],
-          ["Find", "the speech rate, the overhead and the efficiency of each"],
-          ["Model", "speech rate = channels × 64 kbit/s; overhead = line rate − speech rate"],
-          ["Solve", M(["\\text{T1: } 24 \\times 64 = 1536\\ \\text{kbit/s}, \\quad 1544 - 1536 = 8\\ \\text{kbit/s}, \\quad \\frac{1536}{1544} = 99.5\\,\\%",
-            "\\text{E1: } 30 \\times 64 = 1920\\ \\text{kbit/s}, \\quad 2048 - 1920 = 128\\ \\text{kbit/s}, \\quad \\frac{1920}{2048} = 93.8\\,\\%"])],
-          ["Check", "T1 uses one bit per frame (8 kbit/s). E1 uses two whole slots, and slot 16 carries the signalling of all 30 channels."],
-        ])] },
-
-      { kind: "example", part: P4, title: "Example: from E1 to E2",
-        top: [T("E2 multiplexes four E1 lines at 8.448 Mbit/s. Find the extra rate, and the duration of one E1 bit and of one E2 bit.")],
-        blocks: [EX([
-          ["Given", "four E1 lines of 2.048 Mbit/s; E2 at 8.448 Mbit/s"],
-          ["Find", "the extra rate, and $T_b$ of E1 and of E2"],
-          ["Model", "extra rate = E2 rate − 4 × E1 rate; $T_b = 1/R_b$"],
-          ["Solve", M(["4 \\times 2.048 = 8.192\\ \\text{Mbit/s}, \\qquad 8.448 - 8.192 = 0.256\\ \\text{Mbit/s}",
-            "T_b(\\text{E1}) = \\frac{1}{2.048\\times10^6} = 488\\ \\text{ns}, \\qquad T_b(\\text{E2}) = \\frac{1}{8.448\\times10^6} = 118\\ \\text{ns}"])],
-          ["Check", "The extra 256 kbit/s carries framing and justification bits. They absorb small differences between the four E1 clocks."],
-        ])] },
-
-      { kind: "practice", part: P4, title: "Practice: T1 and E1",
-        blocks: [L([
-          "Find the bit duration of T1 and the duration of one T1 frame.",
-          "A company needs 100 telephone lines. How many E1 lines does it need? How many T1 lines?",
-          "Explain why the E1 frame repeats 8000 times per second.",
-        ], { ordered: true })],
-        answer: [L([
-          "$T_b = 1/1.544\\MHz = 648$ ns; $T_f = 125\\us$",
-          "4 E1 lines (120 channels); 5 T1 lines (120 channels)",
-          "Each channel is speech sampled at 8 kHz, and each frame carries one sample of each channel.",
-        ], { ordered: true })] },
-
-      /* ---------------- 5. WDM ---------------- */
-      { kind: "concept", part: P5, title: "Wavelength-division multiplexing (WDM)",
-        blocks: [L([
-          "<b>WDM</b> sends several light signals of different wavelengths through one optical fibre. It is FDM at optical frequencies.",
-          "The frequency of light is $f = c/\\lambda$. At $\\lambda = 1550$ nm, $f = 193.5$ THz.",
-          "An optical multiplexer combines the wavelengths, and an optical filter at the receiver separates them.",
-          "Each wavelength carries its own data stream, for example 100 Gbit/s. The capacities of the wavelengths add up.",
-        ])] },
-
-      { kind: "concept", part: P5, title: "WDM grids",
-        blocks: [L([
-          "<b>DWDM</b> (dense WDM) uses the ITU grid $f = 193.1$ THz $+ k\\Delta f$, with $\\Delta f$ = 100 GHz or 50 GHz, in the C band from 1530 nm to 1565 nm.",
-          "The wavelength step is $\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$. Near 1550 nm, a frequency step of 100 GHz is a wavelength step of 0.8 nm.",
-          "Optical amplifiers (EDFA, Chapter 13) amplify the whole C band at once, so DWDM suits long links.",
-          "<b>CWDM</b> (coarse WDM) uses 18 wavelengths from 1271 nm to 1611 nm, 20 nm apart. It is cheaper, and it is used on short links.",
-        ])] },
-
-      { kind: "visual", part: P5, title: "The DWDM grid in the C band",
-        blocks: [
-          T("Each line is one wavelength channel in the C band (green). The orange line is the grid centre, 193.1 THz."),
-          W("wdmGrid", { sp: 100 }),
-        ] },
-
-      { kind: "example", part: P5, title: "Example: the C band",
-        top: [T("Find the frequencies of 1530 nm and 1565 nm, the width of the C band in THz, and the number of channels 50 GHz apart.")],
-        blocks: [EX([
-          ["Given", "$c = 3 \\times 10^8$ m/s, $\\lambda_1 = 1530$ nm, $\\lambda_2 = 1565$ nm, $\\Delta f = 50$ GHz"],
-          ["Find", "$f_1$, $f_2$, the width $B$ and the number of channels $N$"],
-          ["Model", "$f = c/\\lambda$; $N \\approx B/\\Delta f$"],
-          ["Solve", M(["f_1 = \\frac{3\\times10^8}{1530\\times10^{-9}} = 196.08\\ \\text{THz}, \\qquad f_2 = \\frac{3\\times10^8}{1565\\times10^{-9}} = 191.69\\ \\text{THz}",
-            "B = 196.08 - 191.69 = 4.39\\ \\text{THz}, \\qquad N \\approx \\frac{4390\\GHz}{50\\GHz} = 87.8 \\approx 88"])],
-          ["Check", "The shorter wavelength has the higher frequency. 88 channels of 100 Gbit/s carry 8.8 Tbit/s."],
-        ])] },
-
-      { kind: "example", part: P5, title: "Example: grid spacing in nanometres",
-        top: [T("A DWDM system uses 40 channels of 10 Gbit/s, 100 GHz apart near 1550 nm. Find the spacing in nm and the total capacity.")],
-        blocks: [EX([
-          ["Given", "$\\Delta f = 100$ GHz, $\\lambda = 1550$ nm, 40 channels of 10 Gbit/s"],
-          ["Find", "$\\Delta\\lambda$ and the capacity"],
-          ["Model", "$\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$; capacity = channels × rate"],
-          ["Solve", M(["\\Delta\\lambda \\approx \\frac{(1550\\times10^{-9})^2 \\times 10^{11}}{3\\times10^8} = 0.80\\ \\text{nm}",
-            "\\text{capacity} = 40 \\times 10\\ \\text{Gbit/s} = 400\\ \\text{Gbit/s}"])],
-          ["Check", "40 channels 0.8 nm apart cover about 32 nm. This fits in the C band, which is 35 nm wide."],
-        ])] },
-
-      { kind: "practice", part: P5, title: "Practice: WDM",
-        blocks: [L([
-          "Find the optical frequency of light at 1310 nm.",
-          "Find the frequency spacing of channels 0.4 nm apart near 1550 nm.",
-          "A fibre carries 96 wavelengths of 400 Gbit/s. Find the capacity.",
-        ], { ordered: true })],
-        answer: [L([
-          "$f = 3\\times10^8/1310\\times10^{-9} = 229$ THz",
-          "$\\Delta f \\approx c\\Delta\\lambda/\\lambda^2 = 50$ GHz",
-          "$96 \\times 400 = 38\\,400$ Gbit/s = 38.4 Tbit/s",
-        ], { ordered: true })] },
-
-      /* ---------------- 6. CDMA ---------------- */
-      { kind: "concept", part: P6, title: "Code-division multiple access (CDMA)",
-        blocks: [L([
-          "In <b>CDMA</b>, all users send at the same time in the same band. Each user has its own <b>code</b>: a sequence of $N$ values $\\pm1$ called <b>chips</b>.",
-          "The transmitter multiplies each data bit ($\\pm1$) by the whole code. The chip rate is $R_c = NR_b$, so the signal is spread over a band $N$ times wider (<b>direct-sequence spread spectrum</b>).",
-          "The receiver multiplies the received sum by the code of its user and averages over each bit. This gives the bit of that user.",
-          "The other users give zero after this step, if the codes are <b>orthogonal</b>.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "Orthogonal codes",
-        blocks: [
-          T("Two codes $c_i$ and $c_j$ of length $N$ are orthogonal if the sum of the products of their chips is zero:"),
-          M("\\sum_{k=1}^{N} c_i[k]\\,c_j[k] = 0 \\ \\ (i \\ne j), \\qquad \\frac{1}{N}\\sum_{k=1}^{N} c_i[k]^2 = 1"),
-          TB(["Code", "Chips"], [
-            ["$c_1$", "+1, +1, +1, +1"],
-            ["$c_2$", "+1, −1, +1, −1"],
-            ["$c_3$", "+1, +1, −1, −1"],
-            ["$c_4$", "+1, −1, −1, +1"],
-          ], { widths: [140, 360] }),
-          T("These are the <b>Walsh codes</b> of length 4. Codes of length $N$ allow up to $N$ users."),
-        ] },
-
-      { kind: "visual", part: P6, title: "Two CDMA users",
-        blocks: [
-          T("User A has the code $c_2$ and user B has the code $c_3$. Use the arrows to follow the signals."),
-          W("cdmaSteps"),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: decoding two users",
-        top: [T("User A sends +1 with $c_2$ = (+1, −1, +1, −1). User B sends −1 with $c_3$ = (+1, +1, −1, −1). Find the channel signal and decode both users.")],
-        blocks: [EX([
-          ["Given", "$a = +1$ with $c_2$, $b = -1$ with $c_3$"],
-          ["Find", "the channel signal $r$, and the bit found by each receiver"],
-          ["Model", "$r = a\\,c_2 + b\\,c_3$. Receiver $i$ finds $(1/N)\\sum r[k]\\,c_i[k]$."],
-          ["Solve", M(["r = (+1, -1, +1, -1) - (+1, +1, -1, -1) = (0, -2, +2, 0)",
-            "\\text{A: } \\frac{0 + 2 + 2 + 0}{4} = +1, \\qquad \\text{B: } \\frac{0 - 2 - 2 + 0}{4} = -1"])],
-          ["Check", "Both bits are correct. A receiver with the unused code $c_4$ finds $(0 + 2 - 2 + 0)/4 = 0$: no data."],
-        ])] },
-
-      { kind: "concept", part: P6, title: "Processing gain",
-        blocks: [
-          T("The <b>processing gain</b> is the ratio of the chip rate to the bit rate:"),
-          M("G_p = \\frac{R_c}{R_b} = N, \\qquad G_p(\\text{dB}) = 10\\log_{10} G_p"),
-          L([
-            "Despreading collects the power of the wanted bit, but it spreads a narrowband interferer over the wide band. The interference falls by about $G_p$.",
-            "IS-95 (2G CDMA): $R_c = 1.2288$ Mchip/s and $R_b = 9.6$ kbit/s, so $G_p = 128$ (21.1 dB). WCDMA (3G) uses 3.84 Mchip/s in a 5 MHz band.",
-          ]),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: processing gain",
-        top: [T("A WCDMA user sends 30 kbit/s at the chip rate 3.84 Mchip/s. Find the code length $N$ and the processing gain in dB.")],
-        blocks: [EX([
-          ["Given", "$R_b = 30$ kbit/s, $R_c = 3.84$ Mchip/s"],
-          ["Find", "$N$ and $G_p$ in dB"],
-          ["Model", "$G_p = N = R_c/R_b$ and $G_p(\\text{dB}) = 10\\log_{10} G_p$"],
-          ["Solve", M("G_p = N = \\frac{3.84\\times10^6}{30\\times10^3} = 128, \\qquad 10\\log_{10}128 = 21.1\\dB")],
-          ["Check", "A user with a higher bit rate gets a shorter code and a smaller processing gain."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: CDMA",
-        blocks: [L([
-          "Users 1, 2 and 3 send +1, +1 and −1 with the codes $c_2$, $c_3$ and $c_4$. Find the channel signal and decode user 3.",
-          "Find $G_p$ in dB for a speech user of 12.2 kbit/s in WCDMA (3.84 Mchip/s).",
-          "Explain why the codes of CDMA users must be orthogonal.",
-        ], { ordered: true })],
-        answer: [L([
-          "$r = (+1, +1, +1, -3)$; user 3: $(1 - 1 - 1 - 3)/4 = -1$",
-          "$G_p = 3.84\\times10^6/12\\,200 = 315$, which is 25.0 dB",
-          "After the receiver multiplies by its code and averages, the other users give zero only if their codes are orthogonal to it.",
-        ], { ordered: true })] },
-
-      /* ---------------- 7. OFDM ---------------- */
-      { kind: "concept", part: P7, title: "Orthogonal frequency-division multiplexing (OFDM)",
-        blocks: [L([
-          "<b>OFDM</b> splits one fast data stream into $N$ slow streams. Each slow stream modulates its own <b>subcarrier</b>.",
-          "The subcarriers are $\\Delta f$ apart, and each symbol lasts $T_u = 1/\\Delta f$. Their spectra overlap, but at the centre of each subcarrier all the others are zero: they are <b>orthogonal</b>.",
-          "No guard bands are needed between the subcarriers, so the bandwidth is only $B \\approx N\\Delta f$.",
-          "The transmitter makes all subcarriers at once with an inverse FFT, and the receiver separates them with an FFT (Chapter 4).",
-        ])] },
-
-      { kind: "visual", part: P7, title: "Orthogonal subcarriers",
-        blocks: [
-          T("The spectra of six subcarriers. The receiver reads subcarrier 2 at the dashed line. The slider adds a frequency error."),
-          W("ofdmSub", { e: 0 }),
-        ] },
-
-      { kind: "concept", part: P7, title: "The cyclic prefix",
-        blocks: [L([
-          "Multipath (Chapter 2) makes delayed copies of each symbol. A delayed copy runs into the next symbol: <b>intersymbol interference</b>.",
-          "Long OFDM symbols suffer less, because the delays are small compared with $T_u$.",
-          "Each symbol starts with a <b>cyclic prefix</b>: a copy of its last part, of the duration $T_{\\text{cp}}$. If the delays are shorter than $T_{\\text{cp}}$, the receiver removes the prefix and the interference with it.",
-          "The symbol duration becomes $T_{\\text{sym}} = T_u + T_{\\text{cp}}$. The prefix carries no new data.",
-        ])] },
-
-      { kind: "example", part: P7, title: "Example: Wi-Fi (IEEE 802.11a/g)",
-        top: [T("Wi-Fi uses a 64-point FFT in a 20 MHz channel, $T_{\\text{cp}} = 0.8\\us$ and 48 data subcarriers. Find $\\Delta f$, $T_u$, $T_{\\text{sym}}$ and the rate with 6 bits per subcarrier (64-QAM) and the code rate 3/4.")],
-        blocks: [EX([
-          ["Given", "$N = 64$ in 20 MHz, $T_{\\text{cp}} = 0.8\\us$, 48 data subcarriers, 6 bits each, code rate 3/4"],
-          ["Find", "$\\Delta f$, $T_u$, $T_{\\text{sym}}$ and $R_b$"],
-          ["Model", "$\\Delta f = B/N$, $T_u = 1/\\Delta f$, $T_{\\text{sym}} = T_u + T_{\\text{cp}}$; $R_b$ = data bits per symbol / $T_{\\text{sym}}$"],
-          ["Solve", M(["\\Delta f = \\frac{20\\MHz}{64} = 312.5\\kHz, \\qquad T_u = \\frac{1}{\\Delta f} = 3.2\\us, \\qquad T_{\\text{sym}} = 3.2 + 0.8 = 4\\us",
-            "R_b = \\frac{48 \\times 6 \\times 3/4}{4\\us} = \\frac{216\\ \\text{bits}}{4\\us} = 54\\ \\text{Mbit/s}"])],
-          ["Check", "54 Mbit/s is the top rate of 802.11a/g. The code rate 3/4 means that 3 of every 4 bits are data, and 1 is for error correction."],
-        ])] },
-
-      { kind: "example", part: P7, title: "Example: LTE",
-        top: [T("LTE uses $\\Delta f = 15\\kHz$ and 1200 subcarriers in a channel of 20 MHz. Find $T_u$ and the occupied bandwidth.")],
-        blocks: [EX([
-          ["Given", "$\\Delta f = 15\\kHz$, $N = 1200$, channel 20 MHz"],
-          ["Find", "$T_u$ and $B$"],
-          ["Model", "$T_u = 1/\\Delta f$ and $B \\approx N\\Delta f$"],
-          ["Solve", M("T_u = \\frac{1}{15\\,000} = 66.7\\us, \\qquad B = 1200 \\times 15\\kHz = 18\\MHz")],
-          ["Check", "The other 2 MHz are guard bands at the two edges of the channel. LTE uses $T_{\\text{cp}} = 4.7\\us$, longer than most multipath delays in a cell."],
-        ])] },
-
-      { kind: "practice", part: P7, title: "Practice: OFDM",
-        blocks: [L([
-          "An OFDM system has 1024 subcarriers 10 kHz apart. Find the bandwidth and $T_u$.",
-          "The same system adds a cyclic prefix of $T_u/4$. Find $T_{\\text{sym}}$ and the fraction of the time that carries data.",
-          "Multipath delays reach 2 µs. Can Wi-Fi with $T_{\\text{cp}} = 0.8\\us$ remove the interference? Explain.",
-        ], { ordered: true })],
-        answer: [L([
-          "$B = 10.24\\MHz$, $T_u = 100\\us$",
-          "$T_{\\text{sym}} = 125\\us$; $100/125 = 80$ %",
-          "No. Delays longer than $T_{\\text{cp}}$ still run into the next symbol and cause intersymbol interference.",
-        ], { ordered: true })] },
-
-      /* ---------------- 8. Comparison ---------------- */
-      { kind: "concept", part: P8, title: "Multiplexing methods compared",
-        blocks: [TB(["Method", "Each message gets", "Separated by", "Used in"], [
-          ["FDM", "frequency band", "band-pass filters", "radio, TV, cable TV"],
-          ["TDM", "time slots", "frame timing", "T1, E1, SDH"],
-          ["WDM", "wavelength", "optical filters", "optical fibre links"],
-          ["CDMA", "code", "multiplying by the code", "2G and 3G mobile"],
-          ["OFDM", "group of subcarriers", "FFT", "Wi-Fi, 4G, 5G, DVB-T2"],
-        ], { widths: [150, 300, 330, 340], full: true })] },
-
-      { kind: "concept", part: P8, title: "Multiple access in mobile networks",
-        blocks: [L([
-          "1G (AMPS, 1980s): FDMA. Each call has its own analog FM channel of 30 kHz.",
-          "2G (GSM): FDMA and TDMA. Each carrier of 200 kHz has 8 time slots, one for each call.",
-          "3G (WCDMA): CDMA. Many users share a band of 5 MHz with different codes.",
-          "4G (LTE) and 5G (NR): OFDMA. Each user gets a group of subcarriers for a short time.",
-        ])] },
-
-      { kind: "practice", part: P8, title: "Practice: name the method",
-        top: [T("Name the multiplexing method in each system.")],
+      { kind: "practice", part: P1, title: "Practice: sources of noise",
+        top: [T("Say whether each one is external noise, internal noise or interference, and name it.")],
         cols: [
-          [TB(["System"], [
-            ["Cable TV puts each channel in its own band."],
-            ["A GSM carrier carries 8 calls, one after another."],
-            ["Forty colours of laser light share one fibre."],
-            ["3G users share 5 MHz with different codes."],
-            ["A Wi-Fi router sends on many subcarriers."],
-            ["E1 sends 30 voice channels in time slots."],
+          [TB(["Source"], [
+            ["lightning in a storm far away"],
+            ["the ignition of a car near the antenna"],
+            ["electrons moving in a warm resistor"],
+            ["current through a photodiode junction"],
+            ["radio waves from the sun at 300 MHz"],
+            ["an FM station on the next channel"],
           ], { full: true })],
           [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Method"], [["FDM"], ["TDM"], ["WDM"], ["CDMA"], ["OFDM"], ["TDM"]], { full: true })] },
+        ], colw: [1, 1], answerCol: 1,
+        answer: [TB(["Kind", "Name"], [
+          ["external", "atmospheric noise"],
+          ["external", "man-made noise"],
+          ["internal", "thermal noise"],
+          ["internal", "shot noise"],
+          ["external", "cosmic noise"],
+          ["interference", "not noise"],
+        ], { full: true })] },
+
+      /* ---------------- 2. Random noise ---------------- */
+      { kind: "concept", part: P2, title: "Describing a noise voltage",
+        blocks: [
+          T("A noise voltage $n(t)$ is described by its averages over a long time:"),
+          M("\\overline{n} = \\text{mean}, \\qquad \\overline{n^2} = \\text{mean-square value}, \\qquad \\sigma^2 = \\overline{n^2} - \\overline{n}^{\\,2}, \\qquad n_{\\text{rms}} = \\sqrt{\\overline{n^2}}"),
+          L([
+            "$\\sigma^2$ is the variance and $\\sigma$ is the standard deviation. Noise usually has zero mean, so $\\sigma = n_{\\text{rms}}$.",
+            "The mean-square value is the power in 1 Ω. In a resistance $R$, the noise power is $P = n_{\\text{rms}}^2/R$.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P2, title: "Gaussian noise",
+        blocks: [
+          T("Noise made by many small independent effects, such as the motion of many electrons, has a <b>Gaussian</b> (normal) distribution:"),
+          M("p(n) = \\frac{1}{\\sqrt{2\\pi}\\,\\sigma}\\, e^{-n^2/2\\sigma^2}"),
+          L([
+            "$p(n)$ is the probability density. Values near zero are the most likely.",
+            "The noise stays within $\\pm\\sigma$ for 68.3 % of the time, within $\\pm2\\sigma$ for 95.4 % and within $\\pm3\\sigma$ for 99.7 %.",
+            "So the peaks of the noise are seldom larger than $3\\sigma$, three times the rms value.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P2, title: "Noise and its histogram",
+        blocks: [
+          T("Gaussian noise with the rms value $\\sigma$. The histogram on the right counts how often each value occurs, and the curve is $p(n)$."),
+          W("noiseHist", { s: 1, k: 1 }),
+        ] },
+
+      { kind: "example", part: P2, title: "Example: noise power from the rms value",
+        top: [T("A Gaussian noise voltage with zero mean has an rms value of 25 µV across 50 Ω. Find the noise power in W and in dBm, and the level that $|n|$ exceeds 0.3 % of the time.")],
+        blocks: [EX([
+          ["Given", "$n_{\\text{rms}} = 25$ µV, $R = 50$ Ω, Gaussian noise with zero mean"],
+          ["Find", "$P$ in W and in dBm, and the level that $|n|$ exceeds 0.3 % of the time"],
+          ["Model", "$P = n_{\\text{rms}}^2/R$ and $\\sigma = n_{\\text{rms}}$. The noise stays within $\\pm3\\sigma$ for 99.7 % of the time."],
+          ["Solve", M(["P = \\frac{(25\\times10^{-6})^2}{50} = 1.25\\times10^{-11}\\W",
+            "P_{\\mathrm{dBm}} = 10\\log_{10}\\frac{1.25\\times10^{-11}}{10^{-3}} = -79.0\\dBm, \\qquad 3\\sigma = 3 \\times 25 = 75\\ \\mu\\text{V}"])],
+          ["Check", "100 % − 99.7 % = 0.3 %. Peaks above 75 µV are rare, but they occur."],
+        ])] },
+
+      { kind: "concept", part: P2, title: "Adding noise sources",
+        blocks: [
+          T("Two independent noise voltages $n_1$ and $n_2$ add in power, not in rms voltage:"),
+          M("\\sigma^2 = \\sigma_1^2 + \\sigma_2^2, \\qquad \\sigma = \\sqrt{\\sigma_1^2 + \\sigma_2^2}"),
+          L([
+            "The two noises are independent, so the average of their product is zero. Only their powers add.",
+            "Example: 3 µV rms and 4 µV rms give 5 µV rms (because $9 + 16 = 25$), not 7 µV.",
+            "In the same way, a signal and an independent noise add in power. The total power is $S + N$.",
+          ]),
+        ] },
+
+      { kind: "practice", part: P2, title: "Practice: random noise",
+        blocks: [L([
+          "A noise voltage has an rms value of 2 mV across 1 kΩ. Find the noise power in W and in dBm.",
+          "Two independent noise sources of 6 µV rms and 8 µV rms act on the same 50 Ω load. Find the total rms voltage and the noise power.",
+          "Gaussian noise has $\\sigma = 10$ mV. Find the fraction of the time that $|n| > 20$ mV.",
+        ], { ordered: true })],
+        answer: [L([
+          "$P = (2\\times10^{-3})^2/1000 = 4\\times10^{-9}$ W $= -54.0$ dBm",
+          "10 µV rms; $P = (10\\times10^{-6})^2/50 = 2\\times10^{-12}$ W $= -87.0$ dBm",
+          "20 mV is $2\\sigma$, so $100 - 95.4 = 4.6$ % of the time",
+        ], { ordered: true })] },
+
+      /* ---------------- 3. Power spectral density ---------------- */
+      { kind: "concept", part: P3, title: "Power spectral density",
+        blocks: [
+          T("The <b>power spectral density</b> (PSD) $S_n(f)$ is the noise power per hertz, in W/Hz. The noise power is the area under $S_n(f)$:"),
+          M("N = \\int_{-\\infty}^{\\infty} S_n(f)\\, df"),
+          L([
+            "This is a two-sided PSD, with negative and positive frequencies, as in Chapter 2. Half of the power is at negative frequencies.",
+            "A PSD has no phase. It shows how the power of the noise is spread over frequency.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P3, title: "White noise",
+        blocks: [
+          T("<b>White noise</b> has the same PSD at all frequencies:"),
+          M("S_n(f) = \\frac{N_0}{2}, \\qquad N = N_0B \\ \\ \\text{after an ideal filter of bandwidth } B"),
+          L([
+            "$N_0$ is the one-sided noise density in W/Hz. The two-sided density is $N_0/2$.",
+            "An ideal low-pass filter of bandwidth $B$ passes $-B < f < B$, so the area is $2B \\times N_0/2 = N_0B$.",
+            "The noise power grows in proportion to the bandwidth. Twice the bandwidth gives twice the noise power, 3 dB more.",
+            "Thermal noise is white far above all radio frequencies, up to about 1 THz.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P3, title: "White noise through a filter",
+        blocks: [
+          T("Top: the PSD after an ideal low-pass filter, with $N_0 = 4\\times10^{-21}$ W/Hz. The shaded area is $N$. Bottom: the noise at the filter output."),
+          W("psdFilter", { mode: "ideal", b: 4 }),
+        ] },
+
+      { kind: "concept", part: P3, title: "Noise through a filter",
+        blocks: [
+          T("A filter with the frequency response $H(f)$ (Chapter 2) changes the PSD of the noise to"),
+          M("S_{\\text{out}}(f) = |H(f)|^2\\, S_{\\text{in}}(f)"),
+          L([
+            "The <b>noise bandwidth</b> $B_N$ is the bandwidth of an ideal filter with the same gain that passes the same white-noise power.",
+            "For white noise, $N = N_0B_N$. A real filter passes some noise above its 3 dB frequency, so $B_N$ is larger.",
+            "An RC low-pass filter with the 3 dB frequency $f_c = 1/(2\\pi RC)$ has $B_N = \\pi f_c/2 = 1/(4RC)$.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P3, title: "Noise bandwidth of an RC filter",
+        blocks: [
+          T("An RC low-pass filter with the 3 dB frequency $f_c$. The dashed rectangle of width $2B_N$ has the same area as the shaded PSD."),
+          W("psdFilter", { mode: "rc", b: 3 }),
+        ] },
+
+      { kind: "example", part: P3, title: "Example: noise in a band-pass filter",
+        top: [T("White noise with $N_0/2 = 5\\times10^{-12}$ W/Hz passes through an ideal band-pass filter from 10 MHz to 12 MHz. Find the output noise power.")],
+        blocks: [EX([
+          ["Given", "$N_0/2 = 5\\times10^{-12}$ W/Hz, pass band from 10 MHz to 12 MHz"],
+          ["Find", "the noise power $N$"],
+          ["Model", "The two-sided PSD has two pass bands of width $B = 2$ MHz, one at positive and one at negative frequencies: $N = 2B \\times N_0/2 = N_0B$."],
+          ["Solve", M("N = 2 \\times (2\\times10^{6}) \\times (5\\times10^{-12}) = 2\\times10^{-5}\\W = 20\\ \\mu\\text{W} = -17.0\\dBm")],
+          ["Check", "For white noise only the bandwidth matters, not the centre frequency. A low-pass filter of 2 MHz passes the same power."],
+        ])] },
+
+      { kind: "example", part: P3, title: "Example: noise bandwidth of an RC filter",
+        top: [T("White noise with $N_0 = 4\\times10^{-21}$ W/Hz passes through an RC low-pass filter with $R = 1$ kΩ and $C = 10$ nF. Find $f_c$, $B_N$ and the output noise power.")],
+        blocks: [EX([
+          ["Given", "$N_0 = 4\\times10^{-21}$ W/Hz, $R = 1$ kΩ, $C = 10$ nF"],
+          ["Find", "$f_c$, $B_N$ and $N$"],
+          ["Model", "$f_c = 1/(2\\pi RC)$, $B_N = 1/(4RC)$ and $N = N_0B_N$"],
+          ["Solve", M(["f_c = \\frac{1}{2\\pi \\times 10^3 \\times 10^{-8}} = 15.9\\kHz, \\qquad B_N = \\frac{1}{4 \\times 10^3 \\times 10^{-8}} = 25\\kHz",
+            "N = 4\\times10^{-21} \\times 25\\,000 = 1.0\\times10^{-16}\\W = -130\\dBm"])],
+          ["Check", "$B_N/f_c = 25/15.9 = 1.57 = \\pi/2$. The slow roll-off of the RC filter passes extra noise above $f_c$."],
+        ])] },
+
+      { kind: "practice", part: P3, title: "Practice: power spectral density",
+        blocks: [L([
+          "White noise has $N_0 = 2\\times10^{-15}$ W/Hz. Find the noise power in a bandwidth of 5 kHz, in W and in dBm.",
+          "The bandwidth of a receiver is doubled. Find the change of the noise power in dB.",
+          "An RC low-pass filter has $f_c = 10$ kHz. Find its noise bandwidth.",
+        ], { ordered: true })],
+        answer: [L([
+          "$N = 2\\times10^{-15} \\times 5000 = 10^{-11}$ W $= -80.0$ dBm",
+          "The noise power doubles: +3 dB",
+          "$B_N = \\pi \\times 10/2 = 15.7$ kHz",
+        ], { ordered: true })] },
+
+      /* ---------------- 4. Thermal noise ---------------- */
+      { kind: "concept", part: P4, title: "Thermal noise",
+        blocks: [
+          T("A resistor $R$ at the temperature $T$ makes a random noise voltage $v_n$ on an open circuit:"),
+          M("\\overline{v_n^2} = 4kTRB, \\qquad v_{n,\\text{rms}} = \\sqrt{4kTRB}"),
+          L([
+            "$k = 1.38\\times10^{-23}$ J/K is Boltzmann's constant.",
+            "$T$ is the temperature in kelvin: 0 °C is 273 K. $B$ is the noise bandwidth in Hz.",
+            "Thermal noise is white and Gaussian. It is also called <b>Johnson noise</b>.",
+            "A noisy resistor is modelled as a noiseless resistor $R$ in series with the noise source $v_n$.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P4, title: "Available noise power",
+        blocks: [
+          T("When a noisy resistor drives a matched load ($R_L = R$), the load gets the <b>available noise power</b>"),
+          M("N = \\frac{\\overline{v_n^2}}{4R} = kTB, \\qquad N_0 = kT"),
+          L([
+            "The available noise power does not depend on $R$. It depends only on the temperature and the bandwidth.",
+            "At the standard temperature $T_0 = 290$ K: $kT_0 = 4.00\\times10^{-21}$ W/Hz $= -174$ dBm/Hz.",
+            "In dBm: $N_{\\mathrm{dBm}} = -174 + 10\\log_{10}B$, with $B$ in Hz.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P4, title: "Noise floor and bandwidth",
+        blocks: [
+          T("The thermal noise power $N = kTB$ in dBm against the bandwidth. The dots mark common systems at $T_0 = 290$ K (dashed line)."),
+          W("ktbLine", { b: 5.3, t: 290 }),
+        ] },
+
+      { kind: "example", part: P4, title: "Example: noise voltage of a resistor",
+        top: [T("Find the rms thermal noise voltage of a 10 kΩ resistor at 27 °C in an audio bandwidth of 20 kHz.")],
+        blocks: [EX([
+          ["Given", "$R = 10$ kΩ, $T = 27 + 273 = 300$ K, $B = 20$ kHz"],
+          ["Find", "$v_{n,\\text{rms}}$"],
+          ["Model", "The mean-square voltage is $4kTRB$. The rms value is its square root."],
+          ["Solve", M(["4kTRB = 4 \\times 1.38\\times10^{-23} \\times 300 \\times 10^4 \\times (2\\times10^4) = 3.31\\times10^{-12}\\ \\text{V}^2",
+            "v_{n,\\text{rms}} = \\sqrt{3.31\\times10^{-12}} = 1.82\\ \\mu\\text{V}"])],
+          ["Check", "An audio signal of 1 mV is $20\\log_{10}(1000/1.82) = 54.8$ dB above this noise. A larger $R$ gives a larger noise voltage."],
+        ])] },
+
+      { kind: "example", part: P4, title: "Example: noise floor of a receiver",
+        top: [T("Find the thermal noise power at $T_0 = 290$ K in an FM broadcast channel of 200 kHz and in a Wi-Fi channel of 20 MHz.")],
+        blocks: [EX([
+          ["Given", "$T_0 = 290$ K, $B = 200$ kHz and $B = 20$ MHz"],
+          ["Find", "$N$ in dBm for both channels"],
+          ["Model", "$N_{\\mathrm{dBm}} = -174 + 10\\log_{10}B$"],
+          ["Solve", M(["\\text{FM: } N = -174 + 10\\log_{10}(2\\times10^5) = -174 + 53.0 = -121.0\\dBm",
+            "\\text{Wi-Fi: } N = -174 + 10\\log_{10}(2\\times10^7) = -174 + 73.0 = -101.0\\dBm"])],
+          ["Check", "The Wi-Fi channel is 100 times wider, so its noise is 20 dB higher. In watts, $kT_0B = 4\\times10^{-21} \\times 2\\times10^5 = 8\\times10^{-16}$ W $= -121$ dBm."],
+        ])] },
+
+      { kind: "concept", part: P4, title: "Shot noise",
+        blocks: [
+          T("A DC current $I$ is a flow of single electrons that cross a junction at random times. This gives the <b>shot noise</b> current"),
+          M("\\overline{i_n^2} = 2qIB, \\qquad q = 1.6\\times10^{-19}\\ \\text{C}"),
+          L([
+            "Shot noise is white and Gaussian, like thermal noise. Its power grows with the DC current.",
+            "Example: $I = 1$ mA and $B = 1$ MHz give $i_{n,\\text{rms}} = 17.9$ nA.",
+            "Shot noise is important in the photodiodes of optical fibre receivers (Chapter 12).",
+          ]),
+        ] },
+
+      { kind: "practice", part: P4, title: "Practice: thermal noise",
+        blocks: [L([
+          "Find the rms noise voltage of a 100 kΩ resistor at 27 °C in a bandwidth of 10 kHz.",
+          "The resistance is made 4 times larger. Find the change of the rms noise voltage.",
+          "Find the thermal noise power at $T_0$ in an LTE channel of 20 MHz and in a bandwidth of 1 kHz, in dBm.",
+        ], { ordered: true })],
+        answer: [L([
+          "$4kTRB = 1.656\\times10^{-11}$ V², so $v_{n,\\text{rms}} = 4.07$ µV",
+          "The mean-square voltage is 4 times larger, so the rms voltage is 2 times larger.",
+          "$-174 + 73.0 = -101.0$ dBm; $-174 + 30 = -144$ dBm",
+        ], { ordered: true })] },
+
+      /* ---------------- 5. Signal-to-noise ratio ---------------- */
+      { kind: "concept", part: P5, title: "Signal-to-noise ratio",
+        blocks: [
+          T("The <b>signal-to-noise ratio</b> compares the signal power $S$ with the noise power $N$ at the same point (Chapter 1):"),
+          M("\\SNR = \\frac{S}{N}, \\qquad \\SNR_{\\mathrm{dB}} = S_{\\mathrm{dBm}} - N_{\\mathrm{dBm}}"),
+          L([
+            "With both powers in dBm, the SNR in dB is their difference.",
+            "Each system needs a minimum SNR. A simple BPSK link needs about 10 dB. Faster methods such as 64-QAM need more than 25 dB (Chapter 10).",
+            "The noise grows with the bandwidth, so a receiver should not use more bandwidth than the signal needs.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P5, title: "A signal in noise",
+        blocks: [
+          T("A sine wave with the power $S$ = 1 W (thick line) plus Gaussian noise. The slider sets the SNR."),
+          W("snrScope", { snr: 10 }),
+        ] },
+
+      { kind: "example", part: P5, title: "Example: SNR at a receiver input",
+        top: [T("An FM receiver with a bandwidth of 200 kHz at $T_0 = 290$ K receives a signal of −95 dBm. Find the SNR, assuming that the receiver adds no noise.")],
+        blocks: [EX([
+          ["Given", "$S = -95$ dBm, $B = 200$ kHz, $T_0 = 290$ K"],
+          ["Find", "the SNR in dB"],
+          ["Model", "$N_{\\mathrm{dBm}} = -174 + 10\\log_{10}B$ and $\\SNR_{\\mathrm{dB}} = S_{\\mathrm{dBm}} - N_{\\mathrm{dBm}}$"],
+          ["Solve", M("N = -174 + 53.0 = -121.0\\dBm, \\qquad \\SNR = -95 - (-121.0) = 26.0\\dB")],
+          ["Check", "26 dB is a power ratio of about 400. A real receiver adds its own noise, so its SNR is lower (Part 6)."],
+        ])] },
+
+      { kind: "practice", part: P5, title: "Practice: SNR",
+        blocks: [L([
+          "A signal of −80 dBm arrives with a noise power of −104 dBm. Find the SNR in dB and as a ratio.",
+          "A receiver with $B = 1$ MHz at $T_0$ receives −100 dBm. Find the SNR, assuming that the receiver adds no noise.",
+          "The bandwidth of that receiver is reduced to 100 kHz, and the signal still fits in it. Find the new SNR.",
+        ], { ordered: true })],
+        answer: [L([
+          "24 dB, a ratio of 251",
+          "$N = -174 + 60 = -114$ dBm; $\\SNR = 14$ dB",
+          "$N = -124$ dBm; $\\SNR = 24$ dB",
+        ], { ordered: true })] },
+
+      /* ---------------- 6. Noise figure ---------------- */
+      { kind: "concept", part: P6, title: "Noise factor and noise figure",
+        blocks: [
+          T("Every real amplifier adds its own noise, so the SNR at its output is lower than at its input. The <b>noise factor</b> $F$ gives the drop:"),
+          M("F = \\frac{\\SNR_{\\text{in}}}{\\SNR_{\\text{out}}}, \\qquad \\mathrm{NF} = 10\\log_{10}F = \\SNR_{\\text{in,dB}} - \\SNR_{\\text{out,dB}}"),
+          L([
+            "$F$ is defined with the input noise $kT_0B$, at $T_0 = 290$ K. NF is the <b>noise figure</b> in dB.",
+            "A noiseless amplifier has $F = 1$ and NF = 0 dB. Low-noise amplifiers (LNAs) have a noise figure of 0.5 dB to 2 dB, and mixers have 6 dB to 12 dB.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P6, title: "Noise at the amplifier output",
+        blocks: [
+          T("An amplifier with the power gain $G$ and the noise factor $F$ gives the output noise"),
+          M("N_{\\text{out}} = FGkT_0B = GkT_0B + (F - 1)GkT_0B"),
+          L([
+            "$GkT_0B$ is the amplified input noise. $(F - 1)GkT_0B$ is the noise added by the amplifier.",
+            "In dBm: $N_{\\text{out}} = -174 + 10\\log_{10}B + \\mathrm{NF} + G_{\\mathrm{dB}}$.",
+            "The signal gets only the gain: $S_{\\text{out}} = S_{\\text{in}} + G_{\\mathrm{dB}}$. So the SNR falls by NF.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P6, title: "Signal and noise through an amplifier",
+        blocks: [
+          T("The signal and the noise at the input and the output of an amplifier with $B$ = 1 MHz. The input noise is $kT_0B$ = −114 dBm."),
+          W("ampNF", { g: 20, nf: 6 }),
+        ] },
+
+      { kind: "example", part: P6, title: "Example: an amplifier",
+        top: [T("An amplifier with $G = 20$ dB and NF = 6 dB has an input SNR of 40 dB and the bandwidth $B = 1$ MHz. Find the output SNR and the output noise power.")],
+        blocks: [EX([
+          ["Given", "$G = 20$ dB, NF = 6 dB, $\\SNR_{\\text{in}} = 40$ dB, $B = 1$ MHz, input noise $kT_0B$"],
+          ["Find", "$\\SNR_{\\text{out}}$ and $N_{\\text{out}}$"],
+          ["Model", "$\\SNR_{\\text{out}} = \\SNR_{\\text{in}} - \\mathrm{NF}$ and $N_{\\text{out}} = -174 + 10\\log_{10}B + \\mathrm{NF} + G_{\\mathrm{dB}}$"],
+          ["Solve", M(["\\SNR_{\\text{out}} = 40 - 6 = 34\\dB", "N_{\\text{out}} = -174 + 60 + 6 + 20 = -88\\dBm"])],
+          ["Check", "A noiseless amplifier would give $-174 + 60 + 20 = -94$ dBm. The amplifier adds 6 dB to the output noise."],
+        ])] },
+
+      { kind: "concept", part: P6, title: "Noise temperature",
+        blocks: [
+          T("The added noise can also be given as the temperature of a resistor at the input that makes the same noise. This is the <b>noise temperature</b> $T_e$:"),
+          M("T_e = (F - 1)T_0, \\qquad F = 1 + \\frac{T_e}{T_0}"),
+          L([
+            "$T_e$ is used for very low-noise receivers. An LNA with $T_e = 75$ K has $F = 1.26$, which is a noise figure of 1.0 dB.",
+            "With an antenna of noise temperature $T_A$, the noise is $N = kT_{\\text{sys}}B$ with the <b>system noise temperature</b> $T_{\\text{sys}} = T_A + T_e$.",
+            "A satellite dish that points at the cold sky has $T_A$ of about 50 K.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P6, title: "Lossy cables and attenuators",
+        blocks: [L([
+          "A cable, a filter or an attenuator with the loss $L$ (a ratio larger than 1) has the gain $G = 1/L$.",
+          "At the temperature $T_0$, its noise factor is $F = L$. A loss of 3 dB is a noise figure of 3 dB.",
+          "A lossy cable before the first amplifier adds its loss directly to the noise figure of the receiver (Part 7).",
+          "A loss after an amplifier with a high gain changes the noise figure very little.",
+        ])] },
+
+      { kind: "example", part: P6, title: "Example: noise temperature and noise figure",
+        top: [T("An LNA has $T_e = 75$ K. Find its $F$ and NF. Then find $T_e$ of an amplifier with NF = 3 dB.")],
+        blocks: [EX([
+          ["Given", "$T_e = 75$ K; NF = 3 dB; $T_0 = 290$ K"],
+          ["Find", "$F$ and NF of the LNA; $T_e$ of the second amplifier"],
+          ["Model", "$F = 1 + T_e/T_0$, $\\mathrm{NF} = 10\\log_{10}F$; $F = 10^{\\mathrm{NF}/10}$, $T_e = (F - 1)T_0$"],
+          ["Solve", M(["F = 1 + \\frac{75}{290} = 1.259, \\qquad \\mathrm{NF} = 10\\log_{10}1.259 = 1.00\\dB",
+            "F = 10^{0.3} = 1.995, \\qquad T_e = 0.995 \\times 290 = 289\\ \\text{K}"])],
+          ["Check", "NF = 3 dB means that the amplifier adds as much noise as the input noise at 290 K, so $T_e \\approx T_0$."],
+        ])] },
+
+      { kind: "concept", part: P6, title: "Receiver sensitivity",
+        blocks: [
+          T("The <b>sensitivity</b> of a receiver is the smallest input signal that gives the required SNR at the detector:"),
+          M("S_{\\min} = -174 + 10\\log_{10}B + \\mathrm{NF} + \\SNR_{\\min} \\quad (\\text{in dBm and dB})"),
+          L([
+            "The four terms are the noise density, the bandwidth, the noise of the receiver and the SNR that the detector needs.",
+            "A lower noise figure or a narrower bandwidth gives a better sensitivity, that is, a lower $S_{\\min}$.",
+          ]),
+        ] },
+
+      { kind: "example", part: P6, title: "Example: sensitivity of a Wi-Fi receiver",
+        top: [T("A Wi-Fi receiver has $B = 20$ MHz and NF = 6 dB. Its detector needs an SNR of 10 dB. Find the sensitivity.")],
+        blocks: [EX([
+          ["Given", "$B = 20$ MHz, NF = 6 dB, $\\SNR_{\\min} = 10$ dB"],
+          ["Find", "$S_{\\min}$ in dBm"],
+          ["Model", "$S_{\\min} = -174 + 10\\log_{10}B + \\mathrm{NF} + \\SNR_{\\min}$"],
+          ["Solve", M("S_{\\min} = -174 + 73.0 + 6 + 10 = -85.0\\dBm")],
+          ["Check", "−85 dBm is $3.2\\times10^{-12}$ W. A faster rate that needs an SNR of 25 dB needs a signal of −70 dBm."],
+        ])] },
+
+      { kind: "practice", part: P6, title: "Practice: noise figure",
+        blocks: [L([
+          "An amplifier has NF = 2 dB. Its input SNR is 30 dB. Find the output SNR.",
+          "Find NF for $T_e = 35$ K, and $T_e$ for NF = 6 dB.",
+          "An FM receiver has $B = 200$ kHz and NF = 8 dB, and needs an SNR of 12 dB. Find its sensitivity.",
+        ], { ordered: true })],
+        answer: [L([
+          "$30 - 2 = 28$ dB",
+          "$F = 1.121$, NF = 0.49 dB; $F = 3.981$, $T_e = 2.981 \\times 290 = 865$ K",
+          "$-174 + 53.0 + 8 + 12 = -101.0$ dBm",
+        ], { ordered: true })] },
+
+      /* ---------------- 7. Cascaded stages ---------------- */
+      { kind: "concept", part: P7, title: "Friis formula",
+        blocks: [
+          T("Stages in cascade with the gains $G_1, G_2, \\dots$ and the noise factors $F_1, F_2, \\dots$ (as ratios, not in dB) have the total noise factor"),
+          M(["F = F_1 + \\frac{F_2 - 1}{G_1} + \\frac{F_3 - 1}{G_1G_2} + \\cdots",
+            "T_e = T_{e1} + \\frac{T_{e2}}{G_1} + \\frac{T_{e3}}{G_1G_2} + \\cdots"]),
+          L(["The noise of each stage is divided by the total gain of the stages before it."]),
+        ] },
+
+      { kind: "concept", part: P7, title: "The first stage sets the noise figure",
+        blocks: [L([
+          "When the first stage has a high gain, the noise of the later stages matters little. The total noise figure is close to the NF of the first stage.",
+          "So a receiver starts with a <b>low-noise amplifier</b> (LNA): a stage with a low NF and a high gain.",
+          "A lossy cable before the LNA has $G_1 < 1$. It adds its loss to the noise figure, and it makes the noise of the later stages larger.",
+          "So the LNA is placed at the antenna: on the mast of a TV antenna, or in the LNB at the focus of a satellite dish.",
+        ])] },
+
+      { kind: "visual", part: P7, title: "Noise figure of a cascade",
+        blocks: [
+          T("The signal and the noise along a receiver with $B$ = 1 MHz. The receiver after the cable has a gain of 30 dB. The numbers give the SNR at the input and at the output."),
+          W("cascade", { order: "lna", g: 20 }),
+        ] },
+
+      { kind: "example", part: P7, title: "Example: a three-stage receiver",
+        top: [T("A receiver has an LNA ($G = 20$ dB, NF = 2 dB), a mixer ($G = 10$ dB, NF = 10 dB) and an IF amplifier ($G = 30$ dB, NF = 15 dB). Find the total noise figure.")],
+        blocks: [EX([
+          ["Given", "$G_1 = 100$, $F_1 = 1.585$; $G_2 = 10$, $F_2 = 10$; $F_3 = 31.62$"],
+          ["Find", "$F$ and NF"],
+          ["Model", "Friis formula, with the gains and the noise factors as ratios"],
+          ["Solve", M(["F = 1.585 + \\frac{10 - 1}{100} + \\frac{31.62 - 1}{100 \\times 10} = 1.585 + 0.090 + 0.031 = 1.706",
+            "\\mathrm{NF} = 10\\log_{10}1.706 = 2.32\\dB"])],
+          ["Check", "The LNA alone gives 2 dB. The mixer and the IF amplifier add only 0.32 dB, because their noise is divided by the gain of the LNA."],
+        ])] },
+
+      { kind: "example", part: P7, title: "Example: where to put the LNA",
+        top: [T("An antenna feeds a receiver (NF = 8 dB) through a cable with a loss of 4 dB. An LNA with $G = 20$ dB and NF = 1 dB can be put at the antenna or after the cable. Find the noise figure in both cases.")],
+        blocks: [EX([
+          ["Given", "cable: $G = 0.398$, $F = 2.512$; LNA: $G = 100$, $F = 1.259$; receiver: $F = 6.310$"],
+          ["Find", "NF for LNA, cable, receiver and for cable, LNA, receiver"],
+          ["Model", "Friis formula with the stages in each order"],
+          ["Solve", M(["\\text{LNA first: } F = 1.259 + \\frac{2.512 - 1}{100} + \\frac{6.310 - 1}{100 \\times 0.398} = 1.407 \\;\\Rightarrow\\; \\mathrm{NF} = 1.48\\dB",
+            "\\text{cable first: } F = 2.512 + \\frac{1.259 - 1}{0.398} + \\frac{6.310 - 1}{0.398 \\times 100} = 3.296 \\;\\Rightarrow\\; \\mathrm{NF} = 5.18\\dB"])],
+          ["Check", "With the cable first, NF is about 5 dB: the cable loss of 4 dB plus the 1 dB of the LNA. The LNA at the antenna gives a 3.7 dB better sensitivity."],
+        ])] },
+
+      { kind: "example", part: P7, title: "Example: system noise temperature",
+        top: [T("A satellite receiver has an antenna with $T_A = 50$ K, an LNB with $T_e = 60$ K and $G = 50$ dB, and a receiver with $T_e = 1000$ K. Find $T_{\\text{sys}}$ and the noise power in 30 MHz.")],
+        blocks: [EX([
+          ["Given", "$T_A = 50$ K; $T_{e1} = 60$ K, $G_1 = 10^5$; $T_{e2} = 1000$ K; $B = 30$ MHz"],
+          ["Find", "$T_{\\text{sys}}$ and $N$"],
+          ["Model", "$T_{\\text{sys}} = T_A + T_{e1} + T_{e2}/G_1$ and $N = kT_{\\text{sys}}B$"],
+          ["Solve", M(["T_{\\text{sys}} = 50 + 60 + \\frac{1000}{10^5} = 110\\ \\text{K}",
+            "N = 1.38\\times10^{-23} \\times 110 \\times (3\\times10^7) = 4.55\\times10^{-14}\\W = -103.4\\dBm"])],
+          ["Check", "The receiver adds only 0.01 K. At 290 K, the noise in 30 MHz would be −99.2 dBm, which is 4.2 dB more."],
+        ])] },
+
+      { kind: "practice", part: P7, title: "Practice: cascaded stages",
+        blocks: [L([
+          "Two stages: $G_1 = 10$ dB and $\\mathrm{NF}_1 = 3$ dB, then $\\mathrm{NF}_2 = 10$ dB. Find the total noise figure.",
+          "Repeat question 1 with $G_1 = 20$ dB.",
+          "Find $T_e$ of a cascade: $T_{e1} = 50$ K and $G_1 = 20$ dB; $T_{e2} = 500$ K and $G_2 = 10$ dB; $T_{e3} = 2000$ K.",
+        ], { ordered: true })],
+        answer: [L([
+          "$F = 1.995 + 9/10 = 2.895$, NF = 4.62 dB",
+          "$F = 1.995 + 9/100 = 2.085$, NF = 3.19 dB",
+          "$T_e = 50 + 500/100 + 2000/1000 = 57$ K",
+        ], { ordered: true })] },
+
+      /* ---------------- 8. Noise in modulated systems ---------------- */
+      { kind: "concept", part: P8, title: "Comparing modulation methods in noise",
+        blocks: [
+          T("To compare methods, use the same received power $S_R$, the same message bandwidth $W$ and the same noise density $N_0$. The reference is"),
+          M("\\gamma = \\frac{S_R}{N_0W}"),
+          L([
+            "$\\gamma$ is the SNR of a baseband system that sends the message without modulation.",
+            "Each method gives a detected SNR $(S/N)_D$ at the output of its demodulator. The results are compared with $\\gamma$.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P8, title: "Detected SNR of AM, DSB, SSB and FM",
+        blocks: [
+          TB(["Method", "Bandwidth", "$(S/N)_D$, tone message", "Detector"], [
+            ["DSB-SC", "$2W$", "$\\gamma$", "coherent"],
+            ["SSB", "$W$", "$\\gamma$", "coherent"],
+            ["AM", "$2W$", "$\\eta\\gamma \\le \\gamma/3$", "envelope"],
+            ["FM", "$2(\\beta + 1)W$", "$1.5\\beta^2\\gamma$", "discriminator"],
+          ], { widths: [180, 280, 380, 280], full: true }),
+          L([
+            "DSB and SSB are as good as baseband. AM loses at least 4.8 dB, because the carrier has no message ($\\eta$ is the efficiency of Chapter 5).",
+            "FM uses more bandwidth to give a better SNR. Doubling $\\beta$ gives 6 dB more.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P8, title: "The FM threshold",
+        blocks: [L([
+          "The FM result $1.5\\beta^2\\gamma$ holds only when the carrier is well above the noise in the FM bandwidth $B_T$.",
+          "The <b>threshold</b> is at a carrier-to-noise ratio $S_R/(N_0B_T)$ of about 10 dB (Chapter 6). With $B_T = 2(\\beta + 1)W$, this is $\\gamma_{\\text{th}} \\approx 20(\\beta + 1)$.",
+          "Below the threshold, the detected SNR falls quickly. A larger $\\beta$ gives more SNR, but it also raises the threshold.",
+          "The noise at the FM output grows with $f^2$ (Chapter 6). Pre-emphasis and de-emphasis reduce it further.",
+        ])] },
+
+      { kind: "visual", part: P8, title: "Detected SNR against γ",
+        blocks: [
+          T("The detected SNR against $\\gamma$ for a tone message. The dot marks the FM threshold. Below it, the FM curve falls quickly."),
+          W("modSnr", { beta: 5 }),
+        ] },
+
+      { kind: "example", part: P8, title: "Example: AM and FM in noise",
+        top: [T("A message with $W = 15$ kHz arrives with $\\gamma = 40$ dB. Find $(S/N)_D$ and the bandwidth for AM with $\\mu = 1$ and for FM with $\\beta = 5$ (tone message).")],
+        blocks: [EX([
+          ["Given", "$\\gamma = 40$ dB, $W = 15$ kHz; AM with $\\mu = 1$; FM with $\\beta = 5$"],
+          ["Find", "$(S/N)_D$ and $B_T$ for AM and for FM"],
+          ["Model", "AM: $\\eta\\gamma$ with $\\eta = 1/3$, $B_T = 2W$. FM: $1.5\\beta^2\\gamma$, $B_T = 2(\\beta + 1)W$, if $\\gamma > 20(\\beta + 1)$."],
+          ["Solve", M(["\\text{AM: } 40 + 10\\log_{10}\\tfrac{1}{3} = 40 - 4.8 = 35.2\\dB, \\qquad B_T = 30\\kHz",
+            "\\text{FM: } 40 + 10\\log_{10}(1.5 \\times 25) = 40 + 15.7 = 55.7\\dB, \\qquad B_T = 180\\kHz"])],
+          ["Check", "$\\gamma_{\\text{th}} = 20 \\times 6 = 120$, which is 20.8 dB < 40 dB, so the FM result holds. FM gives 20.5 dB more SNR with 6 times the bandwidth."],
+        ])] },
+
+      { kind: "concept", part: P8, title: "Digital systems: energy per bit",
+        blocks: [
+          T("A digital system is compared by the energy per bit $E_b$ divided by the noise density $N_0$:"),
+          M("E_b = \\frac{S}{R_b}, \\qquad \\frac{E_b}{N_0} = \\frac{S}{N_0R_b} = \\SNR \\times \\frac{B}{R_b}"),
+          L([
+            "$R_b$ is the bit rate. $E_b/N_0$ does not depend on the receiver bandwidth, so it compares systems with different bandwidths.",
+            "With a receiver noise figure NF, $N_0 = kT_0F$, which is $-174 + \\mathrm{NF}$ dBm/Hz.",
+            "The bit error rate falls as $E_b/N_0$ grows (Chapter 10).",
+          ]),
+        ] },
+
+      { kind: "example", part: P8, title: "Example: energy per bit of a link",
+        top: [T("A receiver with NF = 3 dB gets a signal of −100 dBm at the bit rate $R_b = 1$ Mbit/s. Find $E_b/N_0$.")],
+        blocks: [EX([
+          ["Given", "$S = -100$ dBm, $R_b = 10^6$ bit/s, NF = 3 dB"],
+          ["Find", "$E_b/N_0$ in dB"],
+          ["Model", "$N_0 = -174 + \\mathrm{NF}$ in dBm/Hz. In dB, $E_b/N_0 = S - N_0 - 10\\log_{10}R_b$."],
+          ["Solve", M(["N_0 = -174 + 3 = -171\\ \\text{dBm/Hz}",
+            "\\frac{E_b}{N_0} = -100 - (-171) - 10\\log_{10}10^6 = -100 + 171 - 60 = 11\\dB"])],
+          ["Check", "In the bandwidth $B = R_b = 1$ MHz, $N = -171 + 60 = -111$ dBm, so the SNR is also 11 dB."],
+        ])] },
+
+      { kind: "practice", part: P8, title: "Practice: noise in modulated systems",
+        blocks: [L([
+          "$\\gamma = 30$ dB. Find $(S/N)_D$ for SSB, for AM with $\\mu = 0.5$ and for FM with $\\beta = 3$ (tone message).",
+          "Find the FM threshold $\\gamma_{\\text{th}}$ in dB for $\\beta = 2$ and for $\\beta = 10$.",
+          "A link has an SNR of 10 dB in $B = 2$ MHz at $R_b = 4$ Mbit/s. Find $E_b/N_0$.",
+        ], { ordered: true })],
+        answer: [L([
+          "SSB: 30 dB; AM: $\\eta = 0.111$, $30 - 9.5 = 20.5$ dB; FM: $30 + 10\\log_{10}13.5 = 41.3$ dB (threshold 19.0 dB)",
+          "$\\beta = 2$: 60, which is 17.8 dB; $\\beta = 10$: 220, which is 23.4 dB",
+          "$10 + 10\\log_{10}(2/4) = 7.0$ dB",
+        ], { ordered: true })] },
 
       /* ---------------- Chapter review ---------------- */
       { kind: "summary", part: P9, title: "Summary (1)",
         blocks: [L([
-          "Multiplexing sends several messages over one channel. Each message gets its own band, time slots, wavelength or code.",
-          "FDM: $B_T = NB_s + (N - 1)B_g$. Band-pass filters separate the channels.",
-          "TDM: a frame holds one sample of each message and repeats at $f_s$, so $R_b = (Nn + b)f_s$.",
-          "T1: 193 bits per frame, 1.544 Mbit/s. E1: 32 slots of 8 bits, 2.048 Mbit/s, 30 speech channels.",
-          "Statistical TDM gives slots only to the users that have data.",
+          "Noise is a random signal that adds to the wanted signal. It is described by its mean, its power and its PSD.",
+          "Thermal noise is Gaussian and white. Independent noise sources add in power: $\\sigma^2 = \\sigma_1^2 + \\sigma_2^2$.",
+          "White noise has $S_n(f) = N_0/2$. After a filter with the noise bandwidth $B$, the noise power is $N = N_0B$.",
+          "A resistor makes the mean-square noise voltage $4kTRB$. The available noise power is $N = kTB$, which is −174 dBm/Hz at 290 K.",
+          "$\\SNR_{\\mathrm{dB}} = S_{\\mathrm{dBm}} - N_{\\mathrm{dBm}}$.",
         ])] },
 
       { kind: "summary", part: P9, title: "Summary (2)",
         blocks: [L([
-          "WDM is FDM for light: $f = c/\\lambda$. DWDM channels are 100 GHz or 50 GHz apart in the C band.",
-          "CDMA multiplies each bit by a code of $N$ chips. With orthogonal codes, the receiver removes the other users. $G_p = R_c/R_b$.",
-          "OFDM uses $N$ overlapping orthogonal subcarriers $\\Delta f = 1/T_u$ apart, made with an inverse FFT.",
-          "The cyclic prefix removes intersymbol interference when the multipath delays are shorter than $T_{\\text{cp}}$.",
+          "The noise factor is $F = \\SNR_{\\text{in}}/\\SNR_{\\text{out}}$, and the noise figure is NF $= 10\\log_{10}F$. $T_e = (F - 1)T_0$.",
+          "Sensitivity: $S_{\\min} = -174 + 10\\log_{10}B + \\mathrm{NF} + \\SNR_{\\min}$, in dBm and dB.",
+          "Friis: $F = F_1 + (F_2 - 1)/G_1 + \\cdots$. The first stage sets the noise figure, so the LNA goes first.",
+          "DSB and SSB give $(S/N)_D = \\gamma$, AM gives at most $\\gamma/3$, and FM gives $1.5\\beta^2\\gamma$ above the threshold.",
+          "Digital systems are compared by $E_b/N_0 = S/(N_0R_b)$.",
         ])] },
 
       { kind: "formulas", part: P9, title: "Key formulas",
         blocks: [TB(["Quantity", "Formula"], [
-          ["FDM bandwidth", "$B_T = NB_s + (N - 1)B_g$"],
-          ["TDM bit rate", "$R_b = (Nn + b)f_s$, $T_f = 1/f_s$"],
-          ["Time slot", "$T_{\\text{slot}} = T_f/N$"],
-          ["T1 and E1", "$193 \\times 8000 = 1.544$ Mbit/s, $256 \\times 8000 = 2.048$ Mbit/s"],
-          ["Light", "$f = c/\\lambda$, $\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$"],
-          ["Processing gain", "$G_p = R_c/R_b = N$"],
-          ["OFDM", "$\\Delta f = 1/T_u$, $B \\approx N\\Delta f$, $T_{\\text{sym}} = T_u + T_{\\text{cp}}$"],
+          ["Independent noises", "$\\sigma^2 = \\sigma_1^2 + \\sigma_2^2$"],
+          ["White noise", "$S_n(f) = N_0/2$, $N = N_0B$"],
+          ["Thermal noise", "mean-square voltage $4kTRB$, $N = kTB$"],
+          ["Noise floor", "$N_{\\mathrm{dBm}} = -174 + 10\\log_{10}B$"],
+          ["Noise figure", "$\\mathrm{NF} = 10\\log_{10}F$, $T_e = (F - 1)T_0$"],
+          ["Friis", "$F = F_1 + (F_2 - 1)/G_1 + (F_3 - 1)/(G_1G_2)$"],
+          ["Modulated systems", "$\\gamma = S_R/(N_0W)$, $E_b/N_0 = S/(N_0R_b)$"],
         ], { widths: [300, null], full: true })] },
 
       { kind: "terms", part: P9, title: "Key terms",
         blocks: [TB(["Term", "Meaning"], [
-          ["Guard band", "an unused band between two FDM channels"],
-          ["Frame", "one slot of every TDM channel, repeated at $f_s$"],
-          ["Framing bits", "bits that mark the start of each frame"],
-          ["Chip", "one value $\\pm1$ of a CDMA code"],
-          ["Orthogonal codes", "codes whose chip-by-chip products add up to zero"],
-          ["Subcarrier", "one of the many carriers of an OFDM signal"],
-          ["Cyclic prefix", "a copy of the end of an OFDM symbol placed at its start"],
+          ["White noise", "noise with the same PSD at all frequencies"],
+          ["PSD", "the noise power per hertz, in W/Hz"],
+          ["Noise bandwidth", "the width of an ideal filter that passes the same noise power"],
+          ["Noise figure", "the drop of the SNR through a stage, in dB"],
+          ["Noise temperature", "the added noise given as a temperature at the input"],
+          ["Sensitivity", "the smallest input signal that gives the required SNR"],
+          ["LNA", "a low-noise amplifier, the first stage of a receiver"],
         ], { widths: [300, null], full: true })] },
 
       { kind: "review", part: P9, title: "Review questions (1)",
         blocks: [
-          Q("1. Which method gives each message its own time slots?", ["FDM", "TDM", "WDM", "CDMA"], 1),
-          Q("2. A band of 1 MHz carries channels of 30 kHz, with guard bands of 5 kHz between them. The largest number of channels is", ["25", "28", "29", "33"], 1),
+          Q("1. The thermal noise power in a bandwidth of 1 MHz at 290 K is about", ["−174 dBm", "−144 dBm", "−114 dBm", "−84 dBm"], 2),
+          Q("2. Two independent noise voltages of 3 µV rms and 4 µV rms add to", ["1 µV rms", "5 µV rms", "7 µV rms", "12 µV rms"], 1),
         ] },
 
       { kind: "review", part: P9, title: "Review questions (2)",
         blocks: [
-          Q("3. The bit rate of E1 is", ["64 kbit/s", "1.544 Mbit/s", "2.048 Mbit/s", "8.448 Mbit/s"], 2),
-          Q("4. In OFDM, the subcarrier spacing $\\Delta f$ and the symbol time $T_u$ are related by", ["$\\Delta f = T_u$", "$\\Delta f = 1/T_u$", "$\\Delta f = 2/T_u$", "$\\Delta f = T_u/N$"], 1),
+          Q("3. An amplifier with NF = 4 dB has an input SNR of 30 dB. The output SNR is", ["7.5 dB", "26 dB", "30 dB", "34 dB"], 1),
+          Q("4. The noise figure of a receiver depends most on", ["the first stage", "the stage with the highest gain", "the last stage", "the stage with the highest NF"], 0),
         ] },
 
       { kind: "review", part: P9, title: "Review questions (3)",
         blocks: [L([
-          "Explain why FDM needs guard bands and OFDM does not.",
-          "User A sends −1 with $c_2$ and user B sends +1 with $c_4$ (Walsh codes of length 4). Find the channel signal and decode both users.",
-          "Eight messages with $W = 3.4\\kHz$ are sampled at 8 kHz with 8 bits, with one framing bit per frame. Find the frame size, $R_b$ and $T_{\\text{slot}}$.",
+          "Explain why a receiver should not use more bandwidth than the signal needs.",
+          "An LNA with $G = 10$ dB and NF = 2 dB is followed by a receiver with NF = 10 dB. Find the total noise figure.",
+          "White noise with $N_0 = 10^{-20}$ W/Hz passes through an ideal low-pass filter of 1 MHz. Find the noise power in W and in dBm.",
         ], { ordered: true, start: 5 })],
         answer: [L([
-          "Real filters cannot cut sharply, so FDM needs a gap between the bands. OFDM subcarriers are orthogonal: the FFT separates them although their spectra overlap.",
-          "$r = (0, 0, -2, +2)$; A: $(0 + 0 - 2 - 2)/4 = -1$; B: $(0 + 0 + 2 + 2)/4 = +1$",
-          "65 bits; $R_b = 65 \\times 8000 = 520$ kbit/s; $T_{\\text{slot}} = 125/8 = 15.6\\us$",
+          "The noise power $N = kTB$ grows with the bandwidth. Extra bandwidth adds noise but no signal, so the SNR falls.",
+          "$F = 1.585 + 9/10 = 2.485$, NF = 3.95 dB",
+          "$N = 10^{-20} \\times 10^6 = 10^{-14}$ W $= -110$ dBm",
         ], { ordered: true, start: 5 })] },
 
       { kind: "homework", part: P9, title: "Homework (1)",
         blocks: [L([
-          "A band of 2.4 MHz carries channels of 100 kHz with guard bands of 12.5 kHz between them. Find the number of channels and the unused bandwidth.",
-          "Eight channels are sampled at 8 kHz with 12 bits. Each frame has 4 framing bits. Find the frame size, $R_b$, $T_f$ and $T_b$.",
-          "A company needs 75 telephone lines over E1. Find the number of E1 lines and the number of unused speech slots.",
+          "Find the rms thermal noise voltage of a 2 kΩ resistor at 50 °C in a bandwidth of 1 MHz.",
+          "A TV receiver has $B = 6$ MHz and NF = 7 dB, and needs an SNR of 20 dB. Find its sensitivity in dBm.",
+          "Find the noise figure of an amplifier with $T_e = 100$ K, and $T_e$ of an amplifier with NF = 2 dB.",
         ], { ordered: true })],
         answer: [L([
-          "$N \\le 2412.5/112.5 = 21.4$, so 21 channels; they use 2350 kHz, so 50 kHz is unused",
-          "100 bits; $R_b = 800$ kbit/s; $T_f = 125\\us$; $T_b = 1.25\\us$",
-          "3 E1 lines (90 speech slots); 15 slots are unused",
+          "$T = 323$ K; $v_{n,\\text{rms}} = 5.97$ µV",
+          "$-174 + 67.8 + 7 + 20 = -79.2$ dBm",
+          "$F = 1.345$, NF = 1.29 dB; $F = 1.585$, $T_e = 170$ K",
         ], { ordered: true })] },
 
       { kind: "homework", part: P9, title: "Homework (2)",
         blocks: [L([
-          "A DWDM system uses 64 channels of 100 Gbit/s, 50 GHz apart near 1550 nm. Find the spacing in nm and the capacity.",
-          "A CDMA channel with the Walsh codes of length 4 carries $r = (+2, 0, -2, 0)$. Which users send data, and which bits?",
-          "A 5G system uses $\\Delta f = 30\\kHz$ and 3300 subcarriers. Find $T_u$ and the occupied bandwidth.",
+          "A receiver has an LNA ($G = 15$ dB, NF = 1.5 dB), a mixer (loss 7 dB, NF = 7 dB) and an IF amplifier ($G = 40$ dB, NF = 12 dB). Find the total noise figure.",
+          "$\\gamma = 20$ dB. Compare FM with $\\beta = 2$ and $\\beta = 5$ (tone message), and explain which one works better.",
+          "A link needs $E_b/N_0 = 10$ dB at $R_b = 100$ kbit/s. The receiver has NF = 5 dB. Find the smallest received power in dBm.",
         ], { ordered: true, start: 4 })],
         answer: [L([
-          "$\\Delta\\lambda = 0.40$ nm; $64 \\times 100 = 6400$ Gbit/s = 6.4 Tbit/s",
-          "$c_1$: 0, $c_2$: 0, $c_3$: +1, $c_4$: +1. Users 3 and 4 send +1; users 1 and 2 send nothing.",
-          "$T_u = 33.3\\us$; $B = 3300 \\times 30\\kHz = 99\\MHz$",
+          "$F = 1.413 + 0.127 + 2.353 = 3.893$, NF = 5.90 dB. The IF term is the largest: the mixer loss cancels much of the LNA gain.",
+          "$\\beta = 2$: $\\gamma_{\\text{th}}$ = 17.8 dB < 20 dB, so $(S/N)_D = 27.8$ dB. $\\beta = 5$: $\\gamma_{\\text{th}}$ = 20.8 dB > 20 dB, below the threshold. $\\beta = 2$ works better.",
+          "$S_{\\min} = 10 + (-174 + 5) + 50 = -109$ dBm",
         ], { ordered: true, start: 4 })] },
     ],
   });

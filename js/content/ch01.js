@@ -409,7 +409,7 @@
         blocks: [
           T("Each band covers one decade of frequency. The slider moves the frequency; the text shows the wavelength, the band and its main uses."),
           W("spectrumBar", { f: 1e8 }),
-          N("Low bands travel far along the ground or by reflection from the ionosphere. VHF and higher bands travel in straight lines (line of sight). Chapter 12 explains propagation."),
+          N("Low bands travel far along the ground or by reflection from the ionosphere. VHF and higher bands travel in straight lines (line of sight). Chapter 11 explains propagation."),
         ] },
 
       { kind: "concept", part: P8, title: "Frequencies in daily use",

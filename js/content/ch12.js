@@ -1,641 +1,812 @@
-/* Chapter 12 - Radio Wave Propagation */
+/* Chapter 12 - Microwave, Satellite and Fibre-Optic Communication */
 (function () {
   const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Antennas and radiated power", P2 = "Free-space propagation", P3 = "The link budget",
-    P4 = "Ground wave and sky wave", P5 = "Line-of-sight propagation", P6 = "Fresnel zones", P7 = "Chapter review";
+  const P0 = "Transmission lines", P1 = "Microwave links", P2 = "Satellite communication", P3 = "Optical fibre",
+    P4 = "Fibre-optic systems", P5 = "Choosing a transmission medium", P6 = "Chapter review";
 
   App.registerChapter({
-    id: "12", week: 13, title: "Radio Wave Propagation",
+    id: "12", week: 13, title: "Microwave, Satellite and Fibre-Optic Communication",
     slides: [
-      /* ---------------- 1. Antennas and radiated power ---------------- */
-      { kind: "concept", part: P1, title: "Radio links",
+      /* ---------------- 1. Transmission lines ---------------- */
+      { kind: "concept", part: P0, title: "Transmission lines",
         blocks: [L([
-          "A <b>radio link</b> sends a modulated carrier through space, from a transmitting antenna to a receiving antenna.",
-          "The wave travels at $c = 3\\times10^8$ m/s and has the wavelength $\\lambda = c/f$ (Chapter 1).",
-          "On the way, the power spreads over a larger and larger area. The received power is very small, often below 1 nW.",
-          "The ground, the air, the ionosphere and obstacles also reflect, bend, scatter or absorb the wave.",
-          "The received power sets the SNR (Chapter 10), and the SNR sets the bit error rate (Chapter 11).",
+          "A <b>transmission line</b> is a pair of conductors, or a metal pipe, that guides an electrical signal from one point to another, for example from a transmitter to its antenna.",
+          "When a line is longer than about one tenth of the wavelength, the voltage is not the same along the line. It must then be treated as a transmission line, not as a simple wire.",
+          "The wave travels along the line at the speed $v$, which is lower than $c$, and it loses power on the way.",
+          "If the line does not match its load, part of the wave is reflected back toward the source.",
         ])] },
 
-      { kind: "concept", part: P1, title: "Antennas",
-        blocks: [L([
-          "An <b>antenna</b> changes a current in a conductor into an electromagnetic wave, and a wave back into a current.",
-          "An antenna has the same pattern and gain when it transmits and when it receives. This property is called <b>reciprocity</b>.",
-          "A <b>half-wave dipole</b> is two wires, each $\\lambda/4$ long, fed at the centre. A <b>monopole</b> is one wire $\\lambda/4$ long above a metal ground plane.",
-          "The <b>radiation pattern</b> shows the power that the antenna sends in each direction.",
-          "The <b>polarization</b> is the direction of the electric field of the wave. A vertical dipole antenna sends a vertically polarized wave.",
-        ])] },
-
-      { kind: "concept", part: P1, title: "The isotropic antenna and antenna gain",
+      { kind: "concept", part: P0, title: "Types of transmission lines",
         blocks: [
-          T("An <b>isotropic antenna</b> sends the same power in every direction. It cannot be built, but it is the reference for all antennas. At the distance $d$, its power $P$ spreads over a sphere of area $4\\pi d^2$:"),
-          M("S = \\frac{P}{4\\pi d^2} \\quad (\\text{W/m}^2), \\qquad G = \\frac{S \\text{ in the strongest direction}}{S \\text{ of an isotropic antenna}}, \\qquad G_{\\text{dBi}} = 10\\log_{10}G"),
+          TB(["Line", "Construction", "$Z_0$", "Typical use"], [
+            ["Twisted pair", "two insulated wires twisted together", "about 100 Ω", "telephone lines, Ethernet cables"],
+            ["Coaxial cable", "a centre wire inside a round metal shield", "50 Ω or 75 Ω", "antenna feeds, test equipment, cable TV"],
+            ["Microstrip", "a copper strip above a ground plane on a circuit board", "often 50 Ω", "RF circuits on boards"],
+            ["Waveguide", "a hollow metal pipe with no centre conductor", "–", "radar, powerful microwave transmitters"],
+          ], { widths: [220, 370, 190, null], full: true }),
+          L(["$Z_0$ is the characteristic impedance (next slide). The twists of a pair and the shield of a coaxial cable keep out interference."]),
+        ] },
+
+      { kind: "concept", part: P0, title: "Characteristic impedance and velocity factor",
+        blocks: [
+          T("A lossless line has the inductance $L$ and the capacitance $C$ per metre. The wave sees the <b>characteristic impedance</b> $Z_0$ and travels at the speed $v$:"),
+          M("Z_0 = \\sqrt{\\frac{L}{C}}, \\qquad v = \\frac{1}{\\sqrt{LC}} = \\frac{c}{\\sqrt{\\varepsilon_r}}, \\qquad \\text{VF} = \\frac{v}{c}, \\qquad \\lambda = \\frac{v}{f}"),
           L([
-            "$S$ is the <b>power density</b>. The <b>gain</b> $G$ compares an antenna with an isotropic antenna that has the same input power. Its unit in decibels is dBi.",
-            "An antenna does not add power. A gain above 1 means that the antenna sends more power in some directions and less in others.",
+            "$Z_0$ is in ohms. It depends on the shape and the insulation of the line, not on its length.",
+            "$\\varepsilon_r$ is the relative permittivity of the insulation. The <b>velocity factor</b> VF is 0.66 for solid polyethylene and about 0.85 for foam.",
+            "So the wavelength $\\lambda$ on a line is VF times the wavelength in free space.",
           ]),
         ] },
 
-      { kind: "visual", part: P1, title: "Radiation patterns",
-        blocks: [
-          T("The power sent in each direction, on a linear scale. The dashed circle is an isotropic antenna with the same input power. A higher gain gives a narrower beam."),
-          W("pattern", { mode: "dipole", g: 15 }),
-        ] },
-
-      { kind: "concept", part: P1, title: "Common antennas",
-        blocks: [
-          TB(["Antenna", "Gain", "Typical use"], [
-            ["Half-wave dipole", "2.15 dBi", "FM and TV, the reference antenna"],
-            ["Quarter-wave monopole", "about 5 dBi", "vehicles and handheld radios"],
-            ["Patch", "6 to 9 dBi", "Wi-Fi access points, GNSS receivers"],
-            ["Yagi-Uda", "7 to 15 dBi", "TV reception, point-to-point links"],
-            ["Horn", "10 to 25 dBi", "feeds of dishes, measurements"],
-            ["Parabolic dish", "25 to 45 dBi", "microwave and satellite links (Chapter 13)"],
-          ], { widths: [340, 220, null], full: true }),
-          L(["A higher gain gives a narrower beam, so a high-gain antenna must be pointed at the other station."]),
-        ] },
-
-      { kind: "concept", part: P1, title: "Polarization",
-        blocks: [L([
-          "A <b>linearly polarized</b> wave has its electric field in one direction: vertical or horizontal.",
-          "A <b>circularly polarized</b> wave has a field that turns once in every cycle. Satellites and GNSS use circular polarization, because the orientation of the receiver is not known.",
-          "The receiving antenna must match the polarization of the wave. With an angle $\\psi$ between them, the received power falls by the factor $\\cos^2\\psi$.",
-          "At $\\psi = 90^\\circ$ (<b>cross polarization</b>) almost no power is received: in practice 20 dB to 30 dB less.",
-          "So a link can send two signals on the same frequency, one with vertical and one with horizontal polarization.",
-        ])] },
-
-      { kind: "concept", part: P1, title: "Effective isotropic radiated power",
-        blocks: [
-          T("The <b>effective isotropic radiated power</b> (EIRP) is the power that an isotropic antenna would need to give the same power density as the real antenna in its strongest direction:"),
-          M("\\text{EIRP} = \\frac{P_tG_t}{L_t}, \\qquad \\text{EIRP (dBm)} = P_t\\ (\\text{dBm}) - L_t\\ (\\text{dB}) + G_t\\ (\\text{dBi})"),
-          L([
-            "$P_t$ is the transmitter power, $L_t$ the loss of the cable and connectors between the transmitter and the antenna, and $G_t$ the gain of the transmitting antenna.",
-            "Regulators limit the EIRP of each service. A common limit for 2.4 GHz Wi-Fi is 100 mW, that is, 20 dBm.",
-          ]),
-        ] },
-
-      { kind: "example", part: P1, title: "Example: EIRP of an access point",
-        top: [T("A Wi-Fi access point gives 17 dBm to a cable with a loss of 1.5 dB and an 8 dBi antenna. Find the EIRP. If it is above a limit of 20 dBm, find the largest allowed transmitter power.")],
+      { kind: "example", part: P0, title: "Example: a coaxial cable",
+        top: [T("A coaxial cable has $L = 250$ nH/m and $C = 100$ pF/m. Find $Z_0$, the speed of the wave, the velocity factor, and the wavelength on the cable at 100 MHz.")],
         blocks: [EX([
-          ["Given", "$P_t = 17$ dBm, $L_t = 1.5$ dB, $G_t = 8$ dBi; the limit is 20 dBm"],
-          ["Find", "the EIRP, and the largest $P_t$ for an EIRP of 20 dBm"],
-          ["Model", "$\\text{EIRP} = P_t - L_t + G_t$ in dBm; the same equation solved for $P_t$"],
-          ["Solve", M(["\\text{EIRP} = 17 - 1.5 + 8 = 23.5\\dBm = 224\\ \\text{mW} > 20\\dBm",
-            "P_{t,\\max} = 20 + 1.5 - 8 = 13.5\\dBm = 22.4\\ \\text{mW}"])],
-          ["Check", "The antenna and the cable together add 6.5 dB, so the transmitter must be set 6.5 dB below the limit."],
+          ["Given", "$L = 250\\times10^{-9}$ H/m, $C = 100\\times10^{-12}$ F/m, $f = 100\\MHz$"],
+          ["Find", "$Z_0$, $v$, VF and $\\lambda$"],
+          ["Model", "$Z_0 = \\surd(L/C)$, $v = 1/\\surd(LC)$, $\\text{VF} = v/c$ and $\\lambda = v/f$"],
+          ["Solve", M(["Z_0 = \\sqrt{\\frac{250\\times10^{-9}}{100\\times10^{-12}}} = \\sqrt{2500} = 50\\ \\Omega, \\qquad v = \\frac{1}{\\sqrt{2.5\\times10^{-17}}} = 2.0\\times10^8\\ \\text{m/s}",
+            "\\text{VF} = \\frac{2.0\\times10^8}{3\\times10^8} = 0.67, \\qquad \\lambda = \\frac{2.0\\times10^8}{100\\times10^6} = 2.0\\m"])],
+          ["Check", "VF = 0.67 gives $\\varepsilon_r = 1/0.67^2 = 2.25$, the value of solid polyethylene. In free space the wavelength at 100 MHz is 3 m."],
         ])] },
 
-      { kind: "practice", part: P1, title: "Practice: antennas and EIRP",
+      { kind: "concept", part: P0, title: "Loss in a line",
+        blocks: [
+          T("A real line loses power in the resistance of its conductors and in its insulation. The <b>attenuation</b> $\\alpha$ is given in dB per 100 m:"),
+          M("L_{\\text{line}} = \\alpha\\,\\frac{\\ell}{100} \\ \\ (\\text{dB}), \\qquad P_{\\text{out}} = P_{\\text{in}} - L_{\\text{line}} \\ \\ (\\text{dBm})"),
+          L([
+            "$\\ell$ is the length of the line in metres. The loss in dB is proportional to the length.",
+            "The loss rises with the frequency: about as $\\surd f$ from the skin effect in the conductors, and as $f$ from the insulation.",
+            "At 2.4 GHz, a coaxial cable 10 mm thick loses about 22 dB per 100 m. So a microwave transmitter is placed close to its antenna.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P0, title: "Power along a cable",
+        blocks: [
+          T("A transmitter gives 10 W (40 dBm) into a coaxial cable 10 mm thick. In dBm, the power falls along a straight line; the loss rises with the frequency."),
+          W("lineLoss", { f: 2400, len: 30 }),
+        ] },
+
+      { kind: "example", part: P0, title: "Example: loss of an antenna cable",
+        top: [T("A 2.4 GHz transmitter gives 10 W into a coaxial cable 30 m long with $\\alpha = 22$ dB/100 m. Find the cable loss, the power at the antenna, and the fraction of the power that arrives.")],
+        blocks: [EX([
+          ["Given", "$P_{\\text{in}} = 10$ W, $\\ell = 30$ m, $\\alpha = 22$ dB/100 m"],
+          ["Find", "$L_{\\text{line}}$, $P_{\\text{out}}$ in dBm and in watts, and $P_{\\text{out}}/P_{\\text{in}}$"],
+          ["Model", "$L_{\\text{line}} = \\alpha\\ell/100$ and $P_{\\text{out}} = P_{\\text{in}} - L_{\\text{line}}$ in dBm"],
+          ["Solve", M(["P_{\\text{in}} = 10\\log_{10}\\frac{10\\W}{1\\ \\text{mW}} = 40\\dBm, \\qquad L_{\\text{line}} = 22 \\times \\frac{30}{100} = 6.6\\dB",
+            "P_{\\text{out}} = 40 - 6.6 = 33.4\\dBm = 2.19\\W, \\qquad \\frac{P_{\\text{out}}}{P_{\\text{in}}} = \\frac{2.19}{10} = 0.22"])],
+          ["Check", "Only 22 % of the power reaches the antenna; the rest heats the cable. With the transmitter at the mast and 3 m of cable, the loss is only 0.66 dB."],
+        ])] },
+
+      { kind: "concept", part: P0, title: "Reflection and the standing wave ratio",
+        blocks: [
+          T("A line that ends in a load $Z_L$ different from $Z_0$ reflects part of the wave. The <b>reflection coefficient</b> $\\Gamma$ is the reflected voltage divided by the incident voltage:"),
+          M("\\Gamma = \\frac{Z_L - Z_0}{Z_L + Z_0}, \\qquad \\text{VSWR} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|}, \\qquad \\text{RL} = -20\\log_{10}|\\Gamma| \\ \\ (\\text{dB})"),
+          L([
+            "The fraction $|\\Gamma|^2$ of the power is reflected. A <b>matched</b> load, $Z_L = Z_0$, gives $\\Gamma = 0$: no reflection.",
+            "The two waves add to a <b>standing wave</b>. The <b>VSWR</b> is its largest voltage divided by its smallest voltage, 1 on a matched line.",
+            "A good match has a large <b>return loss</b> RL. An antenna is usually accepted with VSWR up to 1.5, a return loss of 14 dB.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P0, title: "Standing waves on a line",
+        blocks: [
+          T("The size of the voltage along a 50 Ω line that ends in the load $R_L$. A matched load gives a flat line; a mismatch gives a standing wave with its peaks $\\lambda/2$ apart."),
+          W("standingWave", { R: 75 }),
+        ] },
+
+      { kind: "example", part: P0, title: "Example: a 75 Ω antenna on a 50 Ω cable",
+        top: [T("A 50 Ω cable feeds an antenna with the impedance 75 Ω. Find the reflection coefficient, the VSWR, the return loss, and the fraction of the power that is reflected.")],
+        blocks: [EX([
+          ["Given", "$Z_0 = 50$ Ω, $Z_L = 75$ Ω"],
+          ["Find", "$\\Gamma$, VSWR, RL and $|\\Gamma|^2$"],
+          ["Model", "$\\Gamma = (Z_L - Z_0)/(Z_L + Z_0)$, $\\text{VSWR} = (1 + |\\Gamma|)/(1 - |\\Gamma|)$ and $\\text{RL} = -20\\log_{10}|\\Gamma|$"],
+          ["Solve", M(["\\Gamma = \\frac{75 - 50}{75 + 50} = 0.2, \\qquad \\text{VSWR} = \\frac{1 + 0.2}{1 - 0.2} = 1.5",
+            "\\text{RL} = -20\\log_{10}0.2 = 14.0\\dB, \\qquad |\\Gamma|^2 = 0.04"])],
+          ["Check", "4 % of the power is reflected and 96 % reaches the antenna, a loss of only 0.18 dB. The VSWR is at the usual limit of 1.5."],
+        ])] },
+
+      { kind: "concept", part: P0, title: "Waveguides",
+        blocks: [
+          T("A <b>waveguide</b> is a hollow metal pipe, usually rectangular. The wave travels inside it by reflection from the walls. A guide with the wide side $a$ carries waves only above the <b>cutoff frequency</b> $f_c$:"),
+          M("f_c = \\frac{c}{2a}"),
+          L([
+            "Below $f_c$ the wave dies out within a short distance. A guide is used from about $1.25f_c$ to $1.9f_c$, where only one mode travels.",
+            "At microwave frequencies a waveguide has less loss than a coaxial cable, and it carries a much higher power.",
+            "It is rigid and costly. For 1 GHz its wide side would be about 19 cm, so it is used mostly above a few GHz: radar, high-power transmitters and dish feeds.",
+          ]),
+        ] },
+
+      { kind: "example", part: P0, title: "Example: cutoff of a waveguide",
+        top: [T("A WR-90 waveguide has the wide side $a = 22.86$ mm. Find its cutoff frequency, and find whether it carries a 10 GHz radar signal and a 5.8 GHz signal.")],
+        blocks: [EX([
+          ["Given", "$a = 22.86$ mm = 0.02286 m, $c = 3\\times10^8$ m/s"],
+          ["Find", "$f_c$, and whether 10 GHz and 5.8 GHz pass"],
+          ["Model", "$f_c = c/(2a)$. A wave travels in the guide only if $f > f_c$."],
+          ["Solve", M(["f_c = \\frac{3\\times10^8}{2 \\times 0.02286} = 6.56\\times10^9\\Hz = 6.56\\GHz",
+            "10\\GHz > 6.56\\GHz: \\text{it passes}, \\qquad 5.8\\GHz < 6.56\\GHz: \\text{it does not pass}"])],
+          ["Check", "The guide is used from $1.25f_c = 8.2$ GHz to $1.9f_c = 12.5$ GHz. This is the X band, so WR-90 suits a 10 GHz radar."],
+        ])] },
+
+      { kind: "practice", part: P0, title: "Practice: transmission lines",
         blocks: [L([
-          "A transmitter gives 5 W to a cable with a loss of 2 dB and a 12 dBi Yagi antenna. Find the EIRP in dBm and in watts.",
-          "An antenna has a gain of 15 dBi. Find the ratio of its power density in the strongest direction to that of an isotropic antenna.",
-          "A vertical antenna receives a wave whose electric field is tilted by 45°. Find the polarization loss in dB.",
+          "A twisted pair has $L = 0.5$ µH/m and $C = 50$ pF/m. Find $Z_0$ and the speed of the wave.",
+          "A 900 MHz base station gives 20 W into 50 m of cable with $\\alpha = 13$ dB/100 m. Find the power at the antenna in dBm and in watts.",
+          "A 50 Ω cable ends in a 100 Ω load. Find $\\Gamma$, the VSWR, the return loss and the reflected power in percent.",
+          "Find the cutoff frequency of a waveguide with $a = 47.55$ mm. Does it carry 4 GHz?",
         ], { ordered: true })],
         answer: [L([
-          "5 W = 37.0 dBm; $\\text{EIRP} = 37.0 - 2 + 12 = 47.0$ dBm = 50 W",
-          "$10^{1.5} = 31.6$",
-          "$\\cos^2 45^\\circ = 0.5$, a loss of 3.0 dB",
+          "$Z_0 = \\surd(10^4) = 100$ Ω; $v = 1/\\surd(2.5\\times10^{-17}) = 2\\times10^8$ m/s",
+          "20 W = 43.0 dBm; loss 6.5 dB; $P_{\\text{out}} = 36.5$ dBm = 4.48 W",
+          "$\\Gamma = 50/150 = 0.333$, VSWR = 2.0, RL = 9.5 dB, 11.1 % reflected",
+          "$f_c = 3\\times10^8/0.0951 = 3.15$ GHz; yes, 4 GHz is above $f_c$",
         ], { ordered: true })] },
 
-      /* ---------------- 2. Free-space propagation ---------------- */
-      { kind: "concept", part: P2, title: "Spreading of power in free space",
-        blocks: [
-          T("In free space nothing absorbs the wave. The power only spreads. At the distance $d$ from a transmitter, the power density is:"),
-          M("S = \\frac{\\text{EIRP}}{4\\pi d^2} \\quad (\\text{W/m}^2)"),
-          L([
-            "This is the <b>inverse square law</b>: $S$ falls with $1/d^2$.",
-            "Twice the distance gives a quarter of the power density, 6 dB less. Ten times the distance gives 20 dB less.",
-            "The same law holds for light and sound from a small source.",
-          ]),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: power density near a base station",
-        top: [T("A base station antenna has an EIRP of 1000 W. Find the power density in its main beam at 100 m and at 1 km.")],
-        blocks: [EX([
-          ["Given", "EIRP = 1000 W; $d = 100$ m and $d = 1000$ m"],
-          ["Find", "the power density $S$ at each distance"],
-          ["Model", "$S = \\text{EIRP}/(4\\pi d^2)$, with $d$ in metres"],
-          ["Solve", M(["S_{100\\,\\text{m}} = \\frac{1000}{4\\pi\\,(100)^2} = 7.96\\times10^{-3}\\ \\text{W/m}^2",
-            "S_{1\\,\\text{km}} = \\frac{1000}{4\\pi\\,(1000)^2} = 7.96\\times10^{-5}\\ \\text{W/m}^2"])],
-          ["Check", "Ten times the distance gives one hundredth of the power density, which is 20 dB less."],
-        ])] },
-
-      { kind: "concept", part: P2, title: "Effective area of a receiving antenna",
-        blocks: [
-          T("A receiving antenna collects the power that falls on its <b>effective area</b> $A_e$:"),
-          M("P_r = S\\,A_e, \\qquad A_e = \\frac{G\\lambda^2}{4\\pi} \\quad (\\text{m}^2)"),
-          L([
-            "$G$ is the gain of the receiving antenna and $\\lambda$ the wavelength.",
-            "An isotropic antenna has $A_e = \\lambda^2/(4\\pi)$: 88 cm² at 900 MHz, but only 12 cm² at 2.4 GHz.",
-            "So an antenna with a given gain collects less power at a higher frequency. A large dish has both a large area and a high gain.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "The Friis transmission equation",
-        blocks: [
-          T("With $S = P_tG_t/(4\\pi d^2)$ and $A_e = G_r\\lambda^2/(4\\pi)$, the received power is:"),
-          M("P_r = P_tG_tG_r\\left(\\frac{\\lambda}{4\\pi d}\\right)^2, \\qquad L_{fs} = \\left(\\frac{4\\pi d}{\\lambda}\\right)^2"),
-          L([
-            "This is the <b>Friis transmission equation</b>. $G_t$ and $G_r$ are the gains of the two antennas.",
-            "$L_{fs}$ is the <b>free-space path loss</b>: the ratio $P_t/P_r$ between two isotropic antennas.",
-            "The equation holds for a clear path in free space, with the antennas many wavelengths apart.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "Free-space path loss in decibels",
-        blocks: [
-          T("In decibels, with $f$ in MHz and $d$ in km:"),
-          M("L_{fs} = 20\\log_{10}\\frac{4\\pi d f}{c} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}} \\quad (\\text{dB})"),
-          L([
-            "The constant is $20\\log_{10}(4\\pi\\times10^9/c) = 32.44$ dB, because 1 MHz × 1 km is $10^9$ Hz·m.",
-            "Twice the distance or twice the frequency adds 6 dB. Ten times the distance or the frequency adds 20 dB.",
-            "The received power in dBm is $P_r = \\text{EIRP} - L_{fs} + G_r - L_r$, where $L_r$ is the cable loss at the receiver.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P2, title: "Free-space path loss",
-        blocks: [
-          T("The free-space path loss against the distance, on a logarithmic distance scale. Each line rises by 20 dB for ten times the distance."),
-          W("fspl", { f: 2400, d: 5 }),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: free-space path loss",
-        top: [T("An 1800 MHz base station serves a phone 2 km away. Find the free-space path loss.")],
-        blocks: [EX([
-          ["Given", "$f = 1800$ MHz, $d = 2$ km"],
-          ["Find", "$L_{fs}$ in dB"],
-          ["Model", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
-          ["Solve", M(["20\\log_{10}1800 = 65.11\\dB, \\qquad 20\\log_{10}2 = 6.02\\dB",
-            "L_{fs} = 32.44 + 65.11 + 6.02 = 103.6\\dB"])],
-          ["Check", "Between isotropic antennas $P_r/P_t = 10^{-10.36}$. A real path between buildings has a larger loss."],
-        ])] },
-
-      { kind: "example", part: P2, title: "Example: received power",
-        top: [T("A 2.4 GHz link is 400 m long. The transmitter gives 20 dBm, each cable loses 1 dB, and the antennas have 6 dBi and 3 dBi. Find the received power in dBm and in watts.")],
-        blocks: [EX([
-          ["Given", "$f = 2400$ MHz, $d = 0.4$ km, $P_t = 20$ dBm, $L_t = L_r = 1$ dB, $G_t = 6$ dBi, $G_r = 3$ dBi"],
-          ["Find", "$P_r$ in dBm and in W"],
-          ["Model", "$P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$, with $L_{fs}$ in dB"],
-          ["Solve", M(["L_{fs} = 32.44 + 67.60 - 7.96 = 92.09\\dB",
-            "P_r = 20 - 1 + 6 - 92.09 + 3 - 1 = -65.1\\dBm = 3.1\\times10^{-10}\\W"])],
-          ["Check", "The Friis equation with linear values gives the same result, $P_r = 0.31$ nW."],
-        ])] },
-
-      { kind: "practice", part: P2, title: "Practice: free-space propagation",
+      /* ---------------- 2. Microwave links ---------------- */
+      { kind: "concept", part: P1, title: "Microwave links",
         blocks: [L([
-          "Find the free-space path loss over 1 km at 2.4 GHz and at 5.8 GHz, and the difference between them.",
-          "A receiver measures −60 dBm at 2 km from a transmitter in free space. Find the received power at 8 km.",
-          "Find the effective area of a 20 dBi antenna at 10 GHz.",
+          "<b>Microwaves</b> are radio waves from about 1 GHz to 30 GHz. Waves above 30 GHz are called <b>millimetre waves</b>.",
+          "A <b>microwave link</b> joins two fixed stations with dish antennas on towers. It needs a clear line of sight (Chapter 11).",
+          "The short wavelength allows small antennas with a high gain and a narrow beam, and the wide bands carry high data rates.",
+          "Links carry mobile phone traffic between base stations (backhaul), TV signals, and connections between buildings.",
+          "A long route is a chain of <b>hops</b>, each a few kilometres to about 50 km long, with a repeater station at each joint.",
+        ])] },
+
+      { kind: "concept", part: P1, title: "Microwave bands",
+        blocks: [
+          TB(["Band", "Frequency", "Wavelength", "Typical use"], [
+            ["L", "1 to 2 GHz", "30 to 15 cm", "GNSS, mobile phones"],
+            ["S", "2 to 4 GHz", "15 to 7.5 cm", "Wi-Fi at 2.4 GHz, weather radar"],
+            ["C", "4 to 8 GHz", "7.5 to 3.75 cm", "long microwave hops, satellite TV"],
+            ["X", "8 to 12 GHz", "3.75 to 2.5 cm", "radar, space probes"],
+            ["Ku", "12 to 18 GHz", "2.5 to 1.67 cm", "satellite TV, VSAT"],
+            ["Ka", "27 to 40 GHz", "1.11 to 0.75 cm", "satellite internet, 5G"],
+          ], { widths: [130, 230, 250, null], full: true }),
+          L(["The letter names come from radar. A higher band has more bandwidth, but a larger loss in rain."]),
+        ] },
+
+      { kind: "concept", part: P1, title: "The parabolic dish antenna",
+        blocks: [
+          T("A <b>parabolic dish</b> reflects the wave from a feed at its focus into a narrow beam. For a dish with the diameter $D$:"),
+          M("G = \\eta\\left(\\frac{\\pi D}{\\lambda}\\right)^2, \\qquad \\theta_{3\\text{dB}} \\approx 70\\,\\frac{\\lambda}{D} \\ \\ (\\text{degrees})"),
+          L([
+            "$\\eta$ is the <b>aperture efficiency</b>, usually 0.5 to 0.7. $\\theta_{3\\text{dB}}$ is the half-power beamwidth.",
+            "Twice the diameter or twice the frequency gives four times the gain (6 dB more) and half the beamwidth.",
+            "A pointing error $e$ costs about $12(e/\\theta_{3\\text{dB}})^2$ dB, so a narrow beam must be aligned with care.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P1, title: "Dish gain and beamwidth",
+        blocks: [
+          T("The main lobe of a dish with $\\eta = 0.6$. A larger $D$ or a higher $f$ gives a higher and narrower beam. The green dot is the other station, $e$ degrees off the axis."),
+          W("dish", { D: 0.6, f: 18, e: 0.5 }),
+        ] },
+
+      { kind: "example", part: P1, title: "Example: gain of a dish",
+        top: [T("An 18 GHz link uses a dish 0.6 m across with $\\eta = 0.6$. Find the gain in dBi, the beamwidth, and the loss for a pointing error of 0.5°.")],
+        blocks: [EX([
+          ["Given", "$f = 18$ GHz, $D = 0.6$ m, $\\eta = 0.6$, $e = 0.5^\\circ$"],
+          ["Find", "$G$, $\\theta_{3\\text{dB}}$ and the pointing loss"],
+          ["Model", "$G = \\eta(\\pi D/\\lambda)^2$, $\\theta_{3\\text{dB}} = 70\\lambda/D$, and the pointing loss $12(e/\\theta_{3\\text{dB}})^2$ dB"],
+          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{18\\times10^9} = 0.0167\\m",
+            "G = 0.6\\left(\\frac{\\pi \\times 0.6}{0.0167}\\right)^2 = 0.6 \\times 113.1^2 = 7675 = 38.9\\ \\text{dBi}",
+            "\\theta_{3\\text{dB}} = 70 \\times \\frac{0.0167}{0.6} = 1.94^\\circ, \\qquad 12\\left(\\frac{0.5}{1.94}\\right)^2 = 0.8\\dB"])],
+          ["Check", "A beam 1.94° wide is about 1 km wide at 30 km. The towers must not sway by more than a fraction of a degree."],
+        ])] },
+
+      { kind: "concept", part: P1, title: "Line-of-sight hops",
+        blocks: [
+          T("A hop needs a clear first Fresnel zone above the curved earth. At a point $d_1$ km and $d_2$ km from the two ends, with $k = 4/3$:"),
+          M("h_b = \\frac{d_1d_2}{17} \\ \\ (\\text{m}), \\qquad h \\ge h_b + h_o + 0.6\\,r_1"),
+          L([
+            "$h_b$ is the <b>earth bulge</b>: the height of the curved earth above the straight line between the two ends.",
+            "$h_o$ is the height of the obstacles, such as trees and buildings, and $0.6r_1$ is the Fresnel clearance (Chapter 11).",
+            "The line of sight must stay at least $h$ above the ground at every point of the path.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P1, title: "Profile of a hop",
+        blocks: [
+          T("A 30 km hop over trees 10 m high, with the earth bulge. The shaded region is the first Fresnel zone, and the dashed lines mark 60 % of it."),
+          W("hop", { h: 33.5, f: 8 }),
+        ] },
+
+      { kind: "example", part: P1, title: "Example: tower heights for a hop",
+        top: [T("An 8 GHz hop is 30 km long over flat ground with trees 10 m high. Both towers have the same height. Find the height needed at the middle of the path.")],
+        blocks: [EX([
+          ["Given", "$f = 8$ GHz, $d_1 = d_2 = 15$ km, $d = 30$ km, $h_o = 10$ m"],
+          ["Find", "the height $h$ of the line of sight"],
+          ["Model", "$h = h_b + h_o + 0.6r_1$, with $h_b = d_1d_2/17$ and $r_1 = 17.32\\surd(d_1d_2/(fd))$"],
+          ["Solve", M(["h_b = \\frac{15 \\times 15}{17} = 13.2\\m, \\qquad r_1 = 17.32\\sqrt{\\frac{15 \\times 15}{8 \\times 30}} = 16.8\\m, \\qquad 0.6r_1 = 10.1\\m",
+            "h = 13.2 + 10 + 10.1 = 33.3\\m"])],
+          ["Check", "With equal heights the line of sight is level, so both towers must be 33.3 m high. Their radio horizon, $4.12 \\times 2\\surd33.3 = 47.5$ km, is longer than the hop."],
+        ])] },
+
+      { kind: "concept", part: P1, title: "Rain and gas absorption",
+        blocks: [L([
+          "Raindrops absorb and scatter microwaves. The loss is small below about 10 GHz, but it rises quickly above it.",
+          "In very heavy rain, a link at 20 GHz or more can lose about 10 dB per kilometre. Tropical countries such as Thailand have such rain.",
+          "Water vapour absorbs near 22 GHz, and oxygen absorbs strongly near 60 GHz, about 15 dB/km.",
+          "So the high bands are used for short hops, and long hops use the lower bands, such as 6 GHz or 8 GHz.",
+          "A link keeps a large fade margin, or it changes to a slower modulation in rain (adaptive modulation, Chapter 10).",
+        ])] },
+
+      { kind: "example", part: P1, title: "Example: a 23 GHz hop in rain",
+        top: [T("A 23 GHz hop is 5 km long: $P_t = 18$ dBm, 1 dB of cable loss at each end, two 38 dBi dishes and $S_{\\min} = -70$ dBm. Heavy rain adds 5 dB/km. Find the margin in clear air and in the rain.")],
+        blocks: [EX([
+          ["Given", "$f = 23\\,000$ MHz, $d = 5$ km, $P_t = 18$ dBm, $L_t = L_r = 1$ dB, $G_t = G_r = 38$ dBi, $S_{\\min} = -70$ dBm; rain loss 5 dB/km"],
+          ["Find", "the margin $M$ in clear air and in the rain"],
+          ["Model", "The link budget of Chapter 11. The rain adds $5 \\times 5 = 25$ dB."],
+          ["Solve", M(["L_{fs} = 32.44 + 87.23 + 13.98 = 133.65\\dB",
+            "P_r = 18 - 1 + 38 - 133.65 + 38 - 1 = -41.7\\dBm",
+            "M = -41.7 + 70 = 28.3\\dB, \\qquad \\text{in the rain: } 28.3 - 25 = 3.3\\dB"])],
+          ["Check", "The link still works in this rain, with 3.3 dB to spare. A hop of 10 km would fail: 6 dB more path loss and 25 dB more rain loss."],
+        ])] },
+
+      { kind: "practice", part: P1, title: "Practice: microwave links",
+        blocks: [L([
+          "A 6 GHz dish is 1.2 m across, with $\\eta = 0.55$. Find its gain in dBi and its beamwidth.",
+          "The dish of question 1 is pointed 1° away from the other station. Find the pointing loss.",
+          "Find the earth bulge 10 km from one end of a 40 km hop.",
         ], { ordered: true })],
         answer: [L([
-          "100.0 dB and 107.7 dB; the difference is $20\\log_{10}(5.8/2.4) = 7.7$ dB",
-          "Four times the distance adds 12 dB: $P_r = -72$ dBm",
-          "$\\lambda = 0.03$ m; $A_e = 100 \\times 0.03^2/(4\\pi) = 7.16\\times10^{-3}$ m² = 71.6 cm²",
+          "$\\lambda = 0.05$ m, $G = 0.55 \\times 75.4^2 = 3127 = 35.0$ dBi; $\\theta_{3\\text{dB}} = 2.9^\\circ$",
+          "$12(1/2.92)^2 = 1.4$ dB",
+          "$h_b = 10 \\times 30/17 = 17.6$ m",
         ], { ordered: true })] },
 
-      /* ---------------- 3. The link budget ---------------- */
-      { kind: "concept", part: P3, title: "The link budget",
-        blocks: [
-          T("A <b>link budget</b> adds all gains and subtracts all losses from the transmitter to the receiver, in dB:"),
-          M("P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r \\quad (\\text{dBm})"),
-          L([
-            "$L_p$ is the path loss: $L_{fs}$ for a clear path, or a larger value from a model of the terrain.",
-            "$L_o$ collects the other losses: walls, trees, rain, the body of the user and a polarization mismatch.",
-            "Each line of the budget can be checked on its own, and the effect of a change is easy to see.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P3, title: "Link margin",
-        blocks: [
-          T("The receiver needs at least its sensitivity $S_{\\min}$ (Chapter 10). The <b>link margin</b> is the amount by which the received power is above it:"),
-          M("M = P_r - S_{\\min} \\quad (\\text{dB})"),
-          L([
-            "A positive margin means that the link works. A negative margin means that the SNR is too low and the bit error rate too high.",
-            "The received power changes with fading, rain and moving obstacles. The <b>fade margin</b> is the margin kept for these changes.",
-            "A link that may fail for only a few minutes per year needs a larger margin than a link that may fail for a few hours.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P3, title: "A link budget",
-        blocks: [
-          T("The bars add the gains and subtract the losses of a 5.8 GHz point-to-point link. The link works while $P_r$ stays above the sensitivity line."),
-          W("linkBudget", { d: 12 }),
-        ] },
-
-      { kind: "example", part: P3, title: "Example: link budget and margin",
-        top: [T("A 5.8 GHz link is 12 km long: $P_t = 20$ dBm, a cable loss of 2 dB at each end, two 25 dBi antennas, and a receiver sensitivity of −80 dBm. Find the path loss, the received power and the link margin.")],
-        blocks: [EX([
-          ["Given", "$f = 5800$ MHz, $d = 12$ km, $P_t = 20$ dBm, $L_t = L_r = 2$ dB, $G_t = G_r = 25$ dBi, $S_{\\min} = -80$ dBm"],
-          ["Find", "$L_{fs}$, $P_r$ and $M$"],
-          ["Model", "$L_{fs}$ in dB; $P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$; $M = P_r - S_{\\min}$"],
-          ["Solve", M(["L_{fs} = 32.44 + 75.27 + 21.58 = 129.3\\dB",
-            "P_r = 20 - 2 + 25 - 129.3 + 25 - 2 = -63.3\\dBm", "M = -63.3 - (-80) = 16.7\\dB"])],
-          ["Check", "The EIRP is 43 dBm. Without the 50 dB of antenna gain, the margin would be negative."],
-        ])] },
-
-      { kind: "example", part: P3, title: "Example: maximum range",
-        top: [T("The link of the last example must keep a margin of 15 dB. Find the longest distance in free space.")],
-        blocks: [EX([
-          ["Given", "the same link, with $M = 15$ dB"],
-          ["Find", "the largest distance $d$"],
-          ["Model", "The largest path loss is $L_{\\max} = P_t - L_t + G_t + G_r - L_r - S_{\\min} - M$. Then solve the $L_{fs}$ formula for $d$."],
-          ["Solve", M(["L_{\\max} = 20 - 2 + 25 + 25 - 2 + 80 - 15 = 131\\dB",
-            "20\\log_{10}d_{\\text{km}} = 131 - 32.44 - 75.27 = 23.29, \\qquad d = 10^{23.29/20} = 14.6\\km"])],
-          ["Check", "The margin was 16.7 dB at 12 km. 1.7 dB less margin allows $10^{1.7/20} = 1.22$ times the distance, 14.6 km."],
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: link budget",
+      /* ---------------- 3. Satellite communication ---------------- */
+      { kind: "concept", part: P2, title: "Satellite communication",
         blocks: [L([
-          "A 900 MHz link is 10 km long: $P_t = 30$ dBm, $L_t = 2$ dB, $G_t = 10$ dBi, $G_r = 2$ dBi, and no receiver cable. The sensitivity is −100 dBm. Find $P_r$ and the margin.",
-          "A 433 MHz sensor sends 10 dBm over 2 km. Both antennas have 2 dBi, and a wall adds 10 dB of loss. The sensitivity is −110 dBm. Find the margin.",
-          "By how many dB does the margin of a free-space link change when the distance doubles?",
+          "A <b>communication satellite</b> is a radio relay in orbit. An earth station sends the <b>uplink</b> to the satellite, and the satellite sends the <b>downlink</b> back to the earth.",
+          "A <b>transponder</b> on the satellite receives the uplink, shifts it to the downlink frequency, amplifies it and sends it again.",
+          "One satellite can see a large part of the earth, including oceans, mountains and remote islands.",
+          "Satellites carry TV broadcasting, internet for remote places, ships and aircraft, backhaul, and navigation signals (GNSS).",
+        ])] },
+
+      { kind: "concept", part: P2, title: "Satellite orbits",
+        blocks: [
+          TB(["Orbit", "Height", "Period", "Examples"], [
+            ["LEO (low earth orbit)", "500 to 2000 km", "95 to 130 min", "Starlink, OneWeb"],
+            ["MEO (medium earth orbit)", "2000 to 35 786 km", "a few hours", "GPS, Galileo"],
+            ["GEO (geostationary orbit)", "35 786 km", "23 h 56 min", "Thaicom"],
+          ], { widths: [360, 270, 210, null], full: true }),
+          L([
+            "A GEO satellite is above the equator and turns with the earth, so it stays at one point in the sky. A fixed dish can point at it.",
+            "A LEO satellite crosses the sky in a few minutes. So a LEO system needs a constellation of many satellites, and handover between them.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P2, title: "Orbital period and delay",
+        blocks: [
+          T("A satellite at the distance $r = R + h$ from the centre of the earth goes around it once in the period $T$. A radio wave needs the time $\\tau$ to cover the distance $d$:"),
+          M("T = 2\\pi\\sqrt{\\frac{r^3}{\\mu}}, \\quad \\mu = 3.986\\times10^{14}\\ \\text{m}^3/\\text{s}^2, \\qquad \\tau = \\frac{d}{c}"),
+          L([
+            "$R$ is the radius of the earth and $h$ the height of the satellite. A higher orbit has a longer period.",
+            "At $r = 42\\,164$ km the period is one day: this is the geostationary orbit.",
+            "A GEO satellite is 35 786 km to 41 679 km from an earth station, so one hop up and down takes 240 ms to 280 ms.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P2, title: "Satellite orbits",
+        blocks: [
+          T("A satellite and the earth drawn to scale, moving with their true periods, sped up. The thick arc is the part of the earth that the satellite can see."),
+          W("orbits", { orbit: "leo" }),
+        ] },
+
+      { kind: "example", part: P2, title: "Example: delay through a GEO satellite",
+        top: [T("Two earth stations talk through a GEO satellite. Each station is 37 000 km from the satellite. Find the delay of one hop and the time from a question to its answer.")],
+        blocks: [EX([
+          ["Given", "37 000 km up and 37 000 km down; $c = 3\\times10^5$ km/s"],
+          ["Find", "the delay of one hop, and the time from a question to its answer"],
+          ["Model", "$\\tau = d/c$. A hop goes up and down, and the answer needs a second hop back."],
+          ["Solve", M(["\\tau_{\\text{hop}} = \\frac{2 \\times 37\\,000}{3\\times10^5} = 0.247\\ \\text{s} = 247\\ms",
+            "\\text{question and answer: } 2 \\times 247 = 493\\ms"])],
+          ["Check", "A pause of half a second is easy to hear in a phone call. A LEO satellite 550 km above both stations gives a hop of only 3.7 ms."],
+        ])] },
+
+      { kind: "example", part: P2, title: "Example: period of a LEO satellite",
+        top: [T("Find the period and the speed of a satellite 550 km above the earth, with $R = 6370$ km.")],
+        blocks: [EX([
+          ["Given", "$h = 550$ km, $R = 6370$ km, $\\mu = 3.986\\times10^{14}$ m³/s²"],
+          ["Find", "the period $T$ and the speed $v$"],
+          ["Model", "$T = 2\\pi\\surd(r^3/\\mu)$ with $r = R + h$ in metres; $v = 2\\pi r/T$"],
+          ["Solve", M(["r = 6920\\km, \\qquad T = 2\\pi\\sqrt{\\frac{(6.92\\times10^6)^3}{3.986\\times10^{14}}} = 5729\\ \\text{s} = 95.5\\ \\text{min}",
+            "v = \\frac{2\\pi \\times 6.92\\times10^6}{5729} = 7590\\ \\text{m/s} = 7.59\\ \\text{km/s}"])],
+          ["Check", "The satellite goes around the earth about 15 times a day. The same formula gives $T = 23.93$ h for $r = 42\\,164$ km, one day."],
+        ])] },
+
+      { kind: "concept", part: P2, title: "Frequency bands and the transponder",
+        blocks: [
+          TB(["Band", "Uplink", "Downlink", "Use"], [
+            ["C", "6 GHz", "4 GHz", "TV distribution, links in rainy regions"],
+            ["Ku", "14 GHz", "11 to 12 GHz", "satellite TV to homes, VSAT"],
+            ["Ka", "30 GHz", "20 GHz", "satellite internet"],
+          ], { widths: [130, 200, 260, null], full: true }),
+          L([
+            "The uplink and the downlink use different frequencies, so the strong transmitted signal does not block the weak received one.",
+            "The transponder mixes the uplink with a local oscillator (Chapter 5). In C band, $f_{\\text{LO}} = 2225$ MHz shifts 5925 MHz to 3700 MHz.",
+            "The downlink uses the lower frequency, because the power on the satellite is limited and the rain loss is smaller there.",
+          ]),
+        ] },
+
+      { kind: "concept", part: P2, title: "The satellite link budget",
+        blocks: [
+          T("The path loss of a satellite link is about 200 dB. The quality of the downlink is given by the <b>carrier-to-noise density ratio</b>:"),
+          M("\\frac{C}{N_0} = \\text{EIRP} - L_p - L_a + \\frac{G}{T} - 10\\log_{10}k \\quad (\\text{dB-Hz}), \\qquad \\frac{C}{N} = \\frac{C}{N_0} - 10\\log_{10}B"),
+          L([
+            "EIRP is in dBW. $L_p$ is the free-space path loss, $L_a$ the loss in the air and in rain, and $10\\log_{10}k = -228.6$ dBW/(K·Hz).",
+            "$G/T$ is the <b>figure of merit</b> of the receiving station: its antenna gain in dB minus $10\\log_{10}T_{\\text{sys}}$ (Chapter 9).",
+          ]),
+        ] },
+
+      { kind: "example", part: P2, title: "Example: a satellite TV downlink",
+        top: [T("A satellite sends 52 dBW EIRP at 12 GHz to a home 37 500 km away. The dish is 0.6 m across with $\\eta = 0.6$, $T_{\\text{sys}} = 150$ K, and the air loss is 1 dB. Find $C/N$ in 27 MHz.")],
+        blocks: [EX([
+          ["Given", "EIRP = 52 dBW, $f = 12\\,000$ MHz, $d = 37\\,500$ km, $D = 0.6$ m, $\\eta = 0.6$, $T_{\\text{sys}} = 150$ K, $L_a = 1$ dB, $B = 27$ MHz"],
+          ["Find", "$G/T$, $C/N_0$ and $C/N$"],
+          ["Model", "$L_p$ in dB (Chapter 11), $G = \\eta(\\pi D/\\lambda)^2$, and the formula for $C/N_0$"],
+          ["Solve", M(["L_p = 32.44 + 81.58 + 91.48 = 205.5\\dB",
+            "G = 3411 = 35.3\\ \\text{dBi}, \\qquad G/T = 35.3 - 21.8 = 13.5\\ \\text{dB/K}",
+            "C/N_0 = 52 - 205.5 - 1 + 13.5 + 228.6 = 87.6\\ \\text{dB-Hz}",
+            "C/N = 87.6 - 74.3 = 13.3\\dB"])],
+          ["Check", "DVB-S2 with 8-PSK needs about 6 dB to 11 dB, depending on the code rate. The rest is the margin for rain."],
+        ])] },
+
+      { kind: "concept", part: P2, title: "Earth stations and multiple access",
+        blocks: [L([
+          "A receiving dish has an <b>LNB</b> at its focus: a low-noise amplifier and a downconverter to a lower frequency (Chapter 9).",
+          "A transmitting station has a <b>BUC</b> (block upconverter) and a power amplifier at the dish.",
+          "A <b>VSAT</b> (very small aperture terminal) is a station with a dish of 0.75 m to 2.4 m, used for internet, banks and shops in remote places.",
+          "Many stations share one transponder by FDMA, TDMA or CDMA, or by OFDMA in new systems (Chapter 8).",
+        ])] },
+
+      { kind: "concept", part: P2, title: "LEO constellations and GNSS",
+        blocks: [L([
+          "A LEO constellation uses hundreds or thousands of satellites, so that one is always in view. Starlink orbits at about 550 km.",
+          "The low height gives a smaller path loss and a delay through the network of about 20 ms to 40 ms, close to that of a cable.",
+          "The user terminal has a flat phased-array antenna. It steers its beam electronically to follow each satellite.",
+          "<b>GNSS</b> satellites (GPS, Galileo, BeiDou) orbit at about 20 000 km and send timing signals near 1575 MHz.",
+          "A receiver measures the arrival times from at least four satellites. It solves for its three coordinates and its clock error.",
+        ])] },
+
+      { kind: "practice", part: P2, title: "Practice: satellite communication",
+        blocks: [L([
+          "Find the delay of one hop (up and down) through a LEO satellite 1200 km directly above both stations.",
+          "GPS satellites have $r = 26\\,560$ km. Find their period.",
+          "A Ku-band transponder receives 14.25 GHz and has $f_{\\text{LO}} = 2.3$ GHz. Find the downlink frequency.",
         ], { ordered: true })],
         answer: [L([
-          "$L_{fs} = 111.5$ dB; $P_r = 30 - 2 + 10 - 111.5 + 2 = -71.5$ dBm; $M = 28.5$ dB",
-          "$L_{fs} = 91.2$ dB; $P_r = 10 + 2 - 91.2 - 10 + 2 = -87.2$ dBm; $M = 22.8$ dB",
-          "It falls by 6 dB.",
+          "$2 \\times 1200/(3\\times10^5) = 8$ ms",
+          "$T = 43\\,078$ s = 11.97 h, half a day",
+          "$14.25 - 2.3 = 11.95$ GHz",
         ], { ordered: true })] },
 
-      /* ---------------- 4. Ground wave and sky wave ---------------- */
-      { kind: "concept", part: P4, title: "Three propagation modes",
+      /* ---------------- 4. Optical fibre ---------------- */
+      { kind: "concept", part: P3, title: "Optical fibre communication",
         blocks: [L([
-          "The <b>ground wave</b> travels along the surface of the earth. It is the main mode below about 3 MHz.",
-          "The <b>sky wave</b> goes up to the ionosphere, a layer of charged gas 60 km to 500 km high, which bends it back to the earth. It is the main mode from 3 MHz to 30 MHz.",
-          "The <b>space wave</b> travels in a straight line from antenna to antenna, often with a reflection from the ground. It is the main mode above 30 MHz.",
-          "The frequency decides which modes are possible, so each band suits different services.",
+          "An <b>optical fibre</b> is a thin strand of glass that guides light. A transmitter turns the bits into light, and a receiver turns the light back into a current.",
+          "The light is near infrared, at 850 nm, 1310 nm or 1550 nm. At 1550 nm its frequency is $c/\\lambda = 193.5$ THz.",
+          "Even a small fraction of this carrier frequency is a huge bandwidth. One fibre can carry many terabits per second.",
+          "The loss is as low as 0.2 dB/km, and the fibre is not affected by electromagnetic interference or lightning.",
         ])] },
 
-      { kind: "visual", part: P4, title: "Ground wave, sky wave and space wave",
+      { kind: "concept", part: P3, title: "Structure of a fibre",
+        blocks: [L([
+          "The <b>core</b> carries the light. The <b>cladding</b> around it has a slightly lower refractive index. A plastic <b>coating</b> protects both.",
+          "The <b>refractive index</b> $n = c/v$ compares the speed of light in vacuum with its speed $v$ in the material. Glass has $n \\approx 1.47$, so $v \\approx 2.04\\times10^8$ m/s.",
+          "<b>Single-mode fibre</b> (SMF) has a core 8 µm to 10 µm across. <b>Multimode fibre</b> (MMF) has a core of 50 µm or 62.5 µm.",
+          "Both have a cladding 125 µm across.",
+        ])] },
+
+      { kind: "concept", part: P3, title: "Total internal reflection",
         blocks: [
-          T("The three ways in which a radio wave reaches a receiver: along the surface of the earth, by the ionosphere, or in a straight line."),
-          W("modes", {}),
-        ] },
-
-      { kind: "concept", part: P4, title: "The ground wave",
-        blocks: [L([
-          "The ground wave follows the curve of the earth. The wave induces currents in the ground, which guide it.",
-          "The ground absorbs part of the wave. The loss rises with frequency and is smallest over sea water, which conducts well.",
-          "The ground short-circuits a horizontal electric field. So ground wave stations use vertical polarization and tall vertical masts.",
-          "Medium-wave AM stations (531 kHz to 1602 kHz) cover a few hundred kilometres by ground wave.",
-          "VLF waves reach thousands of kilometres and enter sea water a few metres deep, so navies use them to reach submarines.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "The ionosphere",
-        blocks: [L([
-          "Ultraviolet light and X-rays from the sun remove electrons from gas molecules in the upper atmosphere. The free electrons form the <b>ionosphere</b>.",
-          "The <b>D layer</b> (60 km to 90 km) exists only in the daytime. It absorbs MF and low HF waves.",
-          "The <b>E layer</b> (90 km to 150 km) is weak at night. The <b>F layer</b> (150 km to 500 km) has the most electrons and returns HF waves to the earth.",
-          "At night the D layer disappears, and an MF wave can reach the F layer and return. So distant AM stations can be heard at night.",
-          "The number of electrons changes with the time of day, the season and the 11-year cycle of the sun.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "Critical frequency and maximum usable frequency",
-        blocks: [
-          T("The free electrons bend a wave back to the earth only up to a certain frequency. For a wave sent straight up, this is the <b>critical frequency</b>:"),
-          M("f_c = 9\\sqrt{N_{\\max}} \\quad (\\text{Hz}), \\qquad \\text{MUF} = \\frac{f_c}{\\cos\\theta_i}"),
+          T("At a boundary between two materials, a ray changes its direction by <b>Snell's law</b>. The angles are measured from the normal to the boundary:"),
+          M("n_1\\sin\\theta_1 = n_2\\sin\\theta_2, \\qquad \\theta_c = \\sin^{-1}\\frac{n_2}{n_1}"),
           L([
-            "$N_{\\max}$ is the largest electron density of the layer, in electrons per m³. A wave above $f_c$ passes through the layer into space.",
-            "A wave that meets the layer at the angle of incidence $\\theta_i$ (from the vertical) returns up to the <b>maximum usable frequency</b> (MUF). This is the <b>secant law</b>.",
-            "Operators use about 85 % of the MUF, the <b>optimum working frequency</b>, because the MUF changes from hour to hour.",
+            "Going from the core ($n_1$) into the cladding ($n_2 < n_1$), the ray bends away from the normal.",
+            "A ray that meets the boundary at more than the <b>critical angle</b> $\\theta_c$ cannot leave the core. It is reflected with no loss: <b>total internal reflection</b>.",
+            "So the core guides every ray that stays close enough to the axis of the fibre.",
           ]),
         ] },
 
-      { kind: "visual", part: P4, title: "Sky wave and the skip distance",
+      { kind: "concept", part: P3, title: "Numerical aperture",
         blocks: [
-          T("Rays leave the transmitter at different angles and meet a layer 300 km high. Steep rays pass through it. The orange arc is the skip distance."),
-          W("skyWave", { f: 14, fc: 7 }),
-        ] },
-
-      { kind: "concept", part: P4, title: "Skip distance",
-        blocks: [
-          T("The steepest ray that still returns lands at the <b>skip distance</b>. For a layer at the height $h$ above a flat earth:"),
-          M("d_{\\text{skip}} = 2h\\sqrt{\\left(\\frac{f}{f_c}\\right)^2 - 1}"),
+          T("A ray that enters the end of the fibre from air is guided only if its angle to the axis is at most $\\theta_{\\max}$. The <b>numerical aperture</b> (NA) gives this angle:"),
+          M("\\text{NA} = \\sin\\theta_{\\max} = \\sqrt{n_1^2 - n_2^2} \\approx n_1\\sqrt{2\\Delta}, \\qquad \\Delta = \\frac{n_1 - n_2}{n_1}"),
           L([
-            "Closer than $d_{\\text{skip}}$, no sky wave arrives. Where the ground wave also does not reach, there is no signal: this region is the <b>skip zone</b>.",
-            "A higher frequency gives a longer skip distance. Below $f_c$ every ray returns, and there is no skip zone.",
-            "On the curved earth the skip distance is a little longer: 1127 km instead of 1039 km for $f = 2f_c$ and $h = 300$ km.",
+            "The guided rays form the <b>acceptance cone</b>, with the half-angle $\\theta_{\\max}$.",
+            "A large NA collects the light of an LED easily. Single-mode fibres have a small NA, which gives fewer modes.",
           ]),
         ] },
 
-      { kind: "example", part: P4, title: "Example: MUF and skip distance",
-        top: [T("The F layer has $N_{\\max} = 1.0\\times10^{12}$ electrons per m³ at a height of 300 km. Find $f_c$, the MUF for $\\theta_i = 60^\\circ$, and the skip distance at that frequency.")],
+      { kind: "visual", part: P3, title: "Light in a fibre",
+        blocks: [
+          T("A ray enters the core from air at the angle $\\theta$. Inside the acceptance cone (green) it stays in the core; outside it, light leaks out at each reflection."),
+          W("fibreRay", { th: 10 }),
+        ] },
+
+      { kind: "example", part: P3, title: "Example: critical angle and NA",
+        top: [T("A step-index fibre has $n_1 = 1.470$ and $n_2 = 1.455$. Find the critical angle, the NA and the acceptance angle in air.")],
         blocks: [EX([
-          ["Given", "$N_{\\max} = 1.0\\times10^{12}$ m⁻³, $h = 300$ km, $\\theta_i = 60^\\circ$"],
-          ["Find", "$f_c$, the MUF and $d_{\\text{skip}}$"],
-          ["Model", "$f_c = 9\\surd N_{\\max}$, $\\text{MUF} = f_c/\\cos\\theta_i$ and the flat-earth formula for $d_{\\text{skip}}$"],
-          ["Solve", M(["f_c = 9\\sqrt{10^{12}} = 9\\times10^6\\Hz = 9\\MHz, \\qquad \\text{MUF} = \\frac{9}{\\cos60^\\circ} = 18\\MHz",
-            "d_{\\text{skip}} = 2(300)\\sqrt{(18/9)^2 - 1} = 600\\sqrt{3} = 1039\\km"])],
-          ["Check", "At the MUF the skip ray meets the layer at 60°: half of the skip distance divided by the height is $519.6/300 = \\tan60^\\circ$."],
+          ["Given", "$n_1 = 1.470$, $n_2 = 1.455$"],
+          ["Find", "$\\theta_c$, NA and $\\theta_{\\max}$"],
+          ["Model", "$\\theta_c = \\sin^{-1}(n_2/n_1)$, $\\text{NA} = \\surd(n_1^2 - n_2^2)$ and $\\theta_{\\max} = \\sin^{-1}\\text{NA}$"],
+          ["Solve", M(["\\theta_c = \\sin^{-1}\\frac{1.455}{1.470} = 81.8^\\circ, \\qquad \\text{NA} = \\sqrt{1.470^2 - 1.455^2} = \\sqrt{0.0439} = 0.209",
+            "\\theta_{\\max} = \\sin^{-1}0.209 = 12.1^\\circ"])],
+          ["Check", "$\\Delta = 0.0102$ and $n_1\\surd(2\\Delta) = 0.210$, almost the same NA. A cone of ±12° is narrow, so an LED loses much of its light at the entry."],
         ])] },
 
-      { kind: "concept", part: P4, title: "Propagation in each frequency band",
-        blocks: [TB(["Band", "Main propagation", "Typical use"], [
-          ["VLF, LF: below 300 kHz", "ground wave over thousands of km", "navigation, time signals, submarines"],
-          ["MF: 0.3 MHz to 3 MHz", "ground wave, and sky wave at night", "AM broadcasting"],
-          ["HF: 3 MHz to 30 MHz", "sky wave, around the world", "shortwave radio, ships and aircraft"],
-          ["VHF, UHF: 30 MHz to 3 GHz", "space wave; diffraction over hills", "Wi-Fi, phones, FM, TV"],
-          ["SHF, EHF: above 3 GHz", "space wave; rain loss", "satellites, radar and microwave links"],
-        ], { widths: [410, 340, null], full: true })] },
-
-      { kind: "practice", part: P4, title: "Practice: ground wave and sky wave",
+      { kind: "concept", part: P3, title: "Modes and dispersion",
         blocks: [L([
-          "The F layer has $N_{\\max} = 2.0\\times10^{12}$ electrons per m³. Find the critical frequency.",
-          "A layer has $f_c = 6$ MHz. Find the MUF for an angle of incidence of 70°.",
-          "Explain why an AM station 1000 km away can be heard at night but not in the daytime.",
+          "In a multimode fibre, light travels along many paths, called <b>modes</b>. A steep ray travels farther than a ray along the axis.",
+          "So a short pulse arrives spread out in time. This <b>modal dispersion</b> is $\\Delta t \\approx Ln_1\\Delta/c$ in a step-index fibre.",
+          "A <b>graded-index</b> fibre has a core index that falls from the centre outward. The long paths are faster, and the spread is $\\Delta/8$ times smaller.",
+          "A single-mode fibre has no modal dispersion. Its pulses spread because the colours of the source travel at different speeds: <b>chromatic dispersion</b> $\\Delta t = DL\\Delta\\lambda$.",
+          "Spread pulses overlap (ISI, Chapter 10). The bit rate must stay below about $1/(2\\Delta t)$.",
+        ])] },
+
+      { kind: "visual", part: P3, title: "Pulse spreading",
+        blocks: [
+          T("The pulses of the bits 1011 after a length $L$ of fibre. The pulses spread, and they overlap when the spread approaches the bit time."),
+          W("dispersion", { mode: "step", L: 1, R: 5 }),
+        ] },
+
+      { kind: "example", part: P3, title: "Example: modal dispersion",
+        top: [T("A step-index multimode fibre has $n_1 = 1.48$ and $n_2 = 1.46$. Find the pulse spread over 1 km and the highest bit rate. Compare it with a graded-index fibre.")],
+        blocks: [EX([
+          ["Given", "$n_1 = 1.48$, $n_2 = 1.46$, $L = 1$ km"],
+          ["Find", "the spread $\\Delta t$ and the highest bit rate"],
+          ["Model", "$\\Delta = (n_1 - n_2)/n_1$; step index $\\Delta t = Ln_1\\Delta/c$, graded index $\\Delta t = Ln_1\\Delta^2/(8c)$; $R_b < 1/(2\\Delta t)$"],
+          ["Solve", M(["\\Delta = \\frac{0.02}{1.48} = 0.0135, \\qquad \\Delta t = \\frac{1000 \\times 1.48 \\times 0.0135}{3\\times10^8} = 66.7\\ \\text{ns}",
+            "R_b < \\frac{1}{2 \\times 66.7\\ \\text{ns}} = 7.5\\ \\text{Mbit/s}",
+            "\\text{graded index: } \\Delta t = \\frac{1000 \\times 1.48 \\times 0.0135^2}{8 \\times 3\\times10^8} = 0.113\\ \\text{ns}, \\qquad R_b < 4.4\\ \\text{Gbit/s}"])],
+          ["Check", "The graded index reduces the spread about 600 times. Over 2 km the spread doubles, so the highest bit rate halves."],
+        ])] },
+
+      { kind: "example", part: P3, title: "Example: chromatic dispersion",
+        top: [T("A 1550 nm laser with a spectral width of 0.1 nm sends over 80 km of single-mode fibre with $D = 17$ ps/(nm·km). Find the pulse spread and the highest bit rate.")],
+        blocks: [EX([
+          ["Given", "$D = 17$ ps/(nm·km), $\\Delta\\lambda = 0.1$ nm, $L = 80$ km"],
+          ["Find", "the spread $\\Delta t$ and the highest bit rate"],
+          ["Model", "$\\Delta t = DL\\Delta\\lambda$ and $R_b < 1/(2\\Delta t)$"],
+          ["Solve", M("\\Delta t = 17 \\times 80 \\times 0.1 = 136\\ \\text{ps}, \\qquad R_b < \\frac{1}{2 \\times 136\\times10^{-12}} = 3.7\\ \\text{Gbit/s}")],
+          ["Check", "An LED with a width of 50 nm would spread the pulse 500 times more. Links at 10 Gbit/s and above use narrow lasers and dispersion compensation."],
+        ])] },
+
+      { kind: "practice", part: P3, title: "Practice: optical fibre",
+        blocks: [L([
+          "A fibre has $n_1 = 1.465$ and $n_2 = 1.460$. Find the critical angle, the NA and $\\theta_{\\max}$.",
+          "Light travels in a fibre with $n_1 = 1.47$. Find the delay of 100 km of fibre.",
+          "A step-index fibre has $n_1 = 1.50$ and $n_2 = 1.48$. Find the modal spread over 2 km and the highest bit rate.",
         ], { ordered: true })],
         answer: [L([
-          "$f_c = 9 \\times 1.414\\times10^6 = 12.7$ MHz",
-          "$\\text{MUF} = 6/\\cos70^\\circ = 6/0.342 = 17.5$ MHz",
-          "In the daytime the D layer absorbs MF waves. At night it disappears, and the sky wave returns from the F layer.",
+          "$\\theta_c = 85.3^\\circ$, $\\text{NA} = 0.121$, $\\theta_{\\max} = 6.9^\\circ$",
+          "$v = 3\\times10^8/1.47 = 2.04\\times10^8$ m/s; $\\tau = 10^5/(2.04\\times10^8) = 0.49$ ms",
+          "$\\Delta = 0.0133$, $\\Delta t = 133$ ns, $R_b < 3.75$ Mbit/s",
         ], { ordered: true })] },
 
-      /* ---------------- 5. Line-of-sight propagation ---------------- */
-      { kind: "concept", part: P5, title: "The space wave and the radio horizon",
+      /* ---------------- 5. Fibre-optic systems ---------------- */
+      { kind: "concept", part: P4, title: "Loss in a fibre",
         blocks: [
-          T("Above 30 MHz the ionosphere does not return the wave, and the wave travels in nearly straight lines. The curve of the earth limits the range to the <b>radio horizon</b>:"),
-          M("d = \\sqrt{2kRh}, \\qquad d_{\\text{km}} = 4.12\\left(\\sqrt{h_1} + \\sqrt{h_2}\\right) \\quad (h \\text{ in m})"),
+          T("The power falls along the fibre by the <b>attenuation</b> $\\alpha$, in dB/km:"),
+          M("P(L) = P(0) - \\alpha L \\ \\ (\\text{dBm}), \\qquad P(L) = P(0) \\times 10^{-\\alpha L/10} \\ \\ (\\text{W})"),
           L([
-            "$R = 6370$ km is the radius of the earth, and $h_1$ and $h_2$ are the heights of the two antennas.",
-            "The air bends radio waves slightly downward. This is modelled by an earth with a larger radius $kR$, where $k = 4/3$.",
-            "So the radio horizon is about 15 % farther than the visible horizon $3.57\\surd h$ km.",
+            "<b>Rayleigh scattering</b> by tiny changes in the glass falls with $1/\\lambda^4$, so longer wavelengths have less loss.",
+            "Water (OH) in the glass adds a loss peak near 1383 nm, and absorption by the glass itself rises above 1600 nm.",
+            "Bends tighter than a few centimetres let light escape. Connectors and splices add fixed losses.",
           ]),
         ] },
 
-      { kind: "visual", part: P5, title: "The radio horizon",
+      { kind: "visual", part: P4, title: "Loss against wavelength",
         blocks: [
-          T("Two antennas can just see each other when the straight line between them touches the earth. The heights are drawn much larger than the distances."),
-          W("horizon", { h1: 100, h2: 10 }),
+          T("A typical loss curve of silica fibre. The shaded bands near 850 nm, 1310 nm and 1550 nm are the ones used for communication."),
+          W("lossSpectrum", { lam: 1550 }),
         ] },
 
-      { kind: "example", part: P5, title: "Example: range of a TV transmitter",
-        top: [T("A TV transmitting antenna is 250 m above the ground. Find the range to receiving antennas on roofs 10 m high.")],
-        blocks: [EX([
-          ["Given", "$h_1 = 250$ m, $h_2 = 10$ m"],
-          ["Find", "the radio horizon distance $d$"],
-          ["Model", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$, with the heights in metres"],
-          ["Solve", M("d = 4.12\\left(\\sqrt{250} + \\sqrt{10}\\right) = 4.12\\,(15.81 + 3.16) = 65.1 + 13.0 = 78.2\\km")],
-          ["Check", "The tall tower gives 65 km of the range. A higher antenna on the roof adds only a little."],
-        ])] },
-
-      { kind: "example", part: P5, title: "Example: antenna heights for a link",
-        top: [T("A 50 km link over flat ground uses two towers of the same height. Find the smallest height that gives a line of sight.")],
-        blocks: [EX([
-          ["Given", "$d = 50$ km, $h_1 = h_2 = h$"],
-          ["Find", "the height $h$"],
-          ["Model", "$d = 4.12 \\times 2\\surd h$, so $\\surd h = d/8.24$"],
-          ["Solve", M("\\sqrt{h} = \\frac{50}{8.24} = 6.07, \\qquad h = 6.07^2 = 36.8\\m")],
-          ["Check", "Each tower sees 25 km to the horizon point in the middle: $4.12\\surd36.8 = 25.0$ km. Real towers must be higher, to clear the Fresnel zone (Section 6)."],
-        ])] },
-
-      { kind: "concept", part: P5, title: "Reflection, diffraction and scattering",
-        blocks: [L([
-          "<b>Reflection</b>: a wave meets a surface much larger than $\\lambda$, such as the ground, a wall or the sea, and bounces off it.",
-          "<b>Diffraction</b>: a wave bends around the edge of an obstacle such as a hill or a roof. It gives a weaker signal behind the obstacle. Low frequencies diffract more.",
-          "<b>Scattering</b>: a wave meets objects about as small as $\\lambda$ or smaller, such as leaves, rain drops or a rough surface, and spreads in many directions.",
-          "<b>Absorption</b>: walls, trees, rain and the human body turn part of the wave into heat. The loss rises with frequency.",
-          "In a city a phone often has no line of sight. It receives the sum of many reflected, diffracted and scattered waves.",
-        ])] },
-
-      { kind: "concept", part: P5, title: "Ground reflection: the two-ray model",
+      { kind: "concept", part: P4, title: "The three wavelength bands",
         blocks: [
-          T("Over flat ground the receiver gets a direct wave and a wave reflected from the ground. At a small angle the ground reflects with the factor −1, so the two waves nearly cancel when their paths are almost equal:"),
-          M("\\Delta d \\approx \\frac{2h_1h_2}{d}, \\qquad P_r \\approx P_tG_tG_r\\frac{h_1^2h_2^2}{d^4} \\quad \\text{for } d > d_b = \\frac{4h_1h_2}{\\lambda}"),
+          TB(["Band", "Loss", "Used for"], [
+            ["850 nm", "about 2 dB/km", "short multimode links in buildings and data centres (VCSEL lasers)"],
+            ["1310 nm", "about 0.35 dB/km", "single-mode links with almost no chromatic dispersion"],
+            ["1550 nm", "about 0.2 dB/km", "long single-mode links, WDM with optical amplifiers"],
+          ], { widths: [190, 300, null], full: true }),
+          L(["The 1550 nm band has the lowest loss. Its dispersion, about 17 ps/(nm·km), is handled with narrow lasers or with compensation."]),
+        ] },
+
+      { kind: "concept", part: P4, title: "Optical sources and detectors",
+        blocks: [L([
+          "An <b>LED</b> is cheap, but it gives little power and a wide spectrum, 30 nm to 60 nm. It suits short multimode links at low rates.",
+          "A <b>laser diode</b> gives more power and a narrow spectrum, and it can be switched at many Gbit/s. A <b>VCSEL</b> is a cheap laser used at 850 nm.",
+          "The simplest modulation switches the light on and off (OOK, Chapter 10). Long fast links use QPSK or QAM on the phase and amplitude of the light.",
+          "A <b>PIN photodiode</b> gives the current $I = \\mathcal{R}P$, where the <b>responsivity</b> $\\mathcal{R}$ is about 0.9 A/W at 1550 nm.",
+          "An <b>APD</b> (avalanche photodiode) multiplies the current 10 to 100 times. It gives a better sensitivity, but needs a high bias voltage.",
+        ])] },
+
+      { kind: "concept", part: P4, title: "Optical power budget",
+        blocks: [
+          T("The received power is the transmitted power minus all losses. The <b>system margin</b> is the amount by which it is above the receiver sensitivity:"),
+          M("P_r = P_t - \\alpha L - n_cL_c - n_sL_s \\ \\ (\\text{dBm}), \\qquad M = P_r - S_{\\min} \\ge M_{\\text{req}}"),
           L([
-            "$\\Delta d$ is the path difference. Beyond the <b>breakpoint distance</b> $d_b$, the power falls with $1/d^4$: 40 dB for ten times the distance instead of 20 dB.",
-            "In this region the power does not depend on the frequency, and higher antennas give more power.",
+            "$n_c$ connectors lose $L_c$ each, about 0.5 dB, and $n_s$ splices lose $L_s$ each, about 0.1 dB.",
+            "The required margin $M_{\\text{req}}$, often 3 dB to 6 dB, covers ageing, repairs and temperature. It is not a loss in the fibre.",
+            "The longest fibre is $L_{\\max} = (P_t - S_{\\min} - M_{\\text{req}} - n_cL_c - n_sL_s)/\\alpha$.",
           ]),
         ] },
 
-      { kind: "visual", part: P5, title: "The two-ray model",
+      { kind: "visual", part: P4, title: "An optical power budget",
         blocks: [
-          T("A 900 MHz link with an EIRP of 30 dBm and a receiving antenna 1.5 m high. The arrows add the direct and the reflected wave at the chosen distance."),
-          W("twoRay", { d: 2, h1: 30 }),
+          T("The losses of a link with 2 connectors and 9 splices, against the receiver sensitivity. The green part of the last bar is the system margin."),
+          W("opticalBudget", { L: 50 }),
         ] },
 
-      { kind: "example", part: P5, title: "Example: the two-ray model",
-        top: [T("A 900 MHz base station antenna is 30 m high. A phone 1.5 m high is 5 km away over flat ground. Find the breakpoint distance and the path loss, and compare the loss with free space.")],
+      { kind: "example", part: P4, title: "Example: optical power budget",
+        top: [T("A 1550 nm link is 50 km long: $P_t = 0$ dBm, $\\alpha = 0.22$ dB/km, 2 connectors of 0.5 dB, 9 splices of 0.1 dB and $S_{\\min} = -28$ dBm. A margin of 3 dB is required. Does the link work?")],
         blocks: [EX([
-          ["Given", "$f = 900$ MHz, $\\lambda = 0.333$ m, $h_1 = 30$ m, $h_2 = 1.5$ m, $d = 5$ km"],
-          ["Find", "$d_b$, the two-ray path loss $L$, and $L_{fs}$"],
-          ["Model", "$d_b = 4h_1h_2/\\lambda$; between isotropic antennas $P_t/P_r = d^4/(h_1h_2)^2$"],
-          ["Solve", M(["d_b = \\frac{4(30)(1.5)}{0.333} = 540\\m, \\qquad L_{fs} = 105.5\\dB",
-            "L = 40\\log_{10}5000 - 20\\log_{10}(30\\times1.5) = 147.96 - 33.06 = 114.9\\dB"])],
-          ["Check", "5 km is far beyond 540 m, so the formula holds. The ground reflection adds 9.4 dB of loss compared with free space."],
+          ["Given", "$P_t = 0$ dBm, $\\alpha = 0.22$ dB/km, $L = 50$ km, $n_c = 2$, $L_c = 0.5$ dB, $n_s = 9$, $L_s = 0.1$ dB, $S_{\\min} = -28$ dBm, $M_{\\text{req}} = 3$ dB"],
+          ["Find", "$P_r$ and the margin $M$"],
+          ["Model", "$P_r = P_t - \\alpha L - n_cL_c - n_sL_s$ and $M = P_r - S_{\\min}$"],
+          ["Solve", M(["\\alpha L = 0.22 \\times 50 = 11.0\\dB, \\qquad n_cL_c = 1.0\\dB, \\qquad n_sL_s = 0.9\\dB",
+            "P_r = 0 - 11.0 - 1.0 - 0.9 = -12.9\\dBm, \\qquad M = -12.9 + 28 = 15.1\\dB \\ge 3\\dB"])],
+          ["Check", "The link works, with 12.1 dB more than required. The margin is compared with the sensitivity; it is not subtracted from $P_r$."],
         ])] },
 
-      { kind: "concept", part: P5, title: "Multipath fading",
-        blocks: [L([
-          "A mobile receiver gets many waves with different path lengths. Their phases change as the receiver moves.",
-          "The waves add or cancel. The level falls by 20 dB to 30 dB in deep <b>fades</b>, which come about every half wavelength.",
-          "Each wave is shifted in frequency by the <b>Doppler shift</b> $f_D = (v/\\lambda)\\cos\\alpha$, where $v$ is the speed of the receiver and $\\alpha$ the angle between its motion and the wave. The largest shift is $v/\\lambda$.",
-          "The different delays also spread each symbol in time. This <b>delay spread</b> causes ISI at high symbol rates.",
-        ])] },
-
-      { kind: "visual", part: P5, title: "Multipath fading",
-        blocks: [
-          T("The received level relative to its average, as a receiver moves through the sum of many waves. Two antennas half a wavelength apart rarely fade at the same place."),
-          W("fading", { mode: "many", div: false }),
-        ] },
-
-      { kind: "concept", part: P5, title: "Countering multipath fading",
-        blocks: [L([
-          "<b>Fade margin</b>: send enough power that most fades stay above the sensitivity.",
-          "<b>Diversity</b>: receive with two antennas at least $\\lambda/2$ apart, or on two frequencies, and use the stronger signal.",
-          "<b>OFDM</b> with a cyclic prefix (Chapter 9) makes each symbol longer than the delay spread, so the ISI stays small.",
-          "<b>Error-correcting codes</b> with interleaving spread the bits of one block over time, so a fade damages only a few bits of each block.",
-          "<b>MIMO</b> uses several antennas at both ends and sends several data streams over the different paths.",
-        ])] },
-
-      { kind: "example", part: P5, title: "Example: Doppler shift and fades",
-        top: [T("A car drives at 108 km/h and receives a 2.1 GHz signal. Find the largest Doppler shift and the time between fades.")],
+      { kind: "example", part: P4, title: "Example: longest fibre",
+        top: [T("A 1310 nm link has $P_t = -3$ dBm, $S_{\\min} = -30$ dBm and a required margin of 5 dB. It has 2 connectors of 0.75 dB, 8 splices of 0.1 dB, and $\\alpha = 0.35$ dB/km. Find the longest fibre.")],
         blocks: [EX([
-          ["Given", "$v = 108$ km/h = 30 m/s, $f = 2.1$ GHz"],
-          ["Find", "$f_D$ and the time between fades"],
-          ["Model", "$\\lambda = c/f$ and $f_D = v/\\lambda$; fades are about $\\lambda/2$ apart, so the time between fades is $\\lambda/(2v)$."],
-          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{2.1\\times10^9} = 0.143\\m, \\qquad f_D = \\frac{30}{0.143} = 210\\Hz",
-            "\\frac{\\lambda}{2} = 7.1\\ \\text{cm}, \\qquad \\frac{\\lambda}{2v} = \\frac{0.0714}{30} = 2.4\\ms"])],
-          ["Check", "This is about 420 fades per second. A symbol much shorter than 2.4 ms sees an almost constant channel."],
+          ["Given", "$P_t = -3$ dBm, $S_{\\min} = -30$ dBm, $M_{\\text{req}} = 5$ dB, $n_cL_c = 1.5$ dB, $n_sL_s = 0.8$ dB, $\\alpha = 0.35$ dB/km"],
+          ["Find", "$L_{\\max}$"],
+          ["Model", "$L_{\\max} = (P_t - S_{\\min} - M_{\\text{req}} - n_cL_c - n_sL_s)/\\alpha$"],
+          ["Solve", M("L_{\\max} = \\frac{-3 + 30 - 5 - 1.5 - 0.8}{0.35} = \\frac{19.7}{0.35} = 56.3\\km")],
+          ["Check", "At 1550 nm, with 0.2 dB/km, the same budget allows 98.5 km. The loss per kilometre sets the length of long links."],
         ])] },
 
-      { kind: "practice", part: P5, title: "Practice: line-of-sight propagation",
+      { kind: "concept", part: P4, title: "WDM and optical amplifiers",
         blocks: [L([
-          "A base station antenna is 40 m high, and a phone is held at 1.5 m. Find the radio horizon distance.",
-          "Find the breakpoint distance for $h_1 = 20$ m and $h_2 = 2$ m at 2.4 GHz. Beyond it, by how many dB does $P_r$ fall from 2 km to 4 km?",
-          "A train at 300 km/h uses a 2.6 GHz LTE band. Find the largest Doppler shift.",
+          "<b>WDM</b> sends many wavelengths through one fibre, each with its own data (Chapter 8). The band from 1530 nm to 1565 nm holds about 88 channels 50 GHz apart.",
+          "An <b>EDFA</b> (erbium-doped fibre amplifier) amplifies all these channels at once, by 20 dB to 30 dB, without turning the light into an electrical signal.",
+          "Long links put an EDFA every 80 km to 100 km. Undersea cables cross the oceans in this way.",
+          "One fibre can then carry tens of terabits per second.",
+        ])] },
+
+      { kind: "practice", part: P4, title: "Practice: fibre-optic systems",
+        blocks: [L([
+          "A photodiode with $\\mathcal{R} = 0.9$ A/W receives −20 dBm. Find the current.",
+          "A link has $P_t = 3$ dBm, 20 km of fibre with 0.4 dB/km, 4 connectors of 0.5 dB, 10 splices of 0.1 dB and $S_{\\min} = -25$ dBm. Find $P_r$ and the margin.",
+          "Find the power ratio between the two ends of 50 km of fibre with 0.2 dB/km.",
         ], { ordered: true })],
         answer: [L([
-          "$d = 4.12(6.32 + 1.22) = 31.1$ km",
-          "$d_b = 4(20)(2)/0.125 = 1280$ m; $40\\log_{10}2 = 12$ dB",
-          "$\\lambda = 0.115$ m, $v = 83.3$ m/s, $f_D = 722$ Hz",
+          "−20 dBm = 10 µW; $I = 0.9 \\times 10 = 9$ µA",
+          "$P_r = 3 - 8 - 2 - 1 = -8$ dBm; $M = 17$ dB",
+          "10 dB, so one tenth of the power arrives",
         ], { ordered: true })] },
 
-      /* ---------------- 6. Fresnel zones ---------------- */
-      { kind: "concept", part: P6, title: "Fresnel zones",
+      /* ---------------- 6. Choosing a transmission medium ---------------- */
+      { kind: "concept", part: P5, title: "Strengths and limitations (1)",
+        blocks: [TB(["", "Twisted pair", "Coaxial cable"], [
+          ["Strengths", "cheap and easy to install; already in most buildings; up to 10 Gbit/s over 100 m", "shielded against interference; less loss than a pair; carries up to a few GHz"],
+          ["Limitations", "the loss rises quickly with frequency; links of about 100 m; picks up interference", "the loss rises with frequency and length; long runs need amplifiers"],
+          ["Example uses", "telephone lines, Ethernet networks, DSL internet", "antenna feeds, cable TV, CCTV cameras"],
+        ], { widths: [220, 450, null], full: true })] },
+
+      { kind: "concept", part: P5, title: "Strengths and limitations (2)",
+        blocks: [TB(["", "Radio wave", "Microwave link"], [
+          ["Strengths", "covers a wide area; reaches moving users; no cable to build", "high data rate; quick to build; no cable or land rights needed"],
+          ["Limitations", "shared spectrum and interference; fading and noise; little bandwidth", "needs a line of sight; rain loss above 10 GHz; hops of tens of km"],
+          ["Example uses", "FM and TV broadcasting, mobile phones, Wi-Fi", "mobile backhaul, links between buildings"],
+        ], { widths: [220, 450, null], full: true })] },
+
+      { kind: "concept", part: P5, title: "Strengths and limitations (3)",
+        blocks: [TB(["", "Satellite", "Optical fibre"], [
+          ["Strengths", "covers oceans and remote areas; one uplink reaches millions of homes; quick to set up", "very large bandwidth; low loss; no electromagnetic interference"],
+          ["Limitations", "long delay through GEO; high path loss and rain fade; costly to launch", "the cable must be laid; it can be cut; costly for short, slow links"],
+          ["Example uses", "satellite TV, ships and aircraft, remote villages", "internet backbone, undersea cables, fibre to the home"],
+        ], { widths: [220, 450, null], full: true })] },
+
+      { kind: "concept", part: P5, title: "Choosing a transmission medium",
+        blocks: [L([
+          "<b>Distance and terrain</b>: is there a line of sight, a route for a cable, or an ocean in between?",
+          "<b>Data rate</b>: fibre carries the most. Copper cables carry a high rate only over a short distance. Satellite and radio share their bandwidth among the users.",
+          "<b>Mobility</b>: users who move need radio or satellite.",
+          "<b>Delay</b>: a GEO satellite adds about 0.25 s per hop, which disturbs calls and games.",
+          "<b>Cost and time</b>: a radio or satellite link can be set up in days. A cable takes months, but it lasts for decades.",
+        ])] },
+
+      { kind: "example", part: P5, title: "Example: a link between two factories",
+        top: [T("Two factories 8 km apart need a 1 Gbit/s connection within a week. There is a clear line of sight between their roofs, but no route for a cable.")],
+        blocks: [EX([
+          ["Given", "8 km, 1 Gbit/s, a clear line of sight, one week, no cable route"],
+          ["Find", "the best medium, with two reasons"],
+          ["Model", "Compare the distance, the data rate, the line of sight and the time to build."],
+          ["Solve", "<b>Microwave link</b>: it carries 1 Gbit/s over 8 km on the line of sight, and two dishes can be installed in a few days without digging."],
+          ["Check", "Fibre needs a cable route; a satellite gives a lower rate per user and a longer delay; broadcast radio cannot carry 1 Gbit/s."],
+        ])] },
+
+      { kind: "example", part: P5, title: "Example: a school on a remote island",
+        top: [T("A school on a remote island, far from any cable, needs internet access for teaching and video calls.")],
+        blocks: [EX([
+          ["Given", "a remote island, no cable, internet with video calls"],
+          ["Find", "the best medium, with two reasons"],
+          ["Model", "Compare the distance, the terrain, the delay and the time to build."],
+          ["Solve", "<b>Satellite</b>, preferably LEO: it covers the island with no cable or towers, and a small terminal can be installed quickly. A LEO system has a low delay for video calls."],
+          ["Check", "A microwave route would need towers across the sea; fibre would need an undersea cable."],
+        ])] },
+
+      { kind: "practice", part: P5, title: "Practice: choosing a medium (1)",
         blocks: [
-          T("A radio wave does not travel along a thin line. The power flows through a region around the line of sight. The <b>first Fresnel zone</b> contains the points through which the path is at most $\\lambda/2$ longer than the direct path:"),
-          M("r_n = \\sqrt{\\frac{n\\lambda d_1d_2}{d_1 + d_2}}, \\qquad r_1 = 17.32\\sqrt{\\frac{d_1d_2}{f\\,d}} \\quad (r_1 \\text{ in m}, \\ d \\text{ in km}, \\ f \\text{ in GHz})"),
+          T("Choose a copper cable, a radio wave, a microwave link, a satellite or a fibre, and give two reasons."),
           L([
-            "$r_n$ is the radius of zone $n$ at a point $d_1$ from one antenna and $d_2$ from the other, with $d = d_1 + d_2$.",
-            "The first zone is the widest at the middle of the path, where $r_1 = \\surd(\\lambda d)/2$.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P6, title: "Fresnel zone clearance",
-        blocks: [L([
-          "Most of the received power passes through the first Fresnel zone. An obstacle inside it causes a <b>diffraction loss</b>.",
-          "The rule for fixed links: keep at least 60 % of the first Fresnel zone free of obstacles, that is, a clearance of $0.6r_1$ below the line of sight.",
-          "With this clearance the loss is close to 0 dB. An obstacle that just touches the line of sight causes about 6 dB of loss, and more if it blocks the line.",
-          "So the heights of the antennas must allow for the Fresnel zone, the obstacles and the curve of the earth.",
-        ])] },
-
-      { kind: "visual", part: P6, title: "Fresnel zone and an obstacle",
-        blocks: [
-          T("A 4 km link between two 30 m masts. The shaded region is the first Fresnel zone, and the dashed lines mark 60 % of it. The loss comes from the knife-edge diffraction model."),
-          W("fresnel", { f: 2400, h: 22, x: 1 }),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: Fresnel zone of a 5.8 GHz link",
-        top: [T("Find the radius of the first Fresnel zone at the middle of a 10 km link at 5.8 GHz, and the clearance that the 60 % rule asks for.")],
-        blocks: [EX([
-          ["Given", "$f = 5.8$ GHz, $d_1 = d_2 = 5$ km"],
-          ["Find", "$r_1$ and $0.6r_1$"],
-          ["Model", "$\\lambda = c/f$ and $r_1 = \\surd(\\lambda d_1d_2/d)$, with all lengths in metres"],
-          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{5.8\\times10^9} = 0.0517\\m, \\qquad r_1 = \\sqrt{\\frac{0.0517 \\times 5000 \\times 5000}{10\\,000}} = 11.4\\m",
-            "0.6r_1 = 6.8\\m"])],
-          ["Check", "The practical formula gives the same: $17.32\\surd(25/58) = 11.4$ m."],
-        ])] },
-
-      { kind: "example", part: P6, title: "Example: clearance over a building",
-        top: [T("A 2.4 GHz link joins two 30 m masts 4 km apart over flat ground. A building 22 m high stands 1 km from one mast. Check the 60 % rule.")],
-        blocks: [EX([
-          ["Given", "$\\lambda = 0.125$ m, $d_1 = 1$ km, $d_2 = 3$ km; the line of sight at 30 m, the building at 22 m"],
-          ["Find", "$r_1$ at the building, and the clearance compared with $0.6r_1$"],
-          ["Model", "$r_1 = \\surd(\\lambda d_1d_2/d)$; the clearance is the height of the line of sight minus the height of the building."],
-          ["Solve", M(["r_1 = \\sqrt{\\frac{0.125 \\times 1000 \\times 3000}{4000}} = 9.68\\m, \\qquad 0.6r_1 = 5.81\\m",
-            "\\text{clearance} = 30 - 22 = 8\\m = 0.83r_1 > 0.6r_1"])],
-          ["Check", "The rule is met. A building 26 m high would leave only 4 m, which is $0.41r_1$ and too little."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: Fresnel zones",
-        blocks: [L([
-          "Find $r_1$ at the middle of a 2 km link at 5 GHz, and the clearance for the 60 % rule.",
-          "Find $r_1$ at the middle of an 8 km link at 700 MHz. Explain why a link at a lower frequency needs a wider clear region.",
-          "In the 2.4 GHz link of the last example, a tree 25 m high stands at the middle of the path. Is the 60 % rule met?",
-        ], { ordered: true })],
+            "Two data centres 60 km apart need 400 Gbit/s, and a cable duct already joins them.",
+            "A province needs a music radio service for listeners in cars and at home.",
+          ], { ordered: true }),
+        ],
         answer: [L([
-          "$\\lambda = 0.06$ m, $r_1 = 5.48$ m, $0.6r_1 = 3.29$ m",
-          "$\\lambda = 0.429$ m, $r_1 = 29.3$ m. The radius grows with $\\surd\\lambda$, so a longer wavelength needs a wider region.",
-          "$r_1 = 11.2$ m and $0.6r_1 = 6.71$ m, but the clearance is only 5 m: the rule is not met.",
+          "Fibre: it carries a very high rate with a low loss over 60 km, and the duct makes the cable easy to lay.",
+          "Radio wave (FM broadcasting): one transmitter covers the province, and receivers in cars work while they move.",
         ], { ordered: true })] },
+
+      { kind: "practice", part: P5, title: "Practice: choosing a medium (2)",
+        blocks: [
+          T("Choose a copper cable, a radio wave, a microwave link, a satellite or a fibre, and give two reasons."),
+          L([
+            "A ship crossing the Pacific Ocean needs telephone and e-mail.",
+            "An office needs a 1 Gbit/s network between computers on one floor, at most 80 m apart.",
+          ], { ordered: true, start: 3 }),
+        ],
+        answer: [L([
+          "Satellite: it covers the open ocean, where no other medium reaches, and a terminal on the ship can track it.",
+          "Twisted pair (Ethernet): it carries 1 Gbit/s up to 100 m, and it is cheap and quick to install inside a building.",
+        ], { ordered: true, start: 3 })] },
 
       /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P7, title: "Summary (1)",
+      { kind: "summary", part: P6, title: "Summary (1)",
         blocks: [L([
-          "An antenna with the gain $G$ sends more power in some directions. Gains are given in dBi, against an isotropic antenna.",
-          "$\\text{EIRP} = P_t - L_t + G_t$ in dBm. In free space the power density is $S = \\text{EIRP}/(4\\pi d^2)$.",
-          "The free-space path loss $L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$ rises by 6 dB when $d$ or $f$ doubles.",
-          "A link budget adds the gains and subtracts the losses. The link margin is $M = P_r - S_{\\min}$.",
+          "A transmission line guides a wave with the characteristic impedance $Z_0 = \\surd(L/C)$ at the speed $v = c/\\surd\\varepsilon_r$.",
+          "Twisted pairs (about 100 Ω) and coaxial cables (50 Ω or 75 Ω) are the common lines. A waveguide carries microwaves above $f_c = c/(2a)$.",
+          "A line loses $\\alpha\\ell/100$ dB. The loss rises with the frequency.",
+          "$\\Gamma = (Z_L - Z_0)/(Z_L + Z_0)$: a load reflects the fraction $|\\Gamma|^2$ of the power.",
+          "The VSWR and the return loss measure the match of the load to the line.",
         ])] },
 
-      { kind: "summary", part: P7, title: "Summary (2)",
+      { kind: "summary", part: P6, title: "Summary (2)",
         blocks: [L([
-          "Below about 3 MHz the ground wave carries the signal. From 3 MHz to 30 MHz the ionosphere returns the sky wave, up to $\\text{MUF} = f_c/\\cos\\theta_i$.",
-          "Above 30 MHz the space wave travels in straight lines, up to the radio horizon $d = 4.12(\\surd h_1 + \\surd h_2)$ km.",
-          "A ground reflection makes the power fall with $1/d^4$ beyond the breakpoint $d_b = 4h_1h_2/\\lambda$.",
-          "Multipath causes fades about every $\\lambda/2$ and Doppler shifts up to $v/\\lambda$. Diversity, OFDM and coding reduce their effect.",
-          "Fixed links keep 60 % of the first Fresnel zone, $r_1 = \\surd(\\lambda d_1d_2/d)$, free of obstacles.",
+          "Microwave links use dishes with $G = \\eta(\\pi D/\\lambda)^2$ and a beamwidth of about $70\\lambda/D$ degrees on a clear line of sight.",
+          "Each hop must clear the earth bulge $d_1d_2/17$ m, the obstacles and 60 % of the first Fresnel zone. Rain limits the high bands to short hops.",
+          "A satellite relays an uplink to a downlink on another frequency. GEO satellites stay still in the sky, but add about 250 ms per hop.",
+          "LEO constellations give a low delay but need many satellites. The period is $T = 2\\pi\\surd(r^3/\\mu)$.",
+          "A satellite downlink is judged by $C/N_0 = \\text{EIRP} - L_p - L_a + G/T + 228.6$ dB-Hz.",
         ])] },
 
-      { kind: "formulas", part: P7, title: "Key formulas (1)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Power density", "$S = \\text{EIRP}/(4\\pi d^2)$"],
-          ["Gain and EIRP", "$G_{\\text{dBi}} = 10\\log_{10}G$, $\\text{EIRP} = P_t - L_t + G_t$"],
-          ["Effective area", "$A_e = G\\lambda^2/(4\\pi)$"],
-          ["Friis equation", "$P_r = P_tG_tG_r(\\lambda/(4\\pi d))^2$"],
-          ["Free-space path loss", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
-          ["Link budget", "$P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r$"],
-          ["Link margin", "$M = P_r - S_{\\min}$"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "formulas", part: P7, title: "Key formulas (2)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Critical frequency", "$f_c = 9\\surd N_{\\max}$"],
-          ["Maximum usable frequency", "$\\text{MUF} = f_c/\\cos\\theta_i$"],
-          ["Skip distance, flat earth", "$d_{\\text{skip}} = 2h\\surd((f/f_c)^2 - 1)$"],
-          ["Radio horizon", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$"],
-          ["Two-ray model", "$P_r = P_tG_tG_rh_1^2h_2^2/d^4$ for $d > 4h_1h_2/\\lambda$"],
-          ["Doppler shift", "$f_D = (v/\\lambda)\\cos\\alpha$"],
-          ["Fresnel zone", "$r_n = \\surd(n\\lambda d_1d_2/(d_1 + d_2))$"],
-        ], { widths: [400, null], full: true })] },
-
-      { kind: "terms", part: P7, title: "Key terms (1)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Isotropic antenna", "a reference antenna that sends the same power in every direction"],
-          ["Gain (dBi)", "the power density in the strongest direction, compared with an isotropic antenna"],
-          ["Polarization", "the direction of the electric field of a wave"],
-          ["EIRP", "the transmitter power times the antenna gain, less the cable loss"],
-          ["Free-space path loss", "the ratio $P_t/P_r$ between two isotropic antennas in free space"],
-          ["Link margin", "the received power minus the receiver sensitivity, in dB"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "terms", part: P7, title: "Key terms (2)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Ground wave", "a wave that follows the surface of the earth"],
-          ["Sky wave", "a wave returned to the earth by the ionosphere"],
-          ["Critical frequency", "the highest frequency that a layer returns when the wave is sent straight up"],
-          ["Skip zone", "the region between the end of the ground wave and the first return of the sky wave"],
-          ["Radio horizon", "the longest straight path over the curved earth, with $k = 4/3$"],
-          ["Multipath fading", "changes of the received level caused by waves that add and cancel"],
-          ["Fresnel zone", "the region around the line of sight that carries most of the power"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "review", part: P7, title: "Review questions (1)",
-        blocks: [
-          Q("1. In free space, twice the distance changes the path loss by", ["+3 dB", "+6 dB", "+12 dB", "+20 dB"], 1),
-          Q("2. An antenna gain of 20 dBi means that the power density in the main beam, compared with an isotropic antenna, is", ["2 times", "20 times", "100 times", "1000 times"], 2),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (2)",
-        blocks: [
-          Q("3. A 50 MHz wave sent up to the ionosphere usually", ["returns at the skip distance", "passes through into space", "follows the ground", "is reflected by the D layer"], 1),
-          Q("4. Beyond the breakpoint distance of the two-ray model, ten times the distance reduces the received power by", ["10 dB", "20 dB", "30 dB", "40 dB"], 3),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (3)",
+      { kind: "summary", part: P6, title: "Summary (3)",
         blocks: [L([
-          "Explain why the free-space path loss rises by 6 dB when the distance doubles.",
-          "Find the free-space path loss at 3.5 GHz over 500 m.",
-          "Find the radius of the first Fresnel zone at the middle of a 3 km link at 2.4 GHz.",
+          "A fibre guides light by total internal reflection in a core with a higher index than the cladding. $\\text{NA} = \\surd(n_1^2 - n_2^2)$.",
+          "Modal dispersion limits multimode fibre. Single-mode fibre is limited by chromatic dispersion $DL\\Delta\\lambda$.",
+          "The loss is lowest near 1550 nm, about 0.2 dB/km. EDFAs amplify many WDM channels at once.",
+          "An optical power budget subtracts the fibre, connector and splice losses. The margin above $S_{\\min}$ must cover the required margin.",
+          "The medium is chosen by distance, terrain, data rate, mobility, delay, cost and the time to build.",
+        ])] },
+
+      { kind: "formulas", part: P6, title: "Key formulas (1)",
+        blocks: [TB(["Quantity", "Formula"], [
+          ["Lossless line", "$Z_0 = \\surd(L/C)$, $v = 1/\\surd(LC) = c/\\surd\\varepsilon_r$, $\\text{VF} = v/c$"],
+          ["Line loss", "$L_{\\text{line}} = \\alpha\\ell/100$ dB, $P_{\\text{out}} = P_{\\text{in}} - L_{\\text{line}}$ in dBm"],
+          ["Reflection coefficient", "$\\Gamma = (Z_L - Z_0)/(Z_L + Z_0)$, reflected power $|\\Gamma|^2$"],
+          ["VSWR, return loss", "$\\text{VSWR} = (1 + |\\Gamma|)/(1 - |\\Gamma|)$, $\\text{RL} = -20\\log_{10}|\\Gamma|$"],
+          ["Waveguide cutoff", "$f_c = c/(2a)$"],
+        ], { widths: [380, null], full: true })] },
+
+      { kind: "formulas", part: P6, title: "Key formulas (2)",
+        blocks: [TB(["Quantity", "Formula"], [
+          ["Dish antenna", "$G = \\eta(\\pi D/\\lambda)^2$, $\\theta_{3\\text{dB}} \\approx 70\\lambda/D$ degrees"],
+          ["Pointing loss", "$12(e/\\theta_{3\\text{dB}})^2$ dB"],
+          ["Earth bulge, $k = 4/3$", "$h_b = d_1d_2/17$ m, with $d_1$ and $d_2$ in km"],
+          ["Orbital period", "$T = 2\\pi\\surd(r^3/\\mu)$, $\\mu = 3.986\\times10^{14}$ m³/s²"],
+          ["Delay", "$\\tau = d/c$"],
+          ["Satellite downlink", "$C/N_0 = \\text{EIRP} - L_p - L_a + G/T + 228.6$ dB-Hz"],
+        ], { widths: [380, null], full: true })] },
+
+      { kind: "formulas", part: P6, title: "Key formulas (3)",
+        blocks: [TB(["Quantity", "Formula"], [
+          ["Snell's law, critical angle", "$n_1\\sin\\theta_1 = n_2\\sin\\theta_2$, $\\theta_c = \\sin^{-1}(n_2/n_1)$"],
+          ["Numerical aperture", "$\\text{NA} = \\sin\\theta_{\\max} = \\surd(n_1^2 - n_2^2)$"],
+          ["Modal dispersion", "$\\Delta t = Ln_1\\Delta/c$ (step), $Ln_1\\Delta^2/(8c)$ (graded)"],
+          ["Chromatic dispersion", "$\\Delta t = DL\\Delta\\lambda$, and $R_b < 1/(2\\Delta t)$"],
+          ["Fibre loss", "$P(L) = P(0) - \\alpha L$ in dBm"],
+          ["Power budget", "$P_r = P_t - \\alpha L - n_cL_c - n_sL_s$, $M = P_r - S_{\\min}$"],
+        ], { widths: [380, null], full: true })] },
+
+      { kind: "terms", part: P6, title: "Key terms (1)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["Transmission line", "a pair of conductors or a pipe that guides a wave"],
+          ["Characteristic impedance", "the ratio of voltage to current of a wave on a line"],
+          ["Velocity factor", "the speed on a line divided by the speed of light"],
+          ["Reflection coefficient", "the ratio of the reflected to the incident voltage"],
+          ["VSWR", "the ratio of the largest to the smallest voltage"],
+          ["Return loss", "the ratio of incident to reflected power, in dB"],
+          ["Waveguide", "a metal pipe that carries microwaves above $f_c$"],
+        ], { widths: [360, null], full: true })] },
+
+      { kind: "terms", part: P6, title: "Key terms (2)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["Microwave link", "a point-to-point radio link between dishes on a line of sight"],
+          ["Earth bulge", "the height of the curved earth above the straight line of a hop"],
+          ["Transponder", "the receiver, frequency shifter and amplifier of a satellite"],
+          ["Geostationary orbit", "an orbit 35 786 km above the equator with a period of one day"],
+          ["LEO constellation", "many satellites in low orbits that hand the users over to each other"],
+          ["Figure of merit $G/T$", "the antenna gain of a station compared with its noise temperature"],
+        ], { widths: [360, null], full: true })] },
+
+      { kind: "terms", part: P6, title: "Key terms (3)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["Total internal reflection", "the reflection of all the light at a boundary, beyond the critical angle"],
+          ["Numerical aperture", "the sine of the largest angle at which a fibre accepts light"],
+          ["Single-mode fibre", "a fibre with a small core that carries one mode"],
+          ["Modal dispersion", "the spreading of a pulse because its modes travel different paths"],
+          ["Chromatic dispersion", "the spreading of a pulse because its colours travel at different speeds"],
+          ["EDFA", "an optical amplifier for the 1550 nm band"],
+          ["System margin", "the received optical power minus the receiver sensitivity"],
+        ], { widths: [360, null], full: true })] },
+
+      { kind: "review", part: P6, title: "Review questions (1)",
+        blocks: [
+          Q("1. The gain of a dish antenna rises when", ["the diameter falls", "the frequency rises", "the efficiency falls", "the wavelength rises"], 1),
+          Q("2. A geostationary satellite goes around the earth once in", ["95 minutes", "12 hours", "about 24 hours", "30 days"], 2),
+        ] },
+
+      { kind: "review", part: P6, title: "Review questions (2)",
+        blocks: [
+          Q("3. Light is guided in the core of a fibre because of", ["absorption in the cladding", "total internal reflection", "reflection by the coating", "Rayleigh scattering"], 1),
+          Q("4. The lowest loss of silica fibre is near", ["850 nm", "1310 nm", "1383 nm", "1550 nm"], 3),
+        ] },
+
+      { kind: "review", part: P6, title: "Review questions (3)",
+        blocks: [L([
+          "Explain why a satellite downlink uses a lower frequency than the uplink.",
+          "Find the gain of a dish 1 m across at 10 GHz, with $\\eta = 0.6$.",
+          "Find the NA of a fibre with $n_1 = 1.46$ and $n_2 = 1.45$.",
+          "A 50 Ω cable ends in a 25 Ω load. Find $\\Gamma$ and the VSWR.",
         ], { ordered: true, start: 5 })],
         answer: [L([
-          "The power spreads over a sphere of area $4\\pi d^2$. Twice the distance gives four times the area, so a quarter of the power density: $10\\log_{10}4 = 6$ dB.",
-          "$L_{fs} = 32.44 + 70.88 - 6.02 = 97.3$ dB",
-          "$r_1 = \\surd(0.125 \\times 1500 \\times 1500/3000) = 9.68$ m",
+          "The power on the satellite is limited, and a lower frequency has a smaller rain loss. The earth station can make up for the higher uplink loss with more power.",
+          "$\\lambda = 0.03$ m, $G = 0.6 \\times 104.7^2 = 6580 = 38.2$ dBi",
+          "$\\text{NA} = \\surd(1.46^2 - 1.45^2) = \\surd0.0291 = 0.171$",
+          "$\\Gamma = (25 - 50)/(25 + 50) = -0.333$, $\\text{VSWR} = 1.333/0.667 = 2.0$",
         ], { ordered: true, start: 5 })] },
 
-      { kind: "homework", part: P7, title: "Homework (1)",
+      { kind: "homework", part: P6, title: "Homework (1)",
         blocks: [L([
-          "A transmitter gives 2 W to a cable with a loss of 3 dB and a 14 dBi antenna. Find the EIRP in dBm and in watts, and the power density at 1 km.",
-          "Two links are 3 km long, one at 868 MHz and one at 2.4 GHz. Find the free-space path loss of each and the difference.",
-          "A 2.4 GHz link is 8 km long: $P_t = 23$ dBm, $L_t = L_r = 1.5$ dB, $G_t = G_r = 18$ dBi and $S_{\\min} = -88$ dBm. Find $L_{fs}$, $P_r$ and the link margin.",
+          "A 38 GHz link uses dishes 0.3 m across with $\\eta = 0.6$. Find the gain and the beamwidth.",
+          "An earth station sees a GEO satellite at an elevation of 30°, 38 612 km away. Find the delay from the station to the satellite, and the delay of one hop between two such stations.",
+          "Find the period of an O3b satellite 8062 km above the earth, with $R = 6370$ km.",
         ], { ordered: true })],
         answer: [L([
-          "2 W = 33.0 dBm; $\\text{EIRP} = 44.0$ dBm = 25.2 W; $S = 2.0\\times10^{-6}$ W/m²",
-          "100.8 dB and 109.6 dB; the difference is 8.8 dB",
-          "$L_{fs} = 118.1$ dB; $P_r = -62.1$ dBm; $M = 25.9$ dB",
+          "$\\lambda = 7.89$ mm, $G = 0.6 \\times 119.4^2 = 8551 = 39.3$ dBi; $\\theta_{3\\text{dB}} = 1.84^\\circ$",
+          "128.7 ms; one hop 257 ms",
+          "$r = 14\\,432$ km, $T = 17\\,254$ s = 4.79 h",
         ], { ordered: true })] },
 
-      { kind: "homework", part: P7, title: "Homework (2)",
+      { kind: "homework", part: P6, title: "Homework (2)",
         blocks: [L([
-          "A layer 300 km high has $f_c = 7$ MHz. Find the angle of incidence and the skip distance (flat earth) at 21 MHz.",
-          "Find the longest line-of-sight path between two antennas 60 m and 20 m high.",
-          "A 1.5 GHz link is 6 km long. Find $r_1$ at 2 km from one end, and the clearance for the 60 % rule.",
+          "A step-index fibre has $n_1 = 1.472$ and $n_2 = 1.465$. Find $\\theta_c$, NA and $\\theta_{\\max}$.",
+          "A 1550 nm link has $P_t = 2$ dBm, $S_{\\min} = -26$ dBm, a required margin of 4 dB, 2 connectors of 0.5 dB, 12 splices of 0.08 dB and $\\alpha = 0.22$ dB/km. Find the longest fibre.",
+          "A TV crew at a concert 3 km from the TV station must send live HD video to the station. There is a line of sight. Choose the medium and give two reasons.",
         ], { ordered: true, start: 4 })],
         answer: [L([
-          "$\\cos\\theta_i = 7/21$, $\\theta_i = 70.5^\\circ$; $d_{\\text{skip}} = 600\\surd8 = 1697$ km",
-          "$d = 4.12(7.75 + 4.47) = 50.3$ km",
-          "$\\lambda = 0.2$ m, $r_1 = 16.3$ m, $0.6r_1 = 9.8$ m",
+          "$\\theta_c = 84.4^\\circ$, $\\text{NA} = 0.143$, $\\theta_{\\max} = 8.2^\\circ$",
+          "$L_{\\max} = (2 + 26 - 4 - 1 - 0.96)/0.22 = 22.04/0.22 = 100$ km",
+          "Microwave link: it is set up in hours on the line of sight, and it carries the high rate of HD video with a short delay.",
         ], { ordered: true, start: 4 })] },
+
+      { kind: "homework", part: P6, title: "Homework (3)",
+        blocks: [L([
+          "A 75 Ω coaxial cable has $C = 67$ pF/m. Find $L$, the speed of the wave and the velocity factor.",
+          "A 5.8 GHz transmitter gives 1 W into 20 m of cable with $\\alpha = 35$ dB/100 m. The antenna has VSWR 1.5. Find the power at the antenna end of the cable, and the power that the antenna accepts.",
+          "Find the cutoff frequency of a WR-28 waveguide with $a = 7.112$ mm. Does it carry 38 GHz?",
+        ], { ordered: true, start: 7 })],
+        answer: [L([
+          "$L = Z_0^2C = 377$ nH/m; $v = 1/(Z_0C) = 1.99\\times10^8$ m/s; VF = 0.66",
+          "30 − 7 = 23 dBm = 200 mW; $|\\Gamma| = 0.2$, so $0.96 \\times 200 = 192$ mW (22.8 dBm) is accepted",
+          "$f_c = 3\\times10^8/0.01422 = 21.1$ GHz; yes, 38 GHz is above $f_c$",
+        ], { ordered: true, start: 7 })] },
     ],
   });
 })();
