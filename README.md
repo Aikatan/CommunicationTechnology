@@ -15,16 +15,16 @@ Website: <https://aikatan.github.io/CommunicationTechnology/>
 | 1 | 01 Fundamentals of Communication Systems |
 | 2 | 02 Signal and System Analysis |
 | 3 | 03 Fourier Series and Fourier Transform |
-| 4 | 04 Sampling and Quantization |
-| 5 | 05 Amplitude Modulation |
-| 6 | 06 Angle Modulation |
+| 4 | 04 Amplitude Modulation |
+| 5 | 05 Angle Modulation |
+| 6 | 06 Sampling and Quantization |
 | 7 | 07 Pulse Modulation and Baseband Coding |
 | 8 | Midterm examination |
 | 9 | 08 Multiplexing |
-| 10 | 09 Noise: Spectrum and Power |
-| 11 | 10 Digital Modulation |
-| 12 | 11 Radio Wave Propagation |
-| 13 | 12 Microwave, Satellite and Fibre-Optic Communication |
+| 10 | 09 Noise and Digital Modulation |
+| 11 | 10 Radio Wave Propagation |
+| 12 | 11 Transmission Lines and Microwave Links |
+| 13 | 12 Satellite and Fibre-Optic Communication |
 | 14 to 16 | Presentations, review and final examination |
 
 Every chapter has the same order: the lesson in parts, each part with worked examples and
@@ -45,8 +45,9 @@ practice; then a summary, the key formulas, the key terms, review questions and 
   slide number in the PowerPoint file and the page number in the PDF.
 - The PDF is for reading and printing. The PowerPoint file can be edited, so you can add
   your own notes to the slides.
-- In the PDF and the PowerPoint file, an interactive figure is a picture of its first
-  setting. Open the same slide on the website to use the figure.
+- In the PDF and the PowerPoint file, an interactive figure is a picture of one setting,
+  without its buttons. A figure with several settings has one slide for each setting and
+  one slide that shows them together. Open the same slide on the website to use the figure.
 - The answers to the practice problems and the review questions are not in the student
   files. They are shown in class.
 
@@ -54,8 +55,12 @@ practice; then a summary, the key formulas, the key terms, review questions and 
 
 ### Instructor mode
 Click **Instructor** in the top bar and sign in. The answers then appear on the slides, and
-**A** (or the **Answer** button) shows or hides the answer of a slide. Click the button again
-to sign out. The mode also ends when the browser tab is closed.
+**A** (or the **Answer** button) shows or hides the answer of a slide. A worked answer opens
+with only its step names (Given, Find, Model, Solve, Check): **Step ›** (or **S** or **]**) shows
+the next step and **‹ Step** (or **[**) hides it again, so that the class can answer each step
+first. The slide arrows still move between slides. In the instructor PowerPoint file every
+step is shown. Click the **Instructor** button again to sign out. The mode also ends when the
+browser tab is closed.
 
 Change the login before the site is public:
 

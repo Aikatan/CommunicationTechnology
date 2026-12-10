@@ -82,7 +82,7 @@
       { kind: "concept", part: P2, title: "Pulse amplitude modulation (PAM)",
         blocks: [L([
           "In <b>PAM</b>, the amplitude of each pulse follows its sample: $A = A_0 + k_a m$. Only the amplitude changes; the width $\\tau$ and the position are fixed.",
-          "<b>Flat-top PAM</b> uses a sample-and-hold circuit (Chapter 4). Each pulse keeps the value of its sample for the time $\\tau$.",
+          "<b>Flat-top PAM</b> uses a sample-and-hold circuit (Chapter 6). Each pulse keeps the value of its sample for the time $\\tau$.",
           "With $A_0 = 0$, the pulses are positive and negative. With $A_0 > k_a|m|_{\\max}$, all pulses are positive (<b>single-polarity PAM</b>).",
           "PAM is the first step of PCM, and it is used to share a channel in time (Chapter 8).",
         ])] },
@@ -91,7 +91,7 @@
         blocks: [L([
           "A low-pass filter with the cutoff $W$ recovers $m(t)$ from the PAM pulses, if $f_s > 2W$.",
           "The output is the average of the pulses: about $\\tau/T_s$ times the message. The ratio $\\tau/T_s$ is the <b>duty cycle</b>.",
-          "Flat-top pulses also make the high frequencies a little smaller (the aperture effect, Chapter 4).",
+          "Flat-top pulses also make the high frequencies a little smaller (the aperture effect, Chapter 6).",
           "Noise adds directly to the pulse amplitudes. The receiver cannot separate it from the message, so PAM is sensitive to noise.",
         ])] },
 
@@ -279,7 +279,7 @@
       /* ---------------- 5. PCM ---------------- */
       { kind: "concept", part: P5, title: "Pulse code modulation (PCM)",
         blocks: [L([
-          "<b>PCM</b> sends each sample as a binary code. The transmitter samples $m(t)$, quantizes each sample to one of $L = 2^n$ levels, and encodes the level as $n$ bits (Chapter 4).",
+          "<b>PCM</b> sends each sample as a binary code. The transmitter samples $m(t)$, quantizes each sample to one of $L = 2^n$ levels, and encodes the level as $n$ bits (Chapter 6).",
           "The bits are sent one after another as pulses: a serial bit stream.",
           "The receiver decides whether each pulse is 1 or 0, decodes each code to its level, and a DAC and a low-pass filter give $m(t)$.",
           "Only the decision 1 or 0 must be correct. Repeaters regenerate the bits, so noise does not build up along the link.",
@@ -296,7 +296,7 @@
           T("A PCM signal with $n$ bits per sample and the sampling rate $f_s$ has the <b>bit rate</b> $R_b$ and the <b>bit duration</b> $T_b$:"),
           M("R_b = nf_s \\ \\ \\text{(bit/s)}, \\qquad T_b = \\frac{1}{R_b} = \\frac{T_s}{n}"),
           L([
-            "The smallest bandwidth that can carry $R_b$ bits per second is $B_{\\min} = R_b/2$ (the Nyquist bandwidth, Chapter 10).",
+            "The smallest bandwidth that can carry $R_b$ bits per second is $B_{\\min} = R_b/2$ (the Nyquist bandwidth, Chapter 9).",
             "Rectangular pulses need more: the main lobe of their spectrum ends at $R_b$.",
             "Telephone speech (G.711): $f_s = 8\\kHz$ and $n = 8$, so $R_b = 64$ kbit/s.",
           ]),

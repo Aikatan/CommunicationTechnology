@@ -31,6 +31,12 @@
   B.EX = (rows, o) => Object.assign({ type: "steps", rows }, o);
   B.Q = (q, options, ans, o) => Object.assign({ type: "mcq", q, options, ans }, o);
   B.SP = (px) => ({ type: "space", px });
+  // the source line under a picture from the internet: "Source: <url> (<author, licence>)"
+  // a picture source, for the slide's src list (small footnote): SRC(url, "author, licence", { lab: "Left" })
+  B.SRC = (url, by, o) => {
+    const { lab, ...rest } = o || {};
+    return Object.assign({ type: "text", cls: "src", html: (lab || "Source") + ": <a href=\"" + url + "\" target=\"_blank\" rel=\"noopener\">" + url.replace(/^https?:\/\//, "") + "</a>" + (by ? " (" + by + ")" : "") }, rest);
+  };
 
   const R = {};
 
@@ -72,7 +78,9 @@
   };
 
   R.widget = (b, ctx) => {
-    const host = h("div", { class: "w" + (b.cfg.framed ? " framed" : "") });
+    // cfg.fixed: one state of the widget on its own slide; its choice buttons and slider
+    // tracks are hidden (the read-outs stay), so the slide works the same in PowerPoint
+    const host = h("div", { class: "w" + (b.cfg.framed ? " framed" : "") + (b.cfg.fixed ? " w-fixed" : "") });
     if (b.cfg.w) host.style.width = b.cfg.w + "px";
     const fn = App.widgets[b.name];
     if (!fn) { host.appendChild(h("p", { class: "bad" }, "Unknown widget: " + b.name)); return host; }

@@ -76,27 +76,48 @@
       }
       (s.blocks || []).forEach((b) => body.appendChild(App.renderBlock(b, ctx)));
       (s.bottom || []).forEach((b) => body.appendChild(App.renderBlock(b, ctx)));
+      // picture sources: small footnotes at the foot of the slide
+      (s.src || []).forEach((b, i) => {
+        const e = App.renderBlock(b, ctx);
+        e.classList.add("foot");
+        if (!i) e.classList.add("foot-first");
+        body.appendChild(e);
+      });
       if (s.answer) {
         const box = h("div", { class: "answer ans-hidden", "data-x": "answer" }, h("div", { class: "ans-lab" }, "Answer"));
         s.answer.forEach((b) => box.appendChild(App.renderBlock(b, ctx)));
         const target = (colEls && s.answerCol != null && colEls[s.answerCol]) || body;
         target.appendChild(box);
+        // a worked answer (EX) is shown one step at a time with the step buttons: the labels
+        // (Given, Find, Model, Solve, Check) stay, the step bodies count as answer steps
+        box.querySelectorAll("[data-frag]").forEach((e) => {
+          if (!e.classList.contains("st-lab")) e.dataset.astep = e.dataset.frag;
+          delete e.dataset.frag;
+        });
       }
     }
 
     const fragEls = [...el.querySelectorAll("[data-frag]")];
     const frags = fragEls.reduce((m, e) => Math.max(m, +e.dataset.frag), 0);
+    const stepEls = [...el.querySelectorAll("[data-astep]")];
+    const asteps = stepEls.reduce((m, e) => Math.max(m, +e.dataset.astep), 0);
     const hasAnswer = !!(s.answer || el.querySelector(".mcq-opt[data-right]"));
     return {
-      el, frags, widgets: ctx.widgets, hasAnswer, frag: 0, answer: false,
+      el, frags, asteps, widgets: ctx.widgets, hasAnswer, frag: 0, astep: 0, answer: false,
       setFrag(n) {
         this.frag = n;
         fragEls.forEach((e) => e.classList.toggle("frag-off", +e.dataset.frag > n));
+      },
+      setAStep(n) {
+        this.astep = Math.max(0, Math.min(asteps, n));
+        stepEls.forEach((e) => e.classList.toggle("frag-off", +e.dataset.astep > this.astep));
       },
       setAnswer(on) {
         this.answer = on;
         el.querySelectorAll(".answer").forEach((a) => a.classList.toggle("ans-hidden", !on));
         el.querySelectorAll(".mcq-opt[data-right]").forEach((o) => o.classList.toggle("right", on));
+        // a printed or exported answer shows every step; on screen the steps start hidden
+        this.setAStep(on && App.isStatic ? asteps : 0);
       },
     };
   };
@@ -121,8 +142,10 @@
     const prog = h("div", { class: "nav-prog" }, h("span"));
     const count = h("span", { class: "nav-count" });
     const ansBtn = h("button", { class: "nav-btn", title: "Show or hide the answer (A)", hidden: true }, "Answer");
+    const stepBack = h("button", { class: "nav-btn step", title: "Hide the last answer step ([)", hidden: true }, "‹ Step");
+    const stepFwd = h("button", { class: "nav-btn step", title: "Show the next answer step (] or S)", hidden: true }, "Step ›");
     const next = h("button", { class: "nav-btn primary", title: "Next (→ or Space)" }, "Next ›");
-    const nav = h("div", { class: "deck-nav" }, prev, outline, loc, prog, count, ansBtn, next);
+    const nav = h("div", { class: "deck-nav" }, prev, outline, loc, prog, count, ansBtn, stepBack, stepFwd, next);
     view.appendChild(nav);
 
     const cache = [];
@@ -148,8 +171,25 @@
       loc.textContent = s.cover ? ch.title : (s.part || ch.title);
       ansBtn.hidden = !(App.instructor && S.hasAnswer);
       ansBtn.classList.toggle("primary", false);
+      stepButtons();
       if (!App.isStatic) history.replaceState(null, "", "#/c/" + ch.id + "/" + (D.i + 1));
     }
+    // the step buttons appear while a worked answer is open
+    function stepButtons() {
+      const S = D.cur, on = !!(App.instructor && S && S.answer && S.asteps);
+      stepBack.hidden = stepFwd.hidden = !on;
+      if (!on) return;
+      stepBack.disabled = S.astep <= 0;
+      stepFwd.disabled = S.astep >= S.asteps;
+      stepFwd.textContent = S.astep >= S.asteps ? "Step " + S.asteps + "/" + S.asteps : "Step " + (S.astep + 1) + "/" + S.asteps + " ›";
+    }
+    D.answerStep = function (dir) {
+      const S = D.cur;
+      if (!App.instructor || !S.hasAnswer || !S.asteps) return;
+      if (!S.answer) { S.setAnswer(true); S.setFrag(S.frags); ansBtn.classList.toggle("primary", true); }
+      else S.setAStep(S.astep + dir);
+      stepButtons();
+    };
     D.draw = draw;
     D.redraw = () => { cache.length = 0; D.cur = null; draw(1); };
 
@@ -173,12 +213,15 @@
       D.cur.setAnswer(!D.cur.answer);
       if (D.cur.answer) D.cur.setFrag(D.cur.frags);
       ansBtn.classList.toggle("primary", D.cur.answer);
+      stepButtons();
     };
     D.jump = function (i) { D.i = Math.max(0, Math.min(slides.length - 1, i)); draw(1); };
 
     prev.addEventListener("click", () => D.key(-1));
     next.addEventListener("click", () => D.key(1));
     ansBtn.addEventListener("click", () => { D.toggleAnswer(); ansBtn.blur(); });
+    stepBack.addEventListener("click", () => { D.answerStep(-1); stepBack.blur(); });
+    stepFwd.addEventListener("click", () => { D.answerStep(1); stepFwd.blur(); });
     outline.addEventListener("click", () => openOutline());
 
     function openOutline() {
@@ -224,6 +267,8 @@
     else if (k === "End") { e.preventDefault(); D.jump(D.slides.length - 1); }
     else if (k === "o" || k === "O" || k === "Escape") { if (k !== "Escape" || !document.fullscreenElement) { e.preventDefault(); D.openOutline(); } }
     else if (k === "a" || k === "A") { e.preventDefault(); D.toggleAnswer(); }
+    else if (k === "]" || k === "s" || k === "S") { e.preventDefault(); D.answerStep(1); }
+    else if (k === "[") { e.preventDefault(); D.answerStep(-1); }
     else if (k === "f" || k === "F") { e.preventDefault(); App.toggleFullscreen(); }
     else if (k === "b" || k === "B" || k === ".") { e.preventDefault(); App.toggleBlack(); }
   });

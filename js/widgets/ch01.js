@@ -54,7 +54,7 @@
     for (let i = 0; i < 4; i++) C.arrowLine(B[i][0] + B[i][1] + 4, y + bh / 2, B[i + 1][0] - 4, y + bh / 2);
     // noise into the channel
     C.arrowLine(547, 38, 547, y - 6, "");
-    C.label(547, 20, "noise, distortion, interference", "c", "dim");
+    C.label(547, 20, "noise, interference", "c", "dim");
     // small waveforms above the arrows: message, modulated, received, recovered
     const glyph = (x0, kind) => {
       let d = "";
@@ -89,34 +89,100 @@
   };
 
   /* 4. impairments on a binary signal */
-  W.impair = function (host, cfg) {
+  // a second-order low-pass (damping 0.6, natural frequency wn in rad per bit): the response of
+  // filters and amplifiers with limited bandwidth. Round edges and about 10 % overshoot.
+  const lowpass2 = (x, dtBit, wn, zeta) => {
+    const sub = 8, dt = dtBit / sub;
+    let y = x[0], v = 0;
+    return x.map((u) => { for (let k = 0; k < sub; k++) { v += (wn * wn * (u - y) - 2 * zeta * wn * v) * dt; y += v * dt; } return y; });
+  };
+  const IMP = (function () {
     const bits = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0];
     const N = 1000, T = bits.length;
     const ts = D.linspace(0, T, N);
     const ideal = ts.map((t) => (bits[Math.min(T - 1, Math.floor(t))] ? 1 : -1));
     const r = D.rng(11), noise = ts.map(() => D.gauss(r));
+    // modest sizes, as in a working link: each impairment is easy to see, none hides the bits
+    const A = Math.pow(10, -4 / 20), IA = 0.2, IF = 2, NS = 0.08;   // loss 4 dB
+    const dist = () => lowpass2(ideal, T / (N - 1), TAU * 2.5, 0.65);
     const make = {
       ideal: () => ideal,
-      atten: () => ideal.map((v) => 0.35 * v),
-      dist: () => { let y = -1; const tau = 0.35, dt = T / N; return ideal.map((v) => (y += (v - y) * dt / tau)); },
-      interf: () => ideal.map((v, i) => v + 0.45 * Math.sin(TAU * 2.6 * ts[i])),
-      noise: () => ideal.map((v, i) => v + 0.32 * noise[i]),
+      atten: () => ideal.map((v) => A * v),
+      dist,
+      interf: () => ideal.map((v, i) => v + IA * Math.sin(TAU * IF * ts[i])),
+      noise: () => ideal.map((v, i) => v + NS * noise[i]),
+      // all four at once: smaller, round edges, plus the sine wave and the noise
+      all: () => dist().map((v, i) => A * v + IA * Math.sin(TAU * IF * ts[i]) + NS * noise[i]),
     };
-    const NOTE = {
-      ideal: "The transmitted binary signal: +1 for a 1 and −1 for a 0.",
-      atten: "<b>Attenuation</b>: the whole signal becomes smaller. An amplifier restores the size.",
-      dist: "<b>Distortion</b>: the channel changes the shape. The edges become slow and round.",
-      interf: "<b>Interference</b>: another signal (here a sine wave) adds to the message signal.",
-      noise: "<b>Noise</b>: a random signal adds to the message signal. It cannot be removed completely.",
-    };
-    const P = App.plot(host, { w: App.BW, h: 360, x: [0, T], y: [-1.7, 1.7], xticks: [[0, "0"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [10, "10"]], yticks: [-1, 0, 1], xlabel: "bit", xaxis: "zero", pad: { l: 64, r: 24, t: 16, b: 44 } });
+    return { T, ts, ideal, noise, make };
+  })();
+  const IMP_NOTE = {
+    ideal: "The transmitted binary signal: +1 for a 1 and −1 for a 0.",
+    atten: "<b>Attenuation</b>: the whole signal becomes smaller. An amplifier restores the size.",
+    dist: "<b>Distortion</b>: the equipment changes the shape. The edges become round.",
+    interf: "<b>Interference</b>: another signal (here a sine wave) adds to the message signal.",
+    noise: "<b>Noise</b>: a random signal adds to the message signal. It cannot be removed completely.",
+    all: "<b>All four</b>: smaller, round edges, a sine wave and a little noise. Each bit can still be read.",
+  };
+  W.impair = function (host, cfg) {
+    const { T, ts, ideal, make } = IMP;
+    const P = App.plot(host, { w: App.BW, h: cfg.h || 360, x: [0, T], y: [-1.5, 1.5], xticks: [[0, "0"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [10, "10"]], yticks: [-1, 0, 1], xlabel: "bit", xaxis: "zero", pad: { l: 64, r: 24, t: 16, b: 44 } });
     P.line(ts, ideal, "sd pl-dash pl-thin");
     const path = P.line(ts, ideal, "s1");
+    // one impairment on its own slide: no buttons, the slide text explains it
+    if (cfg.fixed) { P.set(path, ts, make[cfg.start || "noise"]()); return null; }
     const note = ui.read("");
-    const seg = ui.seg([["ideal", "Ideal"], ["atten", "Attenuation"], ["dist", "Distortion"], ["interf", "Interference"], ["noise", "Noise"]], cfg.start || "noise", (v) => show(v));
-    function show(v) { P.set(path, ts, make[v]()); note.set(NOTE[v]); }
+    const seg = ui.seg([["ideal", "Ideal"], ["atten", "Attenuation"], ["dist", "Distortion"], ["interf", "Interference"], ["noise", "Noise"], ["all", "All four"]], cfg.start || "noise", (v) => show(v));
+    function show(v) { P.set(path, ts, make[v]()); note.set(IMP_NOTE[v]); }
     host.append(ui.row(seg), h("div", { class: "as-note" }, note.el));
     show(seg.get());
+    return null;
+  };
+
+  /* 4b. the four impairments on one received signal, each with its own slider (a summary figure).
+     Export shows the start values: attenuation 4 dB, distortion from a bandwidth of 2.5 x bit rate, 0.2 V sine, 0.08 V rms noise. */
+  W.impairMix = function (host, cfg) {
+    const { T, ts, ideal, noise } = IMP;
+    const P = App.plot(host, { w: App.BW, h: cfg.h || 320, x: [0, T], y: [-1.5, 1.5], xticks: [[0, "0"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [10, "10"]], yticks: [-1, 0, 1], xlabel: "bit", xaxis: "zero", pad: { l: 64, r: 24, t: 12, b: 44 } });
+    P.line(ts, ideal, "sd pl-dash pl-thin");
+    const path = P.line(ts, ideal, "s1");
+    // one slider per impairment, each worse to the right. Distortion is set by the bandwidth of the
+    // equipment, so its slider runs from wide (8 x bit rate) to narrow (0.8 x bit rate).
+    const sL = ui.slider("Attenuation:", { min: 0, max: 12, step: 1, value: 4, digits: 0, unit: "dB", w: 170 }, () => draw());
+    const sB = ui.slider("Distortion: bandwidth", { min: -8, max: -0.8, step: 0.1, value: -2.5, fmt: (v) => (-v).toFixed(1), unit: "× bit rate", w: 170 }, () => draw());
+    const sI = ui.slider("Interference:", { min: 0, max: 0.5, step: 0.02, value: 0.2, digits: 2, unit: "V", w: 170 }, () => draw());
+    const sN = ui.slider("Noise:", { min: 0, max: 0.3, step: 0.01, value: 0.08, digits: 2, unit: "V rms", w: 170 }, () => draw());
+    function draw() {
+      const a = Math.pow(10, -sL.get() / 20), wn = TAU * -sB.get(), ia = sI.get(), ns = sN.get();
+      const d = lowpass2(ideal, T / (ts.length - 1), wn, 0.65);
+      P.set(path, ts, d.map((v, i) => a * v + ia * Math.sin(TAU * 2 * ts[i]) + ns * noise[i]));
+    }
+    host.append(ui.row(sL, sB), ui.row(sI, sN));
+    draw();
+    return null;
+  };
+
+  /* 4c. two kinds of distortion in equipment: too little bandwidth, and a non-linear amplifier */
+  W.distortKinds = function (host) {
+    const row = h("div", { class: "s-row", style: { gap: "40px" } });
+    host.appendChild(row);
+    const w = (App.BW - 40) / 2;
+    const a = h("div", { class: "s-col", style: { gap: "4px" } }, head("Too little bandwidth: round edges"));
+    const b = h("div", { class: "s-col", style: { gap: "4px" } }, head("Amplifier driven too hard: flat tops"));
+    row.append(a, b);
+    // left: five bits through the low-pass response of 4.
+    const bits = [1, 0, 1, 1, 0], N = 500;
+    const ts = D.linspace(0, bits.length, N);
+    const x = ts.map((t) => (bits[Math.min(bits.length - 1, Math.floor(t))] ? 1 : -1));
+    const P1 = App.plot(a, { w, h: 330, x: [0, 5], y: [-1.6, 1.6], xticks: [[0, ""], [5, ""]], yticks: [[-1, "−1"], [1, "1"]], xaxis: "zero", pad: { l: 52, r: 24, t: 12, b: 12 } });
+    P1.line(ts, x, "sd pl-dash pl-thin");
+    P1.line(ts, lowpass2(x, 5 / (N - 1), 14, 0.6), "s1");
+    // right: a sine wave through an amplifier that saturates at +-1
+    const tt = D.linspace(0, 2, N);
+    const vin = tt.map((t) => 1.5 * Math.sin(TAU * t));
+    const P2 = App.plot(b, { w, h: 330, x: [0, 2], y: [-1.6, 1.6], xticks: [[0, ""], [2, ""]], yticks: [[-1, "−1"], [1, "1"]], xaxis: "zero", pad: { l: 52, r: 24, t: 12, b: 12 } });
+    P2.line(tt, vin, "sd pl-dash pl-thin");
+    P2.line(tt, vin.map((v) => Math.max(-1, Math.min(1, v))), "s2");
     return null;
   };
 
@@ -203,18 +269,32 @@
     const nb = bits.length, spb = 64, N = nb * spb, r = 1000, fs = r * spb;
     const ts = D.linspace(0, nb, N).map((_, i) => i / spb);   // time in ms (one bit = 1 ms)
     const x = ts.map((t) => (bits[Math.floor(t)] ? 1 : 0));
+    const lp = (B) => {
+      const re = x.slice(), im = new Array(N).fill(0);
+      D.fft(re, im);
+      for (let k = 0; k < N; k++) { const f = (k <= N / 2 ? k : N - k) * fs / N; if (f > B) { re[k] = 0; im[k] = 0; } }
+      D.fft(re, im, true);
+      return re;
+    };
+    const verdict = (B) => (B < 500 ? "$B < r/2$ = 500 Hz: <span class='bad'>the pulses run together</span>" : B < 1000 ? "$B \\ge r/2$ = 500 Hz: the bits can be read" : "$B \\ge r$ = 1000 Hz: the pulses keep their shape");
+    // all: three bandwidths one above the other, for a slide without buttons
+    if (cfg.all) {
+      (cfg.all.length ? cfg.all : [250, 500, 1500]).forEach((B) => {
+        const P = App.plot(host, { w: App.BW, h: 140, x: [0, 12], y: [-0.4, 1.4], xticks: [[0, ""], [12, ""]], yticks: [], pad: { l: 24, r: 190, t: 6, b: 6 }, grid: false, yaxisLine: false });
+        P.line(ts, x, "sd pl-dash pl-thin");
+        P.line(ts, lp(B), "s1");
+        P.labelPx(App.BW, 70, "$B$ = " + App.fmtHz(B), "r");
+      });
+      return null;
+    }
     const P = App.plot(host, { w: App.BW, h: 380, x: [0, 12], y: [-0.4, 1.4], xticks: [0, 2, 4, 6, 8, 10, 12], yticks: [0, 1], xlabel: "$t$ (ms)", pad: { l: 64, r: 24, t: 16, b: 44 } });
     P.line(ts, x, "sd pl-dash pl-thin");
     const path = P.line(ts, x, "s1");
     const read = ui.read("");
     const sl = ui.slider("$B$ =", { min: 125, max: 3000, step: 125, value: cfg.B || 500, fmt: (v) => App.fmtHz(v), w: 340 }, (v) => draw(v));
     function draw(B) {
-      const re = x.slice(), im = new Array(N).fill(0);
-      D.fft(re, im);
-      for (let k = 0; k < N; k++) { const f = (k <= N / 2 ? k : N - k) * fs / N; if (f > B) { re[k] = 0; im[k] = 0; } }
-      D.fft(re, im, true);
-      P.set(path, ts, re);
-      read.set(B < 500 ? "$B < r/2$ = 500 Hz: <span class='bad'>the pulses run together</span>" : B < 1000 ? "$B \\ge r/2$ = 500 Hz: the bits can be read" : "$B \\ge r$ = 1000 Hz: the pulses keep their shape");
+      P.set(path, ts, lp(B));
+      read.set(verdict(B));
     }
     host.append(ui.row(sl, read));
     draw(sl.get());
@@ -251,6 +331,21 @@
     let ph = 0;
     const fm = ts.map((t, i) => { const v = Math.cos(ph); ph += TAU * (fc + 6 * m[i]) * (T / (N - 1)); return v; });
     const pm = ts.map((t, i) => Math.cos(TAU * fc * t + 2.2 * m[i]));
+    // all: the message and the three modulated carriers one above the other
+    if (cfg.all) {
+      const row = (ys, hgt, lab, cls) => {
+        const P = App.plot(host, { w: App.BW, h: hgt, x: [0, T], y: [-1.8, 1.8], xticks: [[0, ""], [T, ""]], yticks: [], xaxis: "zero", pad: { l: 110, r: 24, t: 4, b: 4 }, grid: false });
+        P.line(ts, ys, cls);
+        P.labelPx(0, hgt / 2, lab, "l");
+        return P;
+      };
+      row(m.map((v) => 1.4 * v), 92, "$m(t)$", "s2");
+      const pa = row(am, 118, "AM", "s1 pl-thin");
+      pa.line(ts, m.map((v) => 1 + 0.6 * v), "s2 pl-dash pl-thin");
+      row(fm, 118, "FM", "s1 pl-thin");
+      row(pm, 118, "PM", "s1 pl-thin");
+      return null;
+    }
     const P1 = App.plot(host, { w: App.BW, h: 150, x: [0, T], y: [-1.3, 1.3], xticks: [[0, ""], [T, ""]], yticks: [], xaxis: "zero", ylabel: "", pad: { l: 64, r: 24, t: 8, b: 8 }, grid: false });
     P1.line(ts, m, "s2");
     P1.labelPx(0, 75, "$m(t)$", "l");
@@ -269,7 +364,7 @@
       P2.set(path, ts, v === "am" ? am : v === "fm" ? fm : pm);
       P2.clear(env);
       if (v === "am") { P2.line(ts, m.map((x) => 1 + 0.6 * x), "s2 pl-dash pl-thin", env); P2.line(ts, m.map((x) => -(1 + 0.6 * x)), "s2 pl-dash pl-thin", env); }
-      note.set(NOTE[v]);
+      if (!cfg.fixed) note.set(NOTE[v]);
     }
     host.append(ui.row(seg, note));
     show(seg.get());
@@ -310,6 +405,76 @@
     return null;
   };
 
+  /* 10b. a quarter-wave antenna and the wave it sends, drawn to scale next to an object of known
+     size. The antenna always has the same height in pixels (it is always lambda/4); the object
+     shows how large lambda/4 really is. */
+  const ANT = {
+    am: { f: 1e6, name: "AM radio", m: 60, obj: "building", lab: "a 20-storey building, 60 m", short: "building, 60 m" },
+    fm: { f: 1e8, name: "FM radio", m: 1.7, obj: "person", lab: "a person, 1.7 m", short: "person, 1.7 m" },
+    mob: { f: 9e8, name: "Mobile phone", m: 0.15, obj: "phone", lab: "a phone, 15 cm", short: "phone, 15 cm" },
+    wifi: { f: 2.4e9, name: "Wi-Fi", m: 0.026, obj: "coin", lab: "a 10-baht coin, 26 mm", short: "coin, 26 mm" },
+  };
+  function antScene(host, key, o) {
+    const p = ANT[key], lam = D.C / p.f, k = o.L / (lam / 4);   // pixels per metre
+    const C = App.canvas(host, o.w, o.h);
+    const g = o.h - o.bottom, ax = o.ax;
+    C.add(sv("line", { x1: 0, y1: g, x2: o.w, y2: g, class: "bd-wire" }));
+    // the object, standing on the ground at the right
+    const hp = p.m * k, ox = o.w - o.objW;
+    if (p.obj === "building") {
+      const bw = Math.max(40, hp * 0.45), bx = ox + (o.objW - bw) / 2;
+      C.add(sv("rect", { x: bx, y: g - hp, width: bw, height: hp, class: "bd-box" }));
+      for (let y = g - hp + 8; y < g - 10; y += 12) C.add(sv("line", { x1: bx + 8, y1: y, x2: bx + bw - 8, y2: y, class: "pl-line sd pl-thin", style: "stroke-dasharray:6 6" }));
+    } else if (p.obj === "person") {
+      const cx = ox + o.objW / 2, u = hp / 8;   // head = 1/8 of the height
+      C.add(sv("circle", { cx, cy: g - hp + u / 2, r: u / 2, class: "fd" }));
+      C.add(sv("path", { d: "M" + cx + "," + (g - hp + u * 1.1) + " V" + (g - u * 3.8) + " M" + (cx - u * 1.2) + "," + (g - hp + u * 3.2) + " L" + cx + "," + (g - hp + u * 1.8) + " L" + (cx + u * 1.2) + "," + (g - hp + u * 3.2) + " M" + (cx - u * 0.8) + "," + g + " L" + cx + "," + (g - u * 3.8) + " L" + (cx + u * 0.8) + "," + g, class: "pl-line sd", style: "stroke-width:" + Math.max(4, u * 0.45) + ";stroke-linecap:round;stroke-linejoin:round;fill:none" }));
+    } else if (p.obj === "phone") {
+      const pw = hp * 0.47, px = ox + (o.objW - pw) / 2;
+      C.add(sv("rect", { x: px, y: g - hp, width: pw, height: hp, rx: pw * 0.15, class: "bd-box" }));
+      C.add(sv("rect", { x: px + pw * 0.1, y: g - hp + hp * 0.08, width: pw * 0.8, height: hp * 0.8, rx: 4, class: "f1", style: "opacity:.18" }));
+    } else {
+      C.add(sv("circle", { cx: ox + o.objW / 2, cy: g - hp / 2, r: hp / 2, class: "f2", style: "opacity:.3" }));
+      C.add(sv("circle", { cx: ox + o.objW / 2, cy: g - hp / 2, r: hp / 2, class: "pl-line s2 pl-thin", style: "fill:none" }));
+    }
+    C.label(o.w, g + 6, o.small ? p.short : p.lab, "tr", "dim");
+    // the wave that leaves the antenna: one wavelength is 4 antenna heights
+    const yc = g - o.L / 2, A = o.L * 0.42, lpx = 4 * o.L, x0 = ax + 12, x1 = ox - 24;
+    const wave = C.add(sv("path", { d: "", class: "pl-line s1 pl-thin" }));
+    const draw = (ph) => {
+      let d = "";
+      for (let x = x0; x <= x1; x += 2) d += (d ? "L" : "M") + x + "," + (yc - A * Math.sin(TAU * (x - x0) / lpx - ph)).toFixed(1);
+      wave.setAttribute("d", d);
+    };
+    // the antenna on its feed point
+    C.add(sv("line", { x1: ax, y1: g, x2: ax, y2: g - o.L, class: "pl-line s2", style: "stroke-width:8;stroke-linecap:round" }));
+    C.add(sv("path", { d: "M" + (ax - 10) + "," + g + " l10,-14 l10,14 z", class: "f2" }));
+    if (o.small) {
+      C.label(0, 0, "<b>" + p.name + ", " + App.fmtHz(p.f) + "</b>: $\\lambda/4$ = " + App.fmtLen(lam / 4), "tl");
+    } else {
+      C.label(ax - 18, g - o.L / 2, "$\\lambda/4$ = " + App.fmtLen(lam / 4), "r");
+      const by = yc - A - 26;
+      C.add(sv("path", { d: "M" + x0 + "," + (by + 8) + " V" + by + " H" + (x0 + lpx) + " V" + (by + 8), class: "pl-line sd pl-thin", style: "fill:none" }));
+      C.label(x0 + lpx / 2, by - 4, "$\\lambda$ = " + App.fmtLen(lam), "b");
+    }
+    draw(0);
+    return draw;
+  }
+  W.antennaWave = function (host, cfg) {
+    const keys = cfg.all ? ["am", "fm", "mob", "wifi"] : [cfg.start || "fm"];
+    let draws;
+    if (cfg.all) {
+      const grid = h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px 40px" } });
+      host.appendChild(grid);
+      grid.style.gap = "8px 40px";
+      draws = keys.map((k) => { const cell = h("div"); grid.appendChild(cell); return antScene(cell, k, { w: (App.BW - 40) / 2, h: 204, L: 56, bottom: 40, ax: 60, objW: 110, small: true }); });
+    } else {
+      draws = [antScene(host, keys[0], { w: App.BW, h: 400, L: 110, bottom: 48, ax: 250, objW: 150 })];
+    }
+    const loop = App.anim.loop((t) => draws.forEach((d) => d(TAU * 0.6 * t)));
+    return { onShow: () => loop.start(), onHide: () => loop.stop() };
+  };
+
   /* 11. frequency assignment: stations side by side; a band-pass filter selects one */
   W.fdmBands = function (host, cfg) {
     const P = App.plot(host, { w: App.BW, h: 330, x: [0, 10], y: [0, 1.5], xticks: [[2, "$f_1$"], [4, "$f_2$"], [6, "$f_3$"], [8, "$f_4$"]], yticks: [], xlabel: "$f$", pad: { l: 30, r: 24, t: 54, b: 44 }, grid: false, yaxisLine: false });
@@ -328,7 +493,7 @@
       P.line([fc - 0.9, fc - 0.9, fc + 0.9, fc + 0.9], [0, 1.15, 1.15, 0], "s5 pl-dash", g);
       note.set("Dashed: the band-pass filter at $f_" + k + "$.");
     }
-    host.append(ui.row(h("span", null, "Tune the receiver to station"), seg, note));
+    host.append(App.isStatic || cfg.fixed ? ui.row(note) : ui.row(h("span", null, "Tune the receiver to station"), seg, note));
     show(seg.get());
     return null;
   };

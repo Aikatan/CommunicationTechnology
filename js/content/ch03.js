@@ -1,23 +1,37 @@
 /* Chapter 3 - Fourier Series and Fourier Transform */
 (function () {
   const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Fourier series", P2 = "Power and bandwidth", P3 = "The Fourier transform", P4 = "Transform pairs",
-    P5 = "Properties", P6 = "Modulation", P7 = "Applications", P8 = "Chapter review";
+  const P1 = "Harmonics", P2 = "RMS value and distortion", P3 = "The Fourier transform", P4 = "Bandwidth",
+    P5 = "Transform pairs", P6 = "Choosing a Fourier tool", P7 = "Modulation", P8 = "Chapter review";
 
   App.registerChapter({
     id: "03", week: 3, title: "Fourier Series and Fourier Transform",
     slides: [
-      /* ---------------- 1. Fourier series ---------------- */
-      { kind: "concept", part: P1, title: "Periodic signals and the Fourier series",
+      /* ---------------- 1. Harmonics ---------------- */
+      { kind: "concept", part: P1, title: "Periodic signals are sums of harmonics",
         blocks: [
-          T("A periodic signal with the period $T_0$ has the <b>fundamental frequency</b> $f_0 = 1/T_0$. It is a <b>Fourier series</b>: a DC term plus sinusoids at the <b>harmonics</b> $nf_0$."),
-          M(["x(t) = A_0 + \\sum_{n=1}^{\\infty} A_n\\cos(2\\pi n f_0 t + \\phi_n) = \\sum_{n=-\\infty}^{\\infty} c_n\\, e^{j2\\pi n f_0 t}",
-            "c_n = \\frac{1}{T_0}\\int_{T_0} x(t)\\, e^{-j2\\pi n f_0 t}\\, dt"]),
+          T("A periodic signal repeats every period $T_0$. Its <b>fundamental frequency</b> is $f_0 = 1/T_0$. The <b>Fourier series</b> writes it as a DC term plus sinusoids at the <b>harmonics</b> $nf_0$:"),
+          M("x(t) = A_0 + \\sum_{n=1}^{\\infty} A_n\\cos(2\\pi n f_0 t + \\phi_n)"),
           L([
-            "The spectrum has lines only at the harmonics. The first harmonic, at $f_0$, is the fundamental.",
-            "$c_n$ is the line of the two-sided spectrum at $nf_0$. $c_0 = A_0$ is the DC value, the average of $x(t)$ over one period.",
-            "For $n \\ge 1$, the magnitude of $c_n$ is $A_n/2$, and the angle of $c_n$ is $\\phi_n$.",
+            "$A_0$ is the DC value, the average of $x(t)$ over one period.",
+            "$A_n$ and $\\phi_n$ are the amplitude and the phase of the harmonic $n$. The harmonic 1 is the fundamental.",
+            "The spectrum has lines only at $0$, $f_0$, $2f_0$, $3f_0$ and so on. In the two-sided spectrum of Chapter 2, each harmonic gives two lines of the height $A_n/2$ at $\\pm nf_0$.",
           ]),
+        ] },
+
+      { kind: "concept", part: P1, title: "Harmonics in a power system",
+        blocks: [L([
+          "A <b>linear load</b>, such as a resistive heater, draws a sinusoidal current at 50\u00a0Hz from a sinusoidal voltage.",
+          "A <b>non-linear load</b>, such as the rectifier of a computer, an LED (light-emitting diode) driver or a variable-speed drive, draws a current that is not sinusoidal.",
+          "This current repeats every 20\u00a0ms, so it is a Fourier series with the harmonics 50\u00a0Hz, 100\u00a0Hz, 150\u00a0Hz, 200\u00a0Hz and so on.",
+          "When the negative half-cycle is the mirror image of the positive half-cycle, the even harmonics are zero. A single-phase rectifier then draws mainly 150, 250 and 350\u00a0Hz.",
+          "A three-phase six-pulse rectifier draws mainly the harmonics 5, 7, 11 and 13: 250, 350, 550 and 650\u00a0Hz.",
+        ])] },
+
+      { kind: "visual", part: P1, title: "The current of a computer power supply",
+        blocks: [
+          T("A model of the current $i(t)$ of a computer power supply: it flows only near the peaks of the voltage $v(t)$. Bottom: its harmonics in % of the fundamental."),
+          W("loadCurrent"),
         ] },
 
       { kind: "concept", part: P1, title: "Fourier series of a square wave",
@@ -25,231 +39,421 @@
           T("A square wave switches between $+A$ and $-A$. It is $+A$ in the first half of each period. Its Fourier series is"),
           M("x(t) = \\frac{4A}{\\pi}\\left[\\sin(2\\pi f_0 t) + \\frac{1}{3}\\sin(2\\pi\\, 3f_0 t) + \\frac{1}{5}\\sin(2\\pi\\, 5f_0 t) + \\dots\\right]"),
           L([
-            "Only the odd harmonics are present. The DC value is 0.",
+            "Only the odd harmonics are present, because the two half-cycles are mirror images. The DC value is 0.",
             "The amplitude of the harmonic $n$ is $A_n = 4A/(n\\pi)$. It falls as $1/n$.",
-            "A sum of a few harmonics already looks like a square wave. More harmonics give sharper edges.",
+            "A simple square-wave inverter gives this waveform, so its output contains these harmonics.",
           ]),
         ] },
 
-      { kind: "visual", part: P1, title: "Building a square wave from harmonics",
+      { kind: "visual", part: P1, title: "The fundamental alone",
         blocks: [
-          T("Dashed: the square wave with $A = 1$. Solid: the sum of the harmonics up to $n = N$. Bottom: the one-sided amplitude spectrum."),
-          W("harmonics", { N: 5 }),
+          T("Dashed: a square wave with $A = 1$. Solid: its fundamental, with the peak $4/\\pi = 1.27$. Bottom: the harmonics; the grey ones are not in the sum."),
+          W("harmonics", { N: 1, fixed: true }),
         ] },
 
-      { kind: "example", part: P1, title: "Example: harmonics of a square wave",
-        top: [T("A square wave switches between +5 V and \u22125 V at $f_0 = 1\\kHz$. Find its first three nonzero harmonics.")],
+      { kind: "visual", part: P1, title: "Three harmonics: 1, 3 and 5",
+        blocks: [
+          T("The sum of the harmonics 1, 3 and 5. The shape is already close to the square wave, with ripples on the flat parts."),
+          W("harmonics", { N: 5, fixed: true }),
+        ] },
+
+      { kind: "visual", part: P1, title: "Thirteen harmonics: 1 to 25",
+        blocks: [
+          T("The sum of all odd harmonics up to 25. The edges are steep. The peak stays near 1.18 next to each edge, however many harmonics are added."),
+          W("harmonics", { N: 25, fixed: true }),
+        ] },
+
+      { kind: "visual", part: P1, title: "A square wave from more and more harmonics",
+        blocks: [
+          T("Dashed: the square wave. Solid, from the top: the fundamental only, the harmonics 1 to 5, and the harmonics 1 to 25. More harmonics give steeper edges."),
+          W("harmonics", { all: [1, 5, 25] }),
+        ] },
+
+      { kind: "example", part: P1, title: "Example: harmonics of a square-wave inverter",
+        top: [T("A square-wave inverter switches between +300\u00a0V and \u2212300\u00a0V at 50\u00a0Hz. Find the amplitude and the frequency of the harmonics 1, 3 and 5.")],
         blocks: [EX([
-          ["Given", "$A = 5$ V, $f_0 = 1\\kHz$"],
-          ["Find", "the amplitude, the frequency and the phase of the harmonics 1, 3 and 5"],
-          ["Model", "$A_n = 4A/(n\\pi)$ for odd $n$, and $\\sin\\theta = \\cos(\\theta - 90^\\circ)$"],
-          ["Solve", M(["A_1 = \\frac{20}{\\pi} = 6.37\\V, \\quad A_3 = \\frac{20}{3\\pi} = 2.12\\V, \\quad A_5 = \\frac{20}{5\\pi} = 1.27\\V",
-            "x(t) \\approx 6.37\\cos(2\\pi \\cdot 1000t - 90^\\circ) + 2.12\\cos(2\\pi \\cdot 3000t - 90^\\circ)",
-            "\\qquad\\quad + \\ 1.27\\cos(2\\pi \\cdot 5000t - 90^\\circ) \\ \\text{V}"])],
-          ["Check", "The lines are at 1, 3 and 5 kHz, all with the phase $-90^\\circ$. The fundamental, 6.37 V, is larger than the peak of the square wave."],
+          ["Given", "$A = 300$\u00a0V, $f_0 = 50$\u00a0Hz"],
+          ["Find", "the amplitudes $A_1$, $A_3$ and $A_5$, and their frequencies"],
+          ["Model", "$A_n = 4A/(n\\pi)$ for odd $n$, at the frequency $nf_0$"],
+          ["Solve", M(["A_1 = \\frac{4 \\times 300}{\\pi} = 382\\V \\ \\text{at } 50\\Hz",
+            "A_3 = \\frac{382}{3} = 127\\V \\ \\text{at } 150\\Hz, \\qquad A_5 = \\frac{382}{5} = 76.4\\V \\ \\text{at } 250\\Hz"])],
+          ["Check", "The fundamental, 382\u00a0V, is larger than the 300\u00a0V of the square wave. Its RMS value is $382/1.414 = 270$\u00a0V."],
         ])] },
 
-      { kind: "concept", part: P1, title: "The sinc function",
-        blocks: [
-          M("\\sinc(x) = \\frac{\\sin(\\pi x)}{\\pi x}, \\qquad \\sinc(0) = 1"),
-          W("fnplot", { w: App.BW, h: 270, x: [-5, 5], y: [-0.4, 1.2], xticks: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], yticks: [0, 1], xlabel: "$x$", ylabel: "$\\sinc(x)$", xaxis: "zero", pad: { l: 64, r: 30, t: 44, b: 44 }, curves: [{ f: (x) => App.dsp.sinc(x), cls: "s1", n: 800 }] }),
-          L([
-            "$\\sinc(x) = 0$ at $x = \\pm1, \\pm2, \\pm3$ and so on. The peaks become smaller as $|x|$ grows.",
-            "The lines of a pulse train follow a sinc function. Section 3 shows that the spectrum of one pulse is a sinc function too.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P1, title: "The rectangular pulse train",
-        blocks: [
-          T("A pulse train has the height $A$, the pulse width $\\tau$ and the period $T_0$. The <b>duty cycle</b> is $d = \\tau/T_0$. With a pulse centred at $t = 0$:"),
-          M("c_n = A\\,d\\,\\sinc(nd), \\qquad c_0 = A\\,d"),
-          L([
-            "The lines are at $nf_0$. Their heights follow the envelope $A\\,d\\,\\sinc(f\\tau)$.",
-            "The envelope is zero at $f = 1/\\tau$, $2/\\tau$ and so on. A negative $c_n$ means the phase $180^\\circ$.",
-            "A narrower pulse moves the first zero, $1/\\tau$, to a higher frequency.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P1, title: "Pulse train: duty cycle and spectrum",
-        blocks: [
-          T("Top: the pulse train with $A = 1$ and $T_0 = 1\\ms$. Bottom: the two-sided lines $c_n$ and the envelope $A\\,d\\,\\sinc(f\\tau)$ (dashed)."),
-          W("pulseTrain", { d: 0.25 }),
-        ] },
-
-      { kind: "example", part: P1, title: "Example: spectrum of a pulse train",
-        top: [T("A pulse train has $A = 4$ V, $\\tau = 0.25\\ms$ and $T_0 = 1\\ms$. Find $c_0$ to $c_4$ and the first zero of the envelope.")],
+      { kind: "example", part: P1, title: "More examples: harmonics of a square wave",
         blocks: [EX([
-          ["Given", "$A = 4$ V, $\\tau = 0.25\\ms$, $T_0 = 1\\ms$"],
-          ["Find", "the lines $c_0$ to $c_4$, and the frequency of the first zero"],
-          ["Model", "$d = \\tau/T_0$, $f_0 = 1/T_0$, and $c_n = A\\,d\\,\\sinc(nd)$"],
-          ["Solve", M(["d = 0.25, \\quad f_0 = 1\\kHz, \\quad A\\,d = 1\\V",
-            "c_0 = 1\\V, \\quad c_1 = \\sinc(0.25) = 0.900\\V, \\quad c_2 = 0.637\\V, \\quad c_3 = 0.300\\V, \\quad c_4 = 0",
-            "\\text{first zero at } 1/\\tau = 4\\kHz"])],
-          ["Check", "The line at 4 kHz is zero, because 4 kHz is $1/\\tau$. The one-sided amplitudes $A_n = 2c_n$ are 1.80 V, 1.27 V and 0.60 V."],
+          ["(a)", "A \u00b15\u00a0V square wave at 1\u00a0kHz: $A_1 = 20/\\pi = 6.37$\u00a0V at 1\u00a0kHz, and $A_3 = 6.37/3 = 2.12$\u00a0V at 3\u00a0kHz."],
+          ["(b)", "A \u00b11\u00a0V square wave at 2\u00a0kHz: the harmonic 7 is at 14\u00a0kHz, with $A_7 = 4/(7\\pi) = 0.182$\u00a0V."],
+          ["(c)", "The fundamental of a square wave is 12.73\u00a0V. Then $A = 12.73\\pi/4 = 10$\u00a0V: the square wave is \u00b110\u00a0V, and $A_3 = 12.73/3 = 4.24$\u00a0V."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P1, title: "Practice: harmonics of a square wave",
+        top: [T("A square wave switches between +24\u00a0V and \u221224\u00a0V at 50\u00a0Hz. Find the amplitude and the frequency of the harmonics 1, 3 and 5.")],
+        answer: [EX([
+          ["Given", "$A = 24$\u00a0V, $f_0 = 50$\u00a0Hz"],
+          ["Find", "$A_1$, $A_3$ and $A_5$, and their frequencies"],
+          ["Model", "$A_n = 4A/(n\\pi)$ for odd $n$, at the frequency $nf_0$"],
+          ["Solve", "$A_1 = 96/\\pi = 30.6$\u00a0V at 50\u00a0Hz, $A_3 = 30.6/3 = 10.2$\u00a0V at 150\u00a0Hz, $A_5 = 30.6/5 = 6.11$\u00a0V at 250\u00a0Hz"],
+          ["Check", "The amplitudes fall as $1/n$, and the fundamental is larger than 24\u00a0V, as in the example."],
         ])] },
 
-      { kind: "practice", part: P1, title: "Practice: pulse train",
-        blocks: [
-          T("A pulse train has $A = 10$ V, $\\tau = 0.2\\ms$ and $T_0 = 1\\ms$."),
-          L([
-            "Find the duty cycle, the DC value and $f_0$.",
-            "Find the lines $c_1$, $c_2$ and $c_3$.",
-            "Find the frequency of the first zero of the envelope. How many harmonics are below it?",
-          ], { ordered: true }),
-        ],
-        answer: [L([
-          "$d = 0.2$, $c_0 = 2$ V, $f_0 = 1\\kHz$",
-          "$c_1 = 2\\sinc(0.2) = 1.87$ V, $c_2 = 1.51$ V, $c_3 = 1.01$ V",
-          "$1/\\tau = 5\\kHz$. Four harmonics, at 1, 2, 3 and 4 kHz, are below it.",
-        ], { ordered: true })] },
+      { kind: "practice", part: P1, title: "Practice: design a square-wave inverter",
+        top: [T("A square-wave inverter must give a fundamental of 230\u00a0V RMS at 50\u00a0Hz. Find the voltage $A$ that it must switch, and the RMS value of its harmonic 5.")],
+        answer: [EX([
+          ["Given", "the fundamental $V_1 = 230$\u00a0V RMS, $f_0 = 50$\u00a0Hz"],
+          ["Find", "the switched voltage $A$, and the RMS value $V_5$ of the harmonic 5"],
+          ["Model", "$A_1 = 1.414\\,V_1$, $A_1 = 4A/\\pi$, and $A_5 = A_1/5$"],
+          ["Solve", "$A_1 = 1.414 \\times 230 = 325.3$\u00a0V, $A = \\pi \\times 325.3/4 = 255.5$\u00a0V, $V_5 = 230/5 = 46$\u00a0V at 250\u00a0Hz"],
+          ["Check", "The harmonic 5 is 20\u00a0% of the fundamental: a large distortion for a 230\u00a0V supply."],
+        ])] },
 
-      /* ---------------- 2. Power and bandwidth ---------------- */
-      { kind: "concept", part: P2, title: "Parseval's theorem",
+      { kind: "practice", part: P1, title: "Practice: which harmonics?",
         blocks: [
-          T("The average power of a periodic signal is the sum of the powers of its spectral lines:"),
-          M("P = \\frac{1}{T_0}\\int_{T_0} |x(t)|^2\\,dt = \\sum_{n=-\\infty}^{\\infty} |c_n|^2 = A_0^2 + \\sum_{n=1}^{\\infty} \\frac{A_n^2}{2}"),
+          Q("A load on a 50\u00a0Hz supply draws a current whose negative half-cycle is the mirror image of the positive half-cycle. Which frequencies can the current contain?", [
+            "50, 100, 150 and 200\u00a0Hz", "only 50\u00a0Hz", "50, 150, 250 and 350\u00a0Hz", "25, 75 and 125\u00a0Hz",
+          ], 2),
+          Q("A twelve-pulse rectifier draws the harmonics $n = 12k \\pm 1$, with $k = 1, 2, 3, \\dots$ Which are its two lowest harmonic frequencies on a 50\u00a0Hz supply?", [
+            "250 and 350\u00a0Hz", "550 and 650\u00a0Hz", "600 and 1200\u00a0Hz", "100 and 150\u00a0Hz",
+          ], 1),
+        ] },
+
+      /* ---------------- 2. RMS value and distortion ---------------- */
+      { kind: "concept", part: P2, title: "Power and RMS value from the harmonics",
+        blocks: [
+          T("<b>Parseval's theorem</b>: the average power of a periodic signal is the sum of the powers of its harmonics. In a resistance of 1 \u03a9:"),
+          M("P = A_0^2 + \\frac{A_1^2}{2} + \\frac{A_2^2}{2} + \\dots, \\qquad V_{\\mathrm{rms}} = \\sqrt{V_0^2 + V_1^2 + V_2^2 + \\dots}"),
           L([
-            "Each line carries the power $|c_n|^2$. The two lines at $\\pm nf_0$ together carry $A_n^2/2$.",
-            "The power can be found in the time domain or in the frequency domain. Both give the same value.",
-            "The <b>power spectrum</b> shows $|c_n|^2$ against frequency. It shows where the power of the signal is.",
+            "$V_n = 0.707A_n$ is the RMS value of the harmonic $n$, and $V_0 = A_0$ is the DC value.",
+            "The power, and the RMS value, are the same in the time domain and in the frequency domain.",
+            "Harmonic currents raise the RMS current, so they heat cables and transformers. With a sinusoidal voltage, they deliver no average power to the load.",
           ]),
         ] },
 
-      { kind: "visual", part: P2, title: "Power in each harmonic",
+      { kind: "visual", part: P2, title: "Power in each harmonic of a square wave",
         blocks: [
-          T("Each bar is the power of one harmonic as a percent of the total power. The slider adds the harmonics from $n = 0$ up to $n = N$."),
-          W("parseval", { start: "square", N: 5 }),
+          T("Each bar is the power of one harmonic of a square wave, as a percent of the total power. The fundamental alone carries 81.1\u00a0%."),
+          W("parseval", { start: "square", N: 5, fixed: true }),
         ] },
 
-      { kind: "example", part: P2, title: "Example: power of a square wave",
-        top: [T("Find the power of the \u00b15 V square wave, and the power in its harmonics 1, 3 and 5.")],
+      { kind: "concept", part: P2, title: "Total harmonic distortion",
+        blocks: [
+          T("The <b>total harmonic distortion</b> (THD) compares the harmonics with the fundamental:"),
+          M(["\\mathrm{THD} = \\frac{\\sqrt{V_2^2 + V_3^2 + V_4^2 + \\dots}}{V_1} \\times 100\\,\\%",
+            "V_{\\mathrm{rms}} = V_1\\sqrt{1 + \\mathrm{THD}^2} \\quad \\text{(with no DC term)}"]),
+          L([
+            "$V_n$ is the RMS value of the harmonic $n$. The same formula is used for currents.",
+            "A pure sinusoid has a THD of 0. A square wave has a THD of 48.3\u00a0%.",
+            "A power-quality analyser shows the THD and one bar for each harmonic, in % of the fundamental.",
+            "The standard IEEE 519 (Institute of Electrical and Electronics Engineers) limits the voltage THD to 8\u00a0% on buses up to 1\u00a0kV.",
+          ]),
+        ] },
+
+      { kind: "example", part: P2, title: "Example: THD of a load current",
+        top: [T("A power-quality analyser on the supply of an office floor shows $I_1 = 50$\u00a0A, $I_3 = 20$\u00a0A, $I_5 = 12$\u00a0A and $I_7 = 6$\u00a0A (RMS values). Find the THD and the RMS current.")],
         blocks: [EX([
-          ["Given", "$A = 5$ V; $A_n = 4A/(n\\pi)$ for odd $n$"],
-          ["Find", "the total power $P$, and the power in the harmonics 1, 3 and 5"],
-          ["Model", "Time domain: $|x(t)|^2 = A^2$ at every instant. Frequency domain: $P_n = A_n^2/2 = 8A^2/(n\\pi)^2$."],
-          ["Solve", M(["P = A^2 = 25\\W",
-            "P_1 = \\frac{8 \\times 25}{\\pi^2} = 20.26\\W, \\quad P_3 = \\frac{20.26}{9} = 2.25\\W, \\quad P_5 = \\frac{20.26}{25} = 0.81\\W"])],
-          ["Check", "The three harmonics carry 23.3 W, which is 93.3 % of the power. The fundamental alone carries 81.1 %."],
+          ["Given", "$I_1 = 50$\u00a0A, $I_3 = 20$\u00a0A, $I_5 = 12$\u00a0A, $I_7 = 6$\u00a0A; the other harmonics are small"],
+          ["Find", "the THD in %, and the RMS current $I_{\\mathrm{rms}}$"],
+          ["Model", M("\\mathrm{THD} = \\frac{\\sqrt{I_3^2 + I_5^2 + I_7^2}}{I_1}, \\qquad I_{\\mathrm{rms}} = \\sqrt{I_1^2 + I_3^2 + I_5^2 + I_7^2}")],
+          ["Solve", M(["\\mathrm{THD} = \\frac{\\sqrt{400 + 144 + 36}}{50} = \\frac{24.1}{50} = 48.2\\,\\%", "I_{\\mathrm{rms}} = \\sqrt{2500 + 580} = 55.5\\ \\text{A}"])],
+          ["Check", "The cable carries 55.5\u00a0A, although the fundamental is only 50\u00a0A. The cable must be sized for the RMS current."],
         ])] },
 
-      { kind: "concept", part: P2, title: "Bandwidth of a signal",
-        blocks: [L([
-          "The <b>bandwidth</b> of a signal is the width of the band of frequencies that holds most of its power.",
-          "For a pulse train, most of the power is below the first zero of the envelope at $1/\\tau$. This is the <b>first-null bandwidth</b>, $B \\approx 1/\\tau$.",
-          "Narrow pulses need a wide bandwidth: half the pulse width needs twice the bandwidth. Pulses with $\\tau = 50\\us$ need about 20 kHz.",
-          "A channel with a smaller bandwidth removes the high harmonics. The pulses then lose their sharp edges, as Chapter 1 showed.",
+      { kind: "example", part: P2, title: "More examples: RMS value and THD",
+        blocks: [EX([
+          ["(a)", "A bus voltage has $V_1 = 230$\u00a0V, $V_5 = 9.2$\u00a0V and $V_7 = 6.9$\u00a0V. $V_5^2 + V_7^2 = 84.6 + 47.6 = 132.3$, whose square root is 11.5\u00a0V. THD $= 11.5/230 = 5.0$\u00a0%."],
+          ["(b)", "A spectrum analyser shows the harmonics 3 and 5 at 20\u00a0dB and 26\u00a0dB below the fundamental. The ratios are $10^{-20/20} = 0.1$ and $10^{-26/20} = 0.050$. $0.1^2 + 0.050^2 = 0.0125$, whose square root is 0.112: THD = 11.2\u00a0%."],
+          ["(c)", "A current has $I_1 = 10$\u00a0A and a THD of 100\u00a0%. Then $I_{\\mathrm{rms}}^2 = 10^2 \\times (1 + 1^2) = 200$, so $I_{\\mathrm{rms}} = 14.1$\u00a0A."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P2, title: "Practice: THD of a bus voltage",
+        top: [T("A power-quality analyser on a 400\u00a0V bus shows the phase voltages $V_1 = 230$\u00a0V, $V_3 = 4.6$\u00a0V, $V_5 = 9.2$\u00a0V and $V_7 = 6.9$\u00a0V. Find the THD and $V_{\\mathrm{rms}}$. Does the bus meet the IEEE 519 limit of 8\u00a0%?")],
+        answer: [EX([
+          ["Given", "$V_1 = 230$\u00a0V, $V_3 = 4.6$\u00a0V, $V_5 = 9.2$\u00a0V, $V_7 = 6.9$\u00a0V; the limit is 8\u00a0%"],
+          ["Find", "the THD, $V_{\\mathrm{rms}}$, and whether the THD is below 8\u00a0%"],
+          ["Model", M("\\mathrm{THD} = \\frac{\\sqrt{V_3^2 + V_5^2 + V_7^2}}{V_1}, \\qquad V_{\\mathrm{rms}} = \\sqrt{V_1^2 + V_3^2 + V_5^2 + V_7^2}")],
+          ["Solve", M(["\\mathrm{THD} = \\frac{\\sqrt{21.2 + 84.6 + 47.6}}{230} = \\frac{12.4}{230} = 5.39\\,\\%", "V_{\\mathrm{rms}} = \\sqrt{52\\,900 + 153} = 230.3\\V"])],
+          ["Check", "5.39\u00a0% is below 8\u00a0%, so the bus meets the limit. The harmonics raise the RMS voltage by only 0.3\u00a0V."],
         ])] },
 
-      { kind: "practice", part: P2, title: "Practice: power and bandwidth",
-        blocks: [L([
-          "Use the two-sided spectrum to find the power of $x(t) = 5 + 8\\cos(2\\pi \\cdot 30t - 150^\\circ) + 6\\cos(2\\pi \\cdot 50t - 90^\\circ)$.",
-          "A pulse train has $A = 4$ V and $d = 0.25$. Find the total power, the DC power, and the part of the power in the DC term and the fundamental.",
-          "A \u00b15 V square wave at 2 kHz passes through an ideal low-pass channel with the cutoff 11 kHz. Which harmonics pass? What part of the power passes?",
-        ], { ordered: true })],
-        answer: [L([
-          "$P = 3^2 + 4^2 + 5^2 + 4^2 + 3^2 = 75\\W$, the same as $25 + 32 + 18$",
-          "$P = A^2 d = 4\\W$; DC: $c_0^2 = 1\\W$; DC and fundamental: $1 + 2 \\times 0.900^2 = 2.62\\W$, which is 65.5 %",
-          "The harmonics at 2, 6 and 10 kHz pass; 14 kHz is stopped. They carry 23.3 W of 25 W, which is 93.3 % of the power.",
-        ], { ordered: true })] },
+      { kind: "practice", part: P2, title: "Practice: is the cable overloaded?",
+        top: [T("A cable is rated 60\u00a0A RMS. Its load current has the fundamental $I_1 = 50$\u00a0A and a THD of 70\u00a0%. Is the cable overloaded? Find the largest THD that the cable allows.")],
+        answer: [EX([
+          ["Given", "$I_1 = 50$\u00a0A, THD = 0.70, the rating 60\u00a0A RMS"],
+          ["Find", "$I_{\\mathrm{rms}}$, and the largest THD for 60\u00a0A"],
+          ["Model", M("I_{\\mathrm{rms}} = I_1\\sqrt{1 + \\mathrm{THD}^2}, \\qquad \\mathrm{THD} = \\sqrt{(I_{\\mathrm{rms}}/I_1)^2 - 1}")],
+          ["Solve", M(["I_{\\mathrm{rms}} = 50\\sqrt{1 + 0.49} = 61.0\\ \\text{A} > 60\\ \\text{A}", "\\mathrm{THD}_{\\max} = \\sqrt{(60/50)^2 - 1} = \\sqrt{0.44} = 66.3\\,\\%"])],
+          ["Check", "The cable is overloaded by 1\u00a0A, although the fundamental is well below the rating."],
+        ])] },
 
       /* ---------------- 3. The Fourier transform ---------------- */
       { kind: "concept", part: P3, title: "From the Fourier series to the transform",
         blocks: [L([
           "A periodic signal has spectral lines at the harmonics $nf_0$. The lines are $f_0 = 1/T_0$ apart.",
-          "Keep one pulse the same and make the period $T_0$ longer. The lines come closer together, and each line becomes smaller.",
-          "When $T_0 \\to \\infty$, only one pulse is left. The lines merge into a continuous curve.",
-          "This curve is the spectrum of a non-periodic signal. The <b>Fourier transform</b> gives this spectrum.",
+          "Keep one pulse the same and make the period $T_0$ longer. The lines come closer together.",
+          "When the period becomes very long, only one pulse is left. The lines merge into a continuous curve.",
+          "This curve is the spectrum of a signal that is not periodic. The <b>Fourier transform</b> gives this spectrum.",
         ])] },
+
+      { kind: "visual", part: P3, title: "Pulses with the period 2\u00a0ms",
+        blocks: [
+          T("Top: pulses 1\u00a0ms wide, repeated every 2\u00a0ms. Bottom: their lines, 0.5\u00a0kHz apart, multiplied by $T_0$. Dashed: the curve $\\tau\\sinc(f\\tau)$ in mV/Hz."),
+          W("ftLimit", { T0: "2", fixed: true }),
+        ] },
+
+      { kind: "visual", part: P3, title: "Pulses with the period 8\u00a0ms",
+        blocks: [
+          T("The same pulses, repeated every 8\u00a0ms. The lines are now 0.125\u00a0kHz apart, and they fill the dashed curve."),
+          W("ftLimit", { T0: "8", fixed: true }),
+        ] },
+
+      { kind: "visual", part: P3, title: "One pulse: a continuous spectrum",
+        blocks: [
+          T("Only one pulse is left. Its spectrum is the continuous curve $X(f) = \\tau\\sinc(f\\tau)$: the Fourier transform of the pulse."),
+          W("ftLimit", { T0: "inf", fixed: true }),
+        ] },
 
       { kind: "visual", part: P3, title: "From lines to a continuous spectrum",
         blocks: [
-          T("Top: pulses with the width $\\tau = 1\\ms$ and the period $T_0$. Bottom: the lines $T_0 c_n$ and the curve $\\tau\\sinc(f\\tau)$ (dashed), in mV/Hz."),
-          W("ftLimit", { T0: "2" }),
+          T("From the top: the periods 2\u00a0ms and 8\u00a0ms, and one pulse. Left: the time in ms. Right: the frequency in kHz. A longer period puts the lines closer together."),
+          W("ftLimit", { all: ["2", "8", "inf"] }),
         ] },
 
       { kind: "concept", part: P3, title: "The Fourier transform",
         blocks: [
-          T("The Fourier transform $X(f)$ of a signal $x(t)$, and the inverse transform, are"),
-          M("X(f) = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi f t}\\,dt, \\qquad x(t) = \\int_{-\\infty}^{\\infty} X(f)\\,e^{j2\\pi f t}\\,df"),
+          T("The Fourier transform $X(f)$ of a signal $x(t)$ is"),
+          M("X(f) = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi f t}\\,dt"),
           L([
             "$X(f)$ is the spectrum of $x(t)$, and $f$ is the frequency in Hz. The pair is written $x(t) \\leftrightarrow X(f)$.",
             "$X(f)$ is complex. $|X(f)|$ is the amplitude spectrum, and the angle of $X(f)$ is the phase spectrum.",
             "If $x(t)$ is in volts, $X(f)$ is in V/Hz. It is a <b>spectral density</b>: an amplitude per hertz.",
+            "Many books use $\\omega = 2\\pi f$ in rad/s and write $X(\\omega)$. The curve is the same.",
           ]),
         ] },
 
       { kind: "concept", part: P3, title: "Reading a Fourier transform",
         blocks: [L([
           "The value at $f = 0$ is the area under $x(t)$, because $e^{0} = 1$ in the definition.",
-          "For a real signal, $|X(-f)| = |X(f)|$, and the phase at $-f$ is the negative of the phase at $f$, as in Chapter 2.",
-          "A pulse, or any other non-periodic signal, has a continuous spectrum. A periodic signal has lines.",
+          "For a real signal, $|X(-f)| = |X(f)|$. Plots therefore often show only $f \\ge 0$.",
+          "A single pulse, or any other signal that is not periodic, has a continuous spectrum. A periodic signal has lines.",
           "A signal that changes fast has a wide spectrum. A signal that changes slowly has a narrow spectrum.",
-          "Every signal with finite energy has a Fourier transform.",
         ])] },
 
-      { kind: "example", part: P3, title: "Example: transform of a rectangular pulse",
-        top: [T("Find the Fourier transform of the pulse $x(t) = A\\rect(t/\\tau)$: the value $A$ for $|t| < \\tau/2$, and 0 outside.")],
-        blocks: [EX([
-          ["Given", "$x(t) = A$ for $-\\tau/2 < t < \\tau/2$, and $x(t) = 0$ outside"],
-          ["Find", "$X(f)$"],
-          ["Model", "the definition of $X(f)$, and $e^{j\\theta} - e^{-j\\theta} = 2j\\sin\\theta$"],
-          ["Solve", M(["X(f) = \\int_{-\\tau/2}^{\\tau/2} A\\,e^{-j2\\pi f t}\\,dt = A\\,\\frac{e^{-j\\pi f \\tau} - e^{j\\pi f \\tau}}{-j2\\pi f}",
-            "\\qquad = \\frac{A\\sin(\\pi f \\tau)}{\\pi f} = A\\tau\\sinc(f\\tau)"])],
-          ["Check", "$X(0) = A\\tau$, the area of the pulse. $X(f) = 0$ at $f = \\pm1/\\tau$, $\\pm2/\\tau$ and so on."],
-        ])] },
+      { kind: "concept", part: P3, title: "The sinc function",
+        blocks: [
+          M("\\sinc(x) = \\frac{\\sin(\\pi x)}{\\pi x}, \\qquad \\sinc(0) = 1"),
+          W("fnplot", { w: App.BW, h: 270, x: [-5, 5], y: [-0.4, 1.2], xticks: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], yticks: [0, 1], xlabel: "$x$", ylabel: "$\\sinc(x)$", xaxis: "zero", pad: { l: 64, r: 30, t: 44, b: 44 }, curves: [{ f: (x) => App.dsp.sinc(x), cls: "s1", n: 800 }] }),
+          L([
+            "$\\sinc(x) = 0$ at $x = \\pm1, \\pm2, \\pm3$ and so on. The peaks become smaller as $|x|$ grows.",
+            "The spectrum of a rectangular pulse is a sinc function.",
+          ]),
+        ] },
 
-      { kind: "example", part: P3, title: "Example: a pulse of 2 V and 0.5 ms",
-        top: [T("A pulse has the height 2 V and the width 0.5 ms. Find $X(0)$, the zeros of $X(f)$, and $X(f)$ at 1 kHz.")],
+      { kind: "concept", part: P3, title: "The rectangular pulse and its spectrum",
+        blocks: [
+          T("A pulse with the height $A$ and the width $\\tau$, centred at $t = 0$, is written $A\\rect(t/\\tau)$. Its Fourier transform is"),
+          M("X(f) = A\\tau\\sinc(f\\tau) = \\frac{A\\sin(\\pi f\\tau)}{\\pi f} = \\frac{2A\\sin(\\omega\\tau/2)}{\\omega}"),
+          L([
+            "$X(0) = A\\tau$, the area of the pulse.",
+            "$X(f) = 0$ at $f = \\pm1/\\tau$, $\\pm2/\\tau$ and so on. Most of the spectrum is between $-1/\\tau$ and $1/\\tau$.",
+            "The last form, with $\\omega = 2\\pi f$, is the one in many tables and exam papers.",
+          ]),
+        ] },
+
+      { kind: "visual", part: P3, title: "A wide pulse: 2\u00a0ms",
+        blocks: [
+          T("Top: a pulse of 1\u00a0V, 2\u00a0ms wide. Bottom: its transform $\\tau\\sinc(f\\tau)$. The shaded part, between the first zeros at \u00b10.5\u00a0kHz, is narrow."),
+          W("rectSinc", { tau: 2, fixed: true }),
+        ] },
+
+      { kind: "visual", part: P3, title: "A pulse of 1\u00a0ms",
+        blocks: [
+          T("The pulse is now 1\u00a0ms wide. The first zeros move out to \u00b11\u00a0kHz, and $X(0)$ falls to 1\u00a0mV/Hz."),
+          W("rectSinc", { tau: 1, fixed: true }),
+        ] },
+
+      { kind: "visual", part: P3, title: "A narrow pulse: 0.5\u00a0ms",
+        blocks: [
+          T("The pulse is 0.5\u00a0ms wide. The spectrum is two times wider again: the first zeros are at \u00b12\u00a0kHz."),
+          W("rectSinc", { tau: 0.5, fixed: true }),
+        ] },
+
+      { kind: "visual", part: P3, title: "Three pulse widths and their spectra",
+        blocks: [
+          T("From the top: pulses 2\u00a0ms, 1\u00a0ms and 0.5\u00a0ms wide. Left: the time in ms. Right: the frequency in kHz. A narrow pulse has a wide spectrum."),
+          W("rectSinc", { all: [2, 1, 0.5] }),
+        ] },
+
+      { kind: "example", part: P3, title: "Example: a pulse of 2\u00a0V and 0.5\u00a0ms",
+        top: [T("A pulse has the height 2\u00a0V and the width 0.5\u00a0ms. Find $X(0)$, the zeros of $X(f)$, and $X(f)$ at 1\u00a0kHz.")],
         blocks: [EX([
-          ["Given", "$A = 2$ V, $\\tau = 0.5\\ms$"],
+          ["Given", "$A = 2$\u00a0V, $\\tau = 0.5\\ms$"],
           ["Find", "$X(0)$, the zeros of $X(f)$, and $X(f)$ at $f = 1\\kHz$"],
           ["Model", "$X(f) = A\\tau\\sinc(f\\tau)$, with $\\sinc(x) = 0$ at $x = \\pm1, \\pm2, \\dots$"],
           ["Solve", M(["X(0) = A\\tau = 2 \\times 0.5\\times10^{-3} = 10^{-3}\\ \\text{V/Hz}",
             "\\text{zeros at } f = \\pm1/\\tau = \\pm2\\kHz,\\ \\pm4\\kHz,\\ \\dots",
             "X(1\\kHz) = 10^{-3}\\sinc(0.5) = 0.637\\times10^{-3}\\ \\text{V/Hz}"])],
-          ["Check", "The unit of $X(f)$ is V/Hz. At 1 kHz, halfway to the first zero, $X(f)$ is 63.7 % of $X(0)$."],
+          ["Check", "The unit of $X(f)$ is V/Hz. At 1\u00a0kHz, halfway to the first zero, $X(f)$ is 63.7\u00a0% of $X(0)$."],
         ])] },
 
-      { kind: "example", part: P3, title: "Example: transform of a decaying exponential",
-        top: [T("Find the Fourier transform of $x(t) = 5e^{-100t}u(t)$ V, the signal of the energy example in Chapter 2.")],
+      { kind: "example", part: P3, title: "More examples: rectangular pulses",
         blocks: [EX([
-          ["Given", "$x(t) = 5e^{-100t}$ V for $t \\ge 0$, and 0 for $t < 0$"],
-          ["Find", "$X(f)$, and $|X(f)|$ and the phase at $f = 0$ and at $f = 15.9$ Hz"],
-          ["Model", "the definition of $X(f)$, with the integral from 0 to $\\infty$"],
-          ["Solve", M(["X(f) = \\int_0^{\\infty} 5e^{-100t}e^{-j2\\pi f t}\\,dt = \\frac{5}{100 + j2\\pi f}, \\qquad X(0) = 0.05\\ \\text{V/Hz}",
-            "f = 15.9\\Hz:\\ 2\\pi f = 100, \\quad X = \\frac{5}{100 + j100} = 0.0354\\angle{-}45^\\circ\\ \\text{V/Hz}"])],
-          ["Check", "At 15.9 Hz the amplitude is 0.707 times $X(0)$. For large $f$, $|X(f)|$ falls as $1/f$."],
+          ["(a)", "A pulse of 3\u00a0V and 2\u00a0ms: $X(0) = A\\tau = 3 \\times 0.002 = 6\\times10^{-3}$\u00a0V/Hz, and the first zero is at $1/\\tau = 500$\u00a0Hz."],
+          ["(b)", "The first zero of a pulse spectrum is at 20\u00a0kHz. The pulse width is $\\tau = 1/20\\,000 = 50\\,\\mu$s."],
+          ["(c)", "A pulse of 4\u00a0V and 1\u00a0ms in the $\\omega$ form: $X = 2A\\sin(\\omega\\tau/2)/\\omega = 8\\sin(0.0005\\omega)/\\omega$."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P3, title: "Practice: a rectangular pulse",
+        top: [T("A pulse has the height 5\u00a0V and the width 4\u00a0ms. Find $X(0)$, the first zero of $X(f)$, and $X(f)$ at 125\u00a0Hz.")],
+        answer: [EX([
+          ["Given", "$A = 5$\u00a0V, $\\tau = 4\\ms$"],
+          ["Find", "$X(0)$, the first zero, and $X(f)$ at 125\u00a0Hz"],
+          ["Model", "$X(f) = A\\tau\\sinc(f\\tau)$; the first zero is at $1/\\tau$"],
+          ["Solve", "$X(0) = 5 \\times 0.004 = 0.02$\u00a0V/Hz; the first zero is at $1/0.004 = 250$\u00a0Hz; $X(125) = 0.02\\sinc(0.5) = 0.0127$\u00a0V/Hz"],
+          ["Check", "125\u00a0Hz is halfway to the first zero, so $X(f)$ is 63.7\u00a0% of $X(0)$, as in the example."],
         ])] },
 
-      { kind: "practice", part: P3, title: "Practice: Fourier transforms",
-        blocks: [L([
-          "Find $X(f)$ of the pulse $x(t) = 3\\rect(t/2\\ms)$ V. Give $X(0)$ and the first zero.",
-          "Find $X(f)$ of $x(t) = 4e^{-200t}u(t)$ V. Give $|X(f)|$ and the phase at $f = 0$ and at $f = 31.8$ Hz.",
-        ], { ordered: true })],
-        answer: [L([
-          "$X(f) = 6\\times10^{-3}\\sinc(0.002f)$ V/Hz; $X(0) = 6\\times10^{-3}$ V/Hz; the first zero is at 500 Hz",
-          "$X(f) = 4/(200 + j2\\pi f)$; $X(0) = 0.02$ V/Hz with the phase 0; at 31.8 Hz, $|X| = 0.0141$ V/Hz with the phase $-45^\\circ$",
-        ], { ordered: true })] },
-
-      /* ---------------- 4. Transform pairs ---------------- */
-      { kind: "concept", part: P4, title: "Pulse width and spectrum width",
+      { kind: "practice", part: P3, title: "Practice: pulse spectra",
         blocks: [
-          T("The rectangular pulse and the sinc function are a transform pair:"),
-          M("A\\rect(t/\\tau) \\;\\leftrightarrow\\; A\\tau\\sinc(f\\tau)"),
+          Q("A pulse has the height 3\u00a0V from $t = -1$\u00a0ms to $t = 1$\u00a0ms. Which is its Fourier transform?", [
+            "$X(\\omega) = 6\\sin(0.001\\omega)/\\omega$", "$X(\\omega) = 3\\sin(0.001\\omega)/\\omega$", "$X(\\omega) = 6\\sin(0.002\\omega)/\\omega$", "$X(\\omega) = 3\\sin(0.002\\omega)/(0.002\\omega)$",
+          ], 0),
+          Q("The first zero of the spectrum of a pulse must move from 1\u00a0kHz to 2\u00a0kHz. What must change?", [
+            "half the pulse width", "twice the pulse width", "twice the height", "half the height",
+          ], 0),
+        ] },
+
+      /* ---------------- 4. Bandwidth ---------------- */
+      { kind: "concept", part: P4, title: "Bandwidth of a pulse signal",
+        blocks: [L([
+          "The <b>bandwidth</b> of a signal is the width of the band of frequencies that holds most of its power.",
+          "A pulse of the width $\\tau$ has most of its energy below the first zero of its spectrum. The <b>first-null bandwidth</b> is $B \\approx 1/\\tau$.",
+          "Half the pulse width needs twice the bandwidth. Pulses of $50\\,\\mu$s need about 20\u00a0kHz.",
+          "A channel narrower than this removes the high frequencies. The pulses then lose their sharp edges, as in Chapter 1.",
+        ])] },
+
+      { kind: "concept", part: P4, title: "The rectangular pulse train",
+        blocks: [
+          T("A pulse train has the height $A$, the pulse width $\\tau$ and the period $T_0$. The <b>duty cycle</b> is $d = \\tau/T_0$."),
           L([
-            "Most of the spectrum is between $-1/\\tau$ and $1/\\tau$, inside the first zeros.",
-            "A narrow pulse has a wide spectrum. A wide pulse has a narrow spectrum. The width $\\tau$ times the first-null bandwidth $1/\\tau$ is always 1.",
-            "Section 1 found the same envelope $\\sinc(f\\tau)$ for the lines of a pulse train.",
+            "The lines are at the harmonics $nf_0$, with $f_0 = 1/T_0$. The DC value is $A\\,d$.",
+            "The heights of the lines follow the sinc curve of one pulse.",
+            "This curve is zero at $f = 1/\\tau$, $2/\\tau$ and so on.",
+            "The first-null bandwidth is $1/\\tau$, the same as for one pulse. A narrower pulse moves it to a higher frequency.",
           ]),
         ] },
 
-      { kind: "visual", part: P4, title: "Pulse width and spectrum width",
+      { kind: "visual", part: P4, title: "Spectrum of a pulse train",
         blocks: [
-          T("Top: a pulse of 1 V with the width $\\tau$. Bottom: its transform $X(f) = \\tau\\sinc(f\\tau)$. The shaded part is between the first zeros."),
-          W("rectSinc", { tau: 1 }),
+          T("Top: a pulse train with $A = 1$, $T_0 = 1\\ms$ and $d = 0.25$. Bottom: its two-sided lines, and the sinc curve $A\\,d\\,\\sinc(f\\tau)$ (dashed)."),
+          W("pulseTrain", { d: 0.25 }),
         ] },
 
-      { kind: "concept", part: P4, title: "Impulses and sinusoids",
+      { kind: "example", part: P4, title: "Example: bandwidth of a pulse train",
+        top: [T("A pulse train has $A = 4$\u00a0V, $\\tau = 0.25\\ms$ and $T_0 = 1\\ms$. Find the duty cycle, the DC value, $f_0$ and the first-null bandwidth. How many harmonics are below it?")],
+        blocks: [EX([
+          ["Given", "$A = 4$\u00a0V, $\\tau = 0.25\\ms$, $T_0 = 1\\ms$"],
+          ["Find", "$d$, the DC value, $f_0$, the first-null bandwidth $B$, and the harmonics below $B$"],
+          ["Model", "$d = \\tau/T_0$, DC value $= A\\,d$, $f_0 = 1/T_0$, $B = 1/\\tau$"],
+          ["Solve", "$d = 0.25$, DC value $= 4 \\times 0.25 = 1$\u00a0V, $f_0 = 1\\kHz$, $B = 1/0.25\\ms = 4\\kHz$. The harmonics at 1, 2 and 3\u00a0kHz are below 4\u00a0kHz."],
+          ["Check", "The line at 4\u00a0kHz is zero, because it falls on the first zero. The bandwidth depends on $\\tau$, not on $T_0$."],
+        ])] },
+
+      { kind: "example", part: P4, title: "More examples: bandwidth",
+        blocks: [EX([
+          ["(a)", "Pulses of $50\\,\\mu$s: $B \\approx 1/\\tau = 1/(50 \\times 10^{-6}) = 20$\u00a0kHz."],
+          ["(b)", "A \u00b15\u00a0V square wave at 2\u00a0kHz passes an ideal low-pass channel of 11\u00a0kHz. The harmonics at 2, 6 and 10\u00a0kHz pass. They carry $81.1 + 9.0 + 3.2 = 93.3$\u00a0% of the power."],
+          ["(c)", "A 1\u00a0kHz square wave passes a telephone channel of 3.4\u00a0kHz. Only the harmonics at 1\u00a0kHz and 3\u00a0kHz pass: $81.1 + 9.0 = 90.1$\u00a0% of the power."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P4, title: "Practice: bandwidth of a pulse train",
+        top: [T("A pulse train has $A = 10$\u00a0V, $\\tau = 0.2\\ms$ and $T_0 = 1\\ms$. Find the duty cycle, the DC value, $f_0$ and the first-null bandwidth. How many harmonics are below it?")],
+        answer: [EX([
+          ["Given", "$A = 10$\u00a0V, $\\tau = 0.2\\ms$, $T_0 = 1\\ms$"],
+          ["Find", "$d$, the DC value, $f_0$, the first-null bandwidth $B$, and the harmonics below $B$"],
+          ["Model", "$d = \\tau/T_0$, DC value $= A\\,d$, $f_0 = 1/T_0$, $B = 1/\\tau$"],
+          ["Solve", "$d = 0.2$, DC value $= 10 \\times 0.2 = 2$\u00a0V, $f_0 = 1\\kHz$, $B = 1/0.2\\ms = 5\\kHz$; the four harmonics at 1, 2, 3 and 4\u00a0kHz are below $B$"],
+          ["Check", "The line at 5\u00a0kHz falls on the first zero, so it is zero."],
+        ])] },
+
+      { kind: "practice", part: P4, title: "Practice: a square wave through a channel",
+        top: [T("A \u00b15\u00a0V square wave at 3\u00a0kHz passes an ideal low-pass channel with the cutoff 10\u00a0kHz. Which harmonics pass? What part of the power passes, and how many watts is that in 1\u00a0Ω?")],
+        answer: [EX([
+          ["Given", "$A = 5$\u00a0V, $f_0 = 3$\u00a0kHz, the cutoff 10\u00a0kHz"],
+          ["Find", "the harmonics that pass, and the part of the power that passes"],
+          ["Model", "odd harmonics at $nf_0$; the harmonic $n$ carries $8/(n\\pi)^2$ of the power $A^2$"],
+          ["Solve", "3\u00a0kHz and 9\u00a0kHz pass, 15\u00a0kHz is stopped. $81.1 + 9.0 = 90.1$\u00a0% of $5^2 = 25$\u00a0W, which is 22.5\u00a0W"],
+          ["Check", "The output keeps 90\u00a0% of the power, but its edges are no longer sharp."],
+        ])] },
+
+      { kind: "concept", part: P4, title: "Three ways to state a bandwidth",
+        blocks: [
+          TB(["Bandwidth", "Meaning", "Pulse of width $\\tau$", "Used for"], [
+            ["3\u00a0dB bandwidth", "up to where the power falls to one half", "$0.44/\\tau$", "filters, amplifiers, channels"],
+            ["first-null bandwidth", "up to the first zero","$1/\\tau$: 90\u00a0% of the energy", "quick estimates for pulses"],
+            ["99\u00a0% bandwidth", "the band that holds 99\u00a0% of the power", "about $10/\\tau$", "licences: the occupied bandwidth"],
+          ], { widths: [250, 330, 250, null], full: true }),
+          T("Choose the 3\u00a0dB bandwidth for a filter or an amplifier, the first-null bandwidth for a quick estimate for pulses, and the 99\u00a0% bandwidth when a licence limits the band. The ITU (International Telecommunication Union) calls it the occupied bandwidth."),
+        ] },
+
+      { kind: "practice", part: P4, title: "Practice: choose a bandwidth",
+        blocks: [
+          Q("Data pulses of $10\\,\\mu$s must pass a cable with most of their energy. Which channel bandwidth is the smallest that does this?", [
+            "10\u00a0kHz", "50\u00a0kHz", "100\u00a0kHz", "1\u00a0MHz",
+          ], 2),
+          Q("A regulator checks that a radio transmitter stays inside its licensed band. Which bandwidth of the transmitted signal does it measure?", [
+            "the 3\u00a0dB bandwidth", "the first-null bandwidth", "the 99\u00a0% (occupied) bandwidth", "the bandwidth of the receiver",
+          ], 2),
+        ] },
+
+      { kind: "concept", part: P4, title: "Rectangular or sinc data pulses",
+        blocks: [
+          T("A binary signal sends $R_b$ bits per second, so each bit lasts $T_b = 1/R_b$. Two pulse shapes mark the limits:"),
+          TB(["Pulse", "Bandwidth", "Strengths", "Limits"], [
+            ["rectangular, $T_b$ wide", "first null at $B = R_b$", "easy to make", "wide spectrum; side lobes fall slowly"],
+            ["sinc, zero every $T_b$", "$B = R_b/2$, nothing above", "the narrowest band for $R_b$", "long tails; only nearly possible"],
+          ], { widths: [300, 290, 230, null], full: true }),
+          T("$R_b/2$ is the minimum bandwidth of Chapter 1. Choose rectangular pulses when bandwidth is cheap, such as a short cable, and pulses close to sinc (Chapter 9) when the band is limited, such as a radio channel."),
+        ] },
+
+      { kind: "example", part: P4, title: "Example: bandwidth of a data signal",
+        top: [T("A source sends one of 64 different messages every 3\u00a0ms, as binary rectangular pulses. Find the bit rate and the first-null bandwidth. What bandwidth would sinc pulses need?")],
+        blocks: [EX([
+          ["Given", "64 messages, one every 3\u00a0ms; rectangular pulses"],
+          ["Find", "the bit rate $R_b$, and the bandwidth with rectangular and with sinc pulses"],
+          ["Model", "$n = \\log_2 64$ bits per message, $R_b = n/T$; rectangular: $B = R_b$; sinc: $B = R_b/2$"],
+          ["Solve", "$n = 6$ bits, $R_b = 6/0.003 = 2000$\u00a0bit/s; rectangular: $B = 2$\u00a0kHz; sinc: $B = 1$\u00a0kHz"],
+          ["Check", "Each bit lasts $T_b = 0.5$\u00a0ms, and the first zero of its spectrum is at $1/T_b = 2$\u00a0kHz."],
+        ])] },
+
+      { kind: "example", part: P4, title: "More examples: data pulses",
+        blocks: [EX([
+          ["(a)", "1024 messages, one every 5\u00a0ms, as sinc pulses: $\\log_2 1024 = 10$ bits, $R_b = 10/0.005 = 2000$\u00a0bit/s, so $B = R_b/2 = 1$\u00a0kHz."],
+          ["(b)", "A channel 4\u00a0kHz wide with sinc pulses carries at most $R_b = 2B = 8000$\u00a0bit/s: 1000 messages of 8 bits each second."],
+          ["(c)", "Rectangular pulses at 9600\u00a0bit/s need $B = 9.6$\u00a0kHz. Sinc pulses need only $9600/2 = 4.8$\u00a0kHz, half as much."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P4, title: "Practice: bandwidth of a data signal",
+        top: [T("A source sends one of 256 different messages every 2\u00a0ms. Find the bandwidth with rectangular pulses and with sinc pulses.")],
+        answer: [EX([
+          ["Given", "256 messages, one every 2\u00a0ms"],
+          ["Find", "the bandwidth with rectangular and with sinc pulses"],
+          ["Model", "$n = \\log_2 256$, $R_b = n/T$; rectangular: $B = R_b$; sinc: $B = R_b/2$"],
+          ["Solve", "$n = 8$ bits, $R_b = 8/0.002 = 4000$\u00a0bit/s; rectangular: $B = 4$\u00a0kHz; sinc: $B = 2$\u00a0kHz"],
+          ["Check", "Each bit lasts 0.25\u00a0ms, and $1/0.25\\ms = 4\\kHz$."],
+        ])] },
+
+      { kind: "practice", part: P4, title: "Practice: which data signal fits?",
+        blocks: [
+          Q("A data link must fit into a channel 3\u00a0kHz wide. Which signal fits?", [
+            "rectangular pulses at 4800\u00a0bit/s", "sinc pulses at 4800\u00a0bit/s", "rectangular pulses at 9600\u00a0bit/s", "sinc pulses at 9600\u00a0bit/s",
+          ], 1),
+          Q("A source sends one of 32 messages every 1\u00a0ms with rectangular pulses. What is the bandwidth up to the first null?", [
+            "1\u00a0kHz", "2.5\u00a0kHz", "5\u00a0kHz", "32\u00a0kHz",
+          ], 2),
+        ] },
+
+      /* ---------------- 5. Transform pairs ---------------- */
+      { kind: "concept", part: P5, title: "Impulses and sinusoids",
         blocks: [
           M(["\\delta(t) \\;\\leftrightarrow\\; 1, \\qquad 1 \\;\\leftrightarrow\\; \\delta(f), \\qquad e^{j2\\pi f_0 t} \\;\\leftrightarrow\\; \\delta(f - f_0)",
             "A\\cos(2\\pi f_0 t) \\;\\leftrightarrow\\; \\frac{A}{2}\\,\\delta(f - f_0) + \\frac{A}{2}\\,\\delta(f + f_0)"]),
@@ -257,17 +461,35 @@
             "An impulse in time has a flat spectrum: it contains all frequencies with the same size.",
             "A constant (DC) has all of its spectrum at $f = 0$: an impulse in frequency.",
             "A sinusoid gives two impulses at $\\pm f_0$, each with the area $A/2$. These are the lines of the two-sided spectrum in Chapter 2.",
-            "So the transform of a periodic signal is a set of impulses at $nf_0$ with the areas $c_n$.",
+            "So the transform of a periodic signal is a set of impulses at the harmonics $nf_0$.",
           ]),
         ] },
 
-      { kind: "visual", part: P4, title: "A gallery of transform pairs",
+      { kind: "visual", part: P5, title: "A sinc pulse has a band-limited spectrum",
         blocks: [
-          T("Left: a signal $x(t)$. Right: its Fourier transform $X(f)$. The buttons choose the pair."),
-          W("ftPairs", { start: "rect" }),
+          T("Left: a sinc pulse in time. Right: its spectrum, flat up to $W$ and zero above. Chapter 6 uses this pair for sampling."),
+          W("ftPairs", { start: "sinc", fixed: true }),
         ] },
 
-      { kind: "concept", part: P4, title: "Fourier transform pairs",
+      { kind: "visual", part: P5, title: "An impulse has a flat spectrum",
+        blocks: [
+          T("Left: an impulse, a very short pulse with the area 1. Right: its spectrum, the same at every frequency."),
+          W("ftPairs", { start: "imp", fixed: true }),
+        ] },
+
+      { kind: "visual", part: P5, title: "A cosine has two lines",
+        blocks: [
+          T("Left: a cosine at $f_0$. Right: two impulses with the area 1/2 at $\\pm f_0$. A constant is the case $f_0 = 0$: one impulse at $f = 0$."),
+          W("ftPairs", { start: "cos", fixed: true }),
+        ] },
+
+      { kind: "visual", part: P5, title: "Three transform pairs",
+        blocks: [
+          T("From the top: a sinc pulse, an impulse and a cosine (left), and their spectra (right)."),
+          W("ftPairs", { all: ["sinc", "imp", "cos"] }),
+        ] },
+
+      { kind: "concept", part: P5, title: "Fourier transform pairs",
         blocks: [TB(["Signal $x(t)$", "Transform $X(f)$"], [
           ["$A\\rect(t/\\tau)$", "$A\\tau\\sinc(f\\tau)$"],
           ["$\\sinc(2Wt)$", "$\\rect(f/2W)/(2W)$"],
@@ -278,115 +500,158 @@
           ["$\\sin(2\\pi f_0 t)$", "$[\\delta(f - f_0) - \\delta(f + f_0)]/(2j)$"],
         ], { widths: [460, null], full: true })] },
 
-      { kind: "example", part: P4, title: "Example: transform of a sum of sinusoids",
+      { kind: "example", part: P5, title: "Example: transform of a sum of sinusoids",
         top: [T("Find the Fourier transform of $x(t) = 4 + 6\\cos(2\\pi \\cdot 50t) - 2\\sin(2\\pi \\cdot 200t)$.")],
         blocks: [EX([
-          ["Given", "a DC term 4, a cosine of 6 at 50 Hz, and a sine of $-2$ at 200 Hz"],
+          ["Given", "a DC term 4, a cosine of 6 at 50\u00a0Hz, and a sine of $-2$ at 200\u00a0Hz"],
           ["Find", "$X(f)$"],
-          ["Model", "linearity, with the pairs for 1, cos and sin from the table"],
+          ["Model", "the transform of a sum is the sum of the transforms; the pairs for 1, cos and sin from the table"],
           ["Solve", M(["X(f) = 4\\,\\delta(f) + 3\\,\\delta(f - 50) + 3\\,\\delta(f + 50) - \\frac{2}{2j}\\big[\\delta(f - 200) - \\delta(f + 200)\\big]",
             "\\qquad = 4\\,\\delta(f) + 3\\,\\delta(f - 50) + 3\\,\\delta(f + 50) + j\\,\\delta(f - 200) - j\\,\\delta(f + 200)"])],
-          ["Check", "$-2\\sin\\theta = 2\\cos(\\theta + 90^\\circ)$: the impulses at $\\pm200$ Hz have the size 1 and the phases $\\pm90^\\circ$, as in a two-sided spectrum."],
+          ["Check", "$-2\\sin\\theta = 2\\cos(\\theta + 90^\\circ)$: the impulses at $\\pm200$\u00a0Hz have the size 1 and the phases $\\pm90^\\circ$, as in a two-sided spectrum."],
         ])] },
 
-      { kind: "practice", part: P4, title: "Practice: transform pairs",
-        blocks: [
-          T("Find the Fourier transform of each signal."),
-          L([
-            "$x(t) = 3 + 10\\cos(2\\pi \\cdot 400t)$",
-            "$y(t) = 4\\sin(2\\pi \\cdot 50t)$",
-            "$z(t) = 6\\sinc(2000t)$ V. Give the height and the width of $Z(f)$.",
-          ], { ordered: true }),
-        ],
-        answer: [L([
-          "$X(f) = 3\\delta(f) + 5\\delta(f - 400) + 5\\delta(f + 400)$",
-          "$Y(f) = -2j\\,\\delta(f - 50) + 2j\\,\\delta(f + 50)$",
-          "$2W = 2000$, so $W = 1\\kHz$: $Z(f) = 3\\times10^{-3}\\rect(f/2000)$, the height $3\\times10^{-3}$ V/Hz for $|f| < 1\\kHz$",
-        ], { ordered: true })] },
+      { kind: "example", part: P5, title: "More examples: transforms of sinusoids",
+        blocks: [EX([
+          ["(a)", "$\\sin(2\\pi f_c t) + \\cos(2\\pi f_c t)$, with $1/(2j) = -j/2$: $X(f) = (0.5 - j0.5)\\,\\delta(f - f_c) + (0.5 + j0.5)\\,\\delta(f + f_c)$."],
+          ["(b)", "$4\\sin(2\\pi \\cdot 50t)$: $X(f) = -2j\\,\\delta(f - 50) + 2j\\,\\delta(f + 50)$."],
+          ["(c)", "A load current $10\\cos(2\\pi \\cdot 50t) + 3\\cos(2\\pi \\cdot 250t)$\u00a0A: impulses of 5 at $\\pm50$\u00a0Hz and 1.5 at $\\pm250$\u00a0Hz."],
+        ], { labelw: 60 })] },
 
-      /* ---------------- 5. Properties ---------------- */
-      { kind: "concept", part: P5, title: "Linearity and time shift",
-        blocks: [L([
-          "<b>Linearity</b>: $a\\,x_1(t) + b\\,x_2(t) \\leftrightarrow a\\,X_1(f) + b\\,X_2(f)$. The transform of a sum is the sum of the transforms.",
-          "<b>Time shift</b>: $x(t - t_0) \\leftrightarrow X(f)\\,e^{-j2\\pi f t_0}$, for a delay $t_0$.",
-          "A delay does not change the amplitude spectrum, because $|e^{-j2\\pi f t_0}| = 1$.",
-          "A delay adds the phase $-2\\pi f t_0$ radians, or $-360^\\circ f t_0$. This phase grows linearly with the frequency.",
+      { kind: "practice", part: P5, title: "Practice: transform of a sum of sinusoids",
+        top: [T("Find the Fourier transform of $x(t) = 2 + 8\\cos(2\\pi \\cdot 60t) + 6\\sin(2\\pi \\cdot 150t)$.")],
+        answer: [EX([
+          ["Given", "a DC term 2, a cosine of 8 at 60\u00a0Hz, and a sine of 6 at 150\u00a0Hz"],
+          ["Find", "$X(f)$"],
+          ["Model", "the pairs for 1, cos and sin from the table, added"],
+          ["Solve", M("X(f) = 2\\,\\delta(f) + 4\\,\\delta(f - 60) + 4\\,\\delta(f + 60) - 3j\\,\\delta(f - 150) + 3j\\,\\delta(f + 150)")],
+          ["Check", "Each sinusoid gives two impulses of half its amplitude: 4 for the cosine and 3 for the sine."],
         ])] },
 
-      { kind: "visual", part: P5, title: "A delay changes only the phase",
+      { kind: "practice", part: P5, title: "Practice: choose the transform",
         blocks: [
-          T("Left: a pulse of 1 ms, delayed by $t_0$ (dashed: no delay). Right: the amplitude and the phase of its transform."),
-          W("timeShift", { t0: 0.5 }),
+          Q("Which is the Fourier transform of $x(t) = \\cos(2\\pi f_c t) - \\sin(2\\pi f_c t)$?", [
+            "$(0.5 - j0.5)\\,\\delta(f - f_c) + (0.5 + j0.5)\\,\\delta(f + f_c)$", "$(0.5 + j0.5)\\,\\delta(f - f_c) + (0.5 - j0.5)\\,\\delta(f + f_c)$",
+            "$0.5\\,\\delta(f - f_c) - 0.5\\,\\delta(f + f_c)$", "$(0.5 + j0.5)\\,\\delta(f - f_c) + (0.5 + j0.5)\\,\\delta(f + f_c)$",
+          ], 1, { one: true }),
         ] },
 
-      { kind: "concept", part: P5, title: "Time scaling and duality",
-        blocks: [L([
-          "<b>Time scaling</b>: $x(at) \\leftrightarrow X(f/a)/|a|$.",
-          "With $a > 1$ the signal is compressed in time. Its spectrum becomes wider by the factor $a$ and lower by the factor $a$.",
-          "A recording played at twice the speed has all its frequencies doubled.",
-          "<b>Duality</b>: if $x(t) \\leftrightarrow X(f)$, then $X(t) \\leftrightarrow x(-f)$. So a sinc pulse in time has a rectangular spectrum.",
-        ])] },
+      { kind: "concept", part: P5, title: "What happens to the spectrum",
+        blocks: [TB(["Change in time", "Effect on the spectrum"], [
+          ["add two signals", "the spectra add (linearity)"],
+          ["delay by $t_0$", "the same amplitude; the phase changes by $-360^\\circ f t_0$"],
+          ["compress in time by $a$ (play faster)", "$a$ times wider and $a$ times lower"],
+          ["multiply by $\\cos(2\\pi f_c t)$", "two copies at $\\pm f_c$, each half as high"],
+          ["multiply by a signal $y(t)$", "a copy of $X(f)$ at each line of $Y(f)$ (multiplication property)"],
+          ["pass through a filter $H(f)$", "multiplied by the filter: $Y(f) = H(f)X(f)$"],
+        ], { widths: [450, null], full: true })] },
 
-      { kind: "concept", part: P5, title: "Frequency shift and convolution",
-        blocks: [L([
-          "<b>Frequency shift</b>: $x(t)\\,e^{j2\\pi f_0 t} \\leftrightarrow X(f - f_0)$. Multiplication by a complex exponential moves the spectrum by $f_0$.",
-          "<b>Convolution</b>: $x(t) * h(t) \\leftrightarrow X(f)\\,H(f)$. Convolution in time is multiplication in frequency.",
-          "<b>Multiplication</b>: $x(t)\\,y(t) \\leftrightarrow X(f) * Y(f)$. Multiplication in time is convolution in frequency.",
-          "Section 6 uses the frequency shift for modulation. Section 7 uses the convolution property for filters.",
-        ])] },
-
-      { kind: "concept", part: P5, title: "Fourier transform properties",
-        blocks: [TB(["Property", "Signal", "Transform"], [
-          ["Linearity", "$a\\,x_1(t) + b\\,x_2(t)$", "$a\\,X_1(f) + b\\,X_2(f)$"],
-          ["Time shift", "$x(t - t_0)$", "$X(f)\\,e^{-j2\\pi f t_0}$"],
-          ["Time scaling", "$x(at)$", "$X(f/a)/|a|$"],
-          ["Duality", "$X(t)$", "$x(-f)$"],
-          ["Frequency shift", "$x(t)\\,e^{j2\\pi f_0 t}$", "$X(f - f_0)$"],
-          ["Convolution", "$x(t) * h(t)$", "$X(f)\\,H(f)$"],
-          ["Multiplication", "$x(t)\\,y(t)$", "$X(f) * Y(f)$"],
-        ], { widths: [300, 400, null], full: true })] },
-
-      { kind: "example", part: P5, title: "Example: a delayed pulse",
-        top: [T("A pulse of 4 V lasts from $t = 0$ to $t = 2\\ms$. Find $X(f)$, and its amplitude and phase at 250 Hz.")],
-        blocks: [EX([
-          ["Given", "$A = 4$ V, $\\tau = 2\\ms$; the centre of the pulse is at $t_0 = 1\\ms$"],
-          ["Find", "$X(f)$, and $|X(f)|$ and the phase at 250 Hz"],
-          ["Model", "the pulse $4\\rect(t/\\tau)$ delayed by $t_0$: the rect pair and the time shift"],
-          ["Solve", M(["X(f) = A\\tau\\sinc(f\\tau)\\,e^{-j2\\pi f t_0} = 8\\times10^{-3}\\sinc(0.002f)\\,e^{-j2\\pi f \\times 0.001}",
-            "|X(250)| = 8\\times10^{-3} \\times \\sinc(0.5) = 5.09\\times10^{-3}\\ \\text{V/Hz}",
-            "\\text{phase} = -360^\\circ \\times 250 \\times 0.001 = -90^\\circ"])],
-          ["Check", "$|X(f)|$ is the same as for the pulse centred at $t = 0$. Only the phase changed."],
-        ])] },
-
-      { kind: "example", part: P5, title: "Example: time scaling",
-        top: [T("$x(t) = e^{-t}u(t)$ has $X(f) = 1/(1 + j2\\pi f)$. Use the scaling property to find the transform of $y(t) = e^{-4t}u(t)$.")],
-        blocks: [EX([
-          ["Given", "$x(t) \\leftrightarrow 1/(1 + j2\\pi f)$, and $y(t) = x(4t)$"],
-          ["Find", "$Y(f)$"],
-          ["Model", "$x(at) \\leftrightarrow X(f/a)/|a|$ with $a = 4$"],
-          ["Solve", M("Y(f) = \\frac{1}{4} \\cdot \\frac{1}{1 + j2\\pi f/4} = \\frac{1}{4 + j2\\pi f}")],
-          ["Check", "This is the pair $1/(a + j2\\pi f)$ with $a = 4$. The phase $-45^\\circ$ moves from 0.159 Hz to 0.637 Hz: the spectrum is 4 times wider."],
-        ])] },
-
-      { kind: "practice", part: P5, title: "Practice: properties",
+      { kind: "practice", part: P5, title: "Practice: what happens to the spectrum",
         blocks: [
-          T("The pulse $x(t) = \\rect(t/\\tau)$ with $\\tau = 1\\ms$ has $X(f) = 10^{-3}\\sinc(10^{-3}f)$."),
-          L([
-            "Find the transform of $x(t - 3\\ms)$, and its phase at 100 Hz.",
-            "Find the transform of $x(2t)$. Where is its first zero?",
-            "Find the transform of $3e^{-2(t - 1)}u(t - 1)$.",
-          ], { ordered: true }),
-        ],
-        answer: [L([
-          "$10^{-3}\\sinc(10^{-3}f)\\,e^{-j2\\pi f \\times 0.003}$; the phase at 100 Hz is $-108^\\circ$",
-          "$0.5\\times10^{-3}\\sinc(0.5\\times10^{-3}f)$; the first zero is at 2 kHz",
-          "$3e^{-j2\\pi f}/(2 + j2\\pi f)$: the pair with $a = 2$, times 3, delayed by 1 s",
-        ], { ordered: true })] },
+          Q("A recording is played at twice the speed. What happens to its spectrum?", [
+            "it becomes two times narrower", "it becomes two times wider", "only its phase changes", "nothing changes",
+          ], 1),
+          Q("A protection signal reaches the far substation 5\u00a0ms later than it was sent. What changes in its spectrum?", [
+            "only the amplitude spectrum", "only the phase spectrum", "both spectra", "nothing",
+          ], 1),
+        ] },
 
-      /* ---------------- 6. Modulation ---------------- */
-      { kind: "concept", part: P6, title: "The modulation theorem",
+      /* ---------------- 6. Choosing a Fourier tool ---------------- */
+      { kind: "concept", part: P6, title: "Four Fourier tools",
         blocks: [
-          T("A cosine is the sum of two complex exponentials at $+f_c$ and $-f_c$. The frequency shift property then gives the <b>modulation theorem</b>:"),
+          T("DTFT: discrete-time Fourier transform. DFT: discrete Fourier transform, computed quickly by the FFT (fast Fourier transform)."),
+          TB(["Tool", "Signal", "Spectrum", "Used for"], [
+            ["Fourier series", "periodic", "lines at $nf_0$", "harmonics of loads"],
+            ["Fourier transform", "a pulse, not periodic", "a continuous curve", "pulses, messages, filters"],
+            ["DTFT", "samples $x[n]$", "continuous, period $f_s$", "theory of digital filters"],
+            ["DFT", "$N$\u00a0samples", "$N$ lines, period $f_s$", "instruments, computers"],
+          ], { widths: [250, 280, 320, null], full: true }),
+          T("Choose the Fourier series for a periodic signal, the Fourier transform for a single pulse or a message, and the DFT for measured samples."),
+        ] },
+
+      { kind: "practice", part: P6, title: "Practice: which statement is not true?",
+        blocks: [
+          Q("Which statement is NOT true?", [
+            "The Fourier series of a periodic signal gives a line spectrum.", "The Fourier transform of a single pulse is a continuous curve.",
+            "The Fourier transform of a pulse that is continuous in time repeats every $f_s$.", "The DTFT of samples repeats every $f_s$.",
+          ], 2, { one: true }),
+          Q("Which statement is NOT true?", [
+            "The DFT of $N$\u00a0samples gives $N$ lines.", "The lines of the DFT are $1/T_w$ apart.",
+            "A periodic signal has a continuous spectrum.", "The Fourier transform describes a periodic signal with impulses.",
+          ], 2, { one: true }),
+        ] },
+
+      { kind: "concept", part: P6, title: "The FFT in instruments",
+        blocks: [L([
+          "A digital instrument records $N$\u00a0samples during a time window $T_w$. The FFT turns them into $N$ spectral lines.",
+          "The lines are $\\Delta f = 1/T_w$ apart. This spacing is the <b>frequency resolution</b>.",
+          "A power-quality analyser uses a window of 10\u00a0cycles of 50\u00a0Hz, which is 200\u00a0ms (the standard IEC 61000-4-7 of the International Electrotechnical Commission).",
+          "Its lines are therefore 5\u00a0Hz apart, and every harmonic of 50\u00a0Hz falls exactly on a line.",
+          "A longer window gives a finer resolution, but the display updates more slowly.",
+        ])] },
+
+      { kind: "example", part: P6, title: "Example: resolution of a power-quality analyser",
+        top: [T("A power-quality analyser uses a window of 10\u00a0cycles of 50\u00a0Hz. Find the frequency resolution, and the line on which the third harmonic falls.")],
+        blocks: [EX([
+          ["Given", "a window of 10\u00a0cycles, $f_0 = 50$\u00a0Hz"],
+          ["Find", "the window $T_w$, the resolution $\\Delta f$, and the line of 150\u00a0Hz"],
+          ["Model", "$T_w = 10/f_0$ and $\\Delta f = 1/T_w$"],
+          ["Solve", "$T_w = 10/50 = 0.2$\u00a0s, $\\Delta f = 1/0.2 = 5$\u00a0Hz. The third harmonic, 150\u00a0Hz, is on the line $150/5 = 30$."],
+          ["Check", "The harmonic $n$ is on the line $10n$, so each harmonic is measured on its own line."],
+        ])] },
+
+      { kind: "example", part: P6, title: "More examples: frequency resolution",
+        blocks: [EX([
+          ["(a)", "A window of one cycle of 50\u00a0Hz, 20\u00a0ms, gives $\\Delta f = 1/0.02 = 50$\u00a0Hz: only the harmonics, with nothing between them."],
+          ["(b)", "An FFT of 1024\u00a0samples taken at $f_s = 10.24$\u00a0kHz: $T_w = 1024/10\\,240 = 0.1$\u00a0s, so $\\Delta f = 10$\u00a0Hz."],
+          ["(c)", "In a 60\u00a0Hz network, 12\u00a0cycles last $12/60 = 0.2$\u00a0s, so the lines are also 5\u00a0Hz apart, and 180\u00a0Hz is the line $180/5 = 36$."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P6, title: "Practice: frequency resolution",
+        top: [T("An analyser must show a component at 50.5\u00a0Hz as a line separate from the 50\u00a0Hz line, so it needs a resolution of 0.5\u00a0Hz. Find the shortest window.")],
+        answer: [EX([
+          ["Given", "the resolution $\\Delta f = 0.5$\u00a0Hz"],
+          ["Find", "the shortest window $T_w$"],
+          ["Model", "$\\Delta f = 1/T_w$, so $T_w = 1/\\Delta f$"],
+          ["Solve", "$T_w = 1/0.5 = 2$\u00a0s, which is $2 \\times 50 = 100$\u00a0cycles of 50\u00a0Hz"],
+          ["Check", "The window is 10 times longer than the 200\u00a0ms of a power-quality analyser, so the display updates 10 times more slowly."],
+        ])] },
+
+      { kind: "practice", part: P6, title: "Practice: window and resolution of an FFT",
+        top: [T("An analyser takes 4096\u00a0samples at $f_s = 10.24$\u00a0kHz. Find the window, the frequency resolution, and the line on which 150\u00a0Hz falls.")],
+        answer: [EX([
+          ["Given", "$N = 4096$\u00a0samples, $f_s = 10.24$\u00a0kHz"],
+          ["Find", "the window $T_w$, the resolution $\\Delta f$, and the line of 150\u00a0Hz"],
+          ["Model", "$T_w = N/f_s$ and $\\Delta f = 1/T_w$"],
+          ["Solve", "$T_w = 4096/10\\,240 = 0.4$\u00a0s, $\\Delta f = 1/0.4 = 2.5$\u00a0Hz; 150\u00a0Hz is the line $150/2.5 = 60$"],
+          ["Check", "The window holds $0.4 \\times 50 = 20$\u00a0cycles of 50\u00a0Hz, so every harmonic of 50\u00a0Hz falls on a line."],
+        ])] },
+
+      { kind: "concept", part: P6, title: "Choosing an instrument",
+        blocks: [
+          TB(["Instrument", "Shows", "Strengths", "Limits"], [
+            ["oscilloscope", "$x(t)$ against time", "shape, peaks, timing, short events", "small harmonics are hard to see"],
+            ["spectrum analyser", "$|X(f)|$ in dB against frequency", "weak signals next to strong ones", "no phase; made for radio, not for 50\u00a0Hz"],
+            ["power-quality analyser", "harmonics in %, and the THD","three phases; up to the harmonic 50; records for days", "only up to a few kHz"],
+            ["FFT mode of an oscilloscope", "the DFT of the captured samples", "a quick look with one instrument", "less range than a spectrum analyser"],
+          ], { widths: [250, 270, 310, null], full: true }),
+          T("Choose the oscilloscope for the waveform, the spectrum analyser for radio signals, and the power-quality analyser for harmonics in a power system."),
+        ] },
+
+      { kind: "practice", part: P6, title: "Practice: choose an instrument",
+        blocks: [
+          Q("A transformer that feeds the computers of an office building runs hot, although its load is below the rating. Which instrument finds the cause?", [
+            "an oscilloscope for a few cycles", "a spectrum analyser", "a power-quality analyser for a week", "a meter for the average current",
+          ], 2),
+          Q("The 450\u00a0MHz radio link of a SCADA (supervisory control and data acquisition) system loses data. A weak interfering signal near its channel is suspected. Which instrument shows it?", [
+            "a power-quality analyser", "a spectrum analyser", "an oscilloscope", "a clamp meter",
+          ], 1),
+        ] },
+
+      /* ---------------- 7. Modulation ---------------- */
+      { kind: "concept", part: P7, title: "The modulation theorem",
+        blocks: [
+          T("A cosine is the sum of two complex exponentials at $+f_c$ and $-f_c$. Multiplication by a cosine therefore gives the <b>modulation theorem</b>:"),
           M("x(t)\\cos(2\\pi f_c t) \\;\\leftrightarrow\\; \\frac{1}{2}X(f - f_c) + \\frac{1}{2}X(f + f_c)"),
           L([
             "A <b>baseband</b> signal has its spectrum around $f = 0$. The multiplication by the carrier moves the spectrum to $\\pm f_c$: the result is a <b>bandpass</b> signal.",
@@ -395,92 +660,124 @@
           ]),
         ] },
 
-      { kind: "visual", part: P6, title: "Moving a spectrum to the carrier frequency",
+      { kind: "visual", part: P7, title: "Moving a spectrum to the carrier frequency",
         blocks: [
-          T("Top: $x(t) = m(t)\\cos(2\\pi f_c t)$. Bottom: $M(f)$ (dashed) and $X(f)$."),
+          T("Top: $x(t) = m(t)\\cos(2\\pi f_c t)$. Bottom: the spectra $M(f)$ (dashed) and $X(f)$."),
           W("modShift", { fc: 5, W: 1 }),
         ] },
 
-      { kind: "example", part: P6, title: "Example: a squared cosine times a cosine",
-        top: [T("Find the two-sided spectrum of $x(t) = \\cos^2(2\\pi \\cdot 50t)\\cos(2\\pi \\cdot 400t)$.")],
-        blocks: [EX([
-          ["Given", "$\\cos^2(2\\pi \\cdot 50t)$ times the carrier $\\cos(2\\pi \\cdot 400t)$"],
-          ["Find", "the frequencies and the heights of the lines"],
-          ["Model", "$\\cos^2\\theta = 1/2 + \\cos(2\\theta)/2$, then the modulation theorem"],
-          ["Solve", M(["\\cos^2(2\\pi \\cdot 50t) = \\tfrac{1}{2} + \\tfrac{1}{2}\\cos(2\\pi \\cdot 100t):\\ \\text{lines } \\tfrac{1}{2} \\text{ at } 0 \\text{ and } \\tfrac{1}{4} \\text{ at } {\\pm}100\\Hz",
-            "X(f):\\ \\tfrac{1}{4} \\text{ at } {\\pm}400\\Hz, \\quad \\tfrac{1}{8} \\text{ at } {\\pm}300\\Hz \\text{ and } {\\pm}500\\Hz"])],
-          ["Check", "$x(t) = 0.5\\cos(2\\pi \\cdot 400t) + 0.25\\cos(2\\pi \\cdot 300t) + 0.25\\cos(2\\pi \\cdot 500t)$. The line at $f_c$ comes from the DC term."],
-        ])] },
-
-      { kind: "concept", part: P6, title: "The product modulator",
+      { kind: "concept", part: P7, title: "The product modulator",
         blocks: [
           T("A product modulator multiplies the message $m(t)$ by the carrier $A\\cos(2\\pi f_c t)$:"),
           M("x(t) = A\\,m(t)\\cos(2\\pi f_c t) \\;\\leftrightarrow\\; X(f) = \\frac{A}{2}\\big[M(f - f_c) + M(f + f_c)\\big]"),
           L([
             "A line of $M(f)$ at $f_m$ appears at $f_c + f_m$ and $f_c - f_m$, and also at $-f_c + f_m$ and $-f_c - f_m$.",
             "The height of each line is multiplied by $A/2$.",
-            "The lines above $f_c$ form the <b>upper sideband</b>. The lines below $f_c$ form the <b>lower sideband</b>. Chapter 5 uses these terms for AM.",
+            "The lines above $f_c$ form the <b>upper sideband</b>. The lines below $f_c$ form the <b>lower sideband</b>. Chapter 4 uses these terms for AM (amplitude modulation).",
           ]),
         ] },
 
-      { kind: "visual", part: P6, title: "The spectrum of a product modulator",
+      { kind: "visual", part: P7, title: "The spectrum of a product modulator",
         blocks: [
-          T("Top: the spectrum $M(f)$ of $m(t) = 4\\cos(2\\pi \\cdot 10t) + 2\\cos(2\\pi \\cdot 25t)$. Bottom: $X(f)$. The sliders set $A$ and $f_c$."),
+          T("Top: the spectrum $M(f)$ of $m(t) = 4\\cos(2\\pi \\cdot 10t) + 2\\cos(2\\pi \\cdot 25t)$. Bottom: $X(f)$ with $A = 3$ and $f_c = 100$\u00a0Hz."),
           W("lineMod", { A: 3, fc: 100 }),
         ] },
 
-      { kind: "example", part: P6, title: "Example: lines after a product modulator",
+      { kind: "example", part: P7, title: "Example: lines after a product modulator",
         top: [T("$m(t) = 4\\cos(2\\pi \\cdot 10t) + 2\\cos(2\\pi \\cdot 25t)$ is multiplied by the carrier $3\\cos(2\\pi \\cdot 100t)$. Find $X(f)$.")],
         blocks: [EX([
-          ["Given", "$M(f)$: the lines 2 at $\\pm10$ Hz and 1 at $\\pm25$ Hz; $A = 3$, $f_c = 100$ Hz"],
+          ["Given", "$M(f)$: the lines 2 at $\\pm10$\u00a0Hz and 1 at $\\pm25$\u00a0Hz; $A = 3$, $f_c = 100$\u00a0Hz"],
           ["Find", "the frequencies and the heights of the lines of $X(f)$"],
           ["Model", "$X(f) = (A/2)[M(f - f_c) + M(f + f_c)]$, with $A/2 = 1.5$"],
           ["Solve", TB(["$f$ (Hz)", "\u00b175", "\u00b190", "\u00b1110", "\u00b1125"], [["height", "1.5", "3", "3", "1.5"]], { center: [1, 2, 3, 4], widths: [200, 140, 140, 140, 140] })],
-          ["Check", "The lines at 90 and 110 Hz come from the line at 10 Hz. In time, $x(t)$ has the amplitudes 3, 6, 6 and 3 at 75, 90, 110 and 125 Hz."],
+          ["Check", "The lines at 90 and 110\u00a0Hz come from the line at 10\u00a0Hz. In time, $x(t)$ has the amplitudes 3, 6, 6 and 3 at 75, 90, 110 and 125\u00a0Hz."],
         ])] },
 
-      { kind: "example", part: P6, title: "Example: find the carrier from the spectra",
-        top: [T("$M(f)$ has the lines 4 at $\\pm5\\kHz$. $X(f)$ of $x(t) = A\\,m(t)\\cos(2\\pi f_c t)$ has the lines 6 at $\\pm45\\kHz$ and $\\pm55\\kHz$. Find $A$ and $f_c$.")],
+      { kind: "example", part: P7, title: "More examples: product modulator",
         blocks: [EX([
-          ["Given", "$M(f)$: 4 at $\\pm5\\kHz$; $X(f)$: 6 at $\\pm45\\kHz$ and $\\pm55\\kHz$"],
-          ["Find", "the carrier amplitude $A$ and the carrier frequency $f_c$"],
-          ["Model", "The lines of $X(f)$ are at $\\pm f_c \\pm f_m$, with the height $(A/2) \\times 4$."],
-          ["Solve", M("f_c = \\frac{45 + 55}{2} = 50\\kHz, \\qquad \\frac{A}{2} \\times 4 = 6 \\;\\Rightarrow\\; A = 3")],
-          ["Check", "$f_c \\pm f_m = 50 \\pm 5$ gives 45 kHz and 55 kHz, and $1.5 \\times 4 = 6$."],
+          ["(a)", "$M(f)$ has 4 at $\\pm5$\u00a0kHz, and $X(f)$ has 6 at $\\pm45$\u00a0kHz and $\\pm55$\u00a0kHz. So $f_c = (45 + 55)/2 = 50$\u00a0kHz, and $(A/2) \\times 4 = 6$ gives $A = 3$."],
+          ["(b)", "$10\\cos(2000\\pi t)\\cos(8000\\pi t) = 5\\cos(2\\pi \\cdot 3000t) + 5\\cos(2\\pi \\cdot 5000t)$: the lines 2.5 at $\\pm3$\u00a0kHz and $\\pm5$\u00a0kHz. The highest frequency is 5\u00a0kHz."],
+          ["(c)", "$\\cos^2(2\\pi \\cdot 50t)\\cos(2\\pi \\cdot 400t)$: $\\cos^2\\theta = 1/2 + \\cos(2\\theta)/2$ gives the lines 0.5 at 0 and 0.25 at $\\pm100$\u00a0Hz. After the carrier: 0.25 at $\\pm400$\u00a0Hz, and 0.125 at $\\pm300$\u00a0Hz and $\\pm500$\u00a0Hz."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P7, title: "Practice: find the carrier",
+        top: [T("Top left: the two-sided spectrum of $m(t)$. Bottom left: the positive-frequency part of the spectrum of $x(t) = A\\,m(t)\\cos(2\\pi f_c t)$. Find $A$, $f_c$ and the bandwidth of $x(t)$.")],
+        cols: [
+          [W("specFig", { xlabel: "$f$ (kHz)", col: true, plots: [
+            { name: "$M(f)$", w: 390, h: 190, x: [-4.4, 4.4], ticks: [-3, -1, 1, 3], ymax: 2.7, lines: [[-3, 1], [-1, 2], [1, 2], [3, 1]], cls: "1" },
+            { name: "$X(f)$, $f > 0$", w: 390, h: 190, x: [15, 25], ticks: [15, 17, 19, 21, 23, 25], ymax: 6.5, lines: [[17, 2.5], [19, 5], [21, 5], [23, 2.5]], cls: "2" },
+          ] })],
+          [],
+        ], colw: [4, 7], answerCol: 1,
+        answer: [EX([
+          ["Given", "the lines in the two figures"],
+          ["Find", "$A$, $f_c$ and the bandwidth"],
+          ["Model", "lines at $f_c \\pm f_m$, with $A/2$ times the heights of $M(f)$"],
+          ["Solve", "$f_c = (19 + 21)/2 = 20$\u00a0kHz; $(A/2) \\times 2 = 5$, so $A = 5$; the band is 17 to 23\u00a0kHz, so the bandwidth is 6\u00a0kHz"],
+          ["Check", "$20 \\pm 3$ gives 17 and 23\u00a0kHz: the outer lines."],
         ])] },
 
-      { kind: "practice", part: P6, title: "Practice: find the carrier",
-        blocks: [
-          T("Left: the two-sided spectrum of $m(t)$. Right: the positive-frequency part of the spectrum of $x(t) = A\\,m(t)\\cos(2\\pi f_c t)$. Find $A$, $f_c$ and the bandwidth of $x(t)$."),
-          W("specFig", { xlabel: "$f$ (kHz)", plots: [
-            { name: "$M(f)$", w: 420, h: 270, x: [-4.4, 4.4], ticks: [-3, -1, 0, 1, 3], ymax: 2.7, lines: [[-3, 1], [-1, 2], [1, 2], [3, 1]], cls: "1" },
-            { name: "$X(f)$, $f > 0$", w: 660, h: 270, x: [15, 25], ticks: [15, 17, 19, 21, 23, 25], ymax: 6.5, lines: [[17, 2.5], [19, 5], [21, 5], [23, 2.5]], cls: "2" },
-          ] }),
-        ],
-        answer: [T("$f_c = 20\\kHz$, the centre of the lines. $(A/2) \\times 2 = 5$, so $A = 5$. $x(t)$ uses 17 to 23 kHz: the bandwidth is 6 kHz.")] },
+      { kind: "practice", part: P7, title: "Practice: lines after a product modulator",
+        top: [T("$m(t) = 6\\cos(2\\pi \\cdot 3000t) + 2\\cos(2\\pi \\cdot 5000t)$ is multiplied by $2\\cos(2\\pi \\cdot 50\\,000t)$. Find the lines of $X(f)$ and the bandwidth.")],
+        answer: [EX([
+          ["Given", "$M(f)$: 3 at $\\pm3$\u00a0kHz and 1 at $\\pm5$\u00a0kHz; $A = 2$, $f_c = 50$\u00a0kHz"],
+          ["Find", "the frequencies and the heights of the lines of $X(f)$, and the bandwidth"],
+          ["Model", "$X(f) = (A/2)[M(f - f_c) + M(f + f_c)]$, with $A/2 = 1$"],
+          ["Solve", "3 at $\\pm47$\u00a0kHz and $\\pm53$\u00a0kHz; 1 at $\\pm45$\u00a0kHz and $\\pm55$\u00a0kHz. The band is 45\u00a0kHz to 55\u00a0kHz, so the bandwidth is 10\u00a0kHz."],
+          ["Check", "The bandwidth is $2W$, where $W = 5$\u00a0kHz is the highest frequency in $m(t)$."],
+        ])] },
 
-      { kind: "practice", part: P6, title: "Practice: product spectra",
-        blocks: [
-          T("Find the two-sided spectrum (the frequencies and the heights of the lines) of each signal."),
-          L([
-            "$x_1(t) = 2\\cos(2\\pi \\cdot 30t)\\cos(2\\pi \\cdot 200t)$",
-            "$x_2(t) = 2m(t)\\cos(2\\pi \\cdot 50000t)$, with $m(t) = 6\\cos(2\\pi \\cdot 3000t) + 2\\cos(2\\pi \\cdot 5000t)$. Give also the bandwidth.",
-            "$x_3(t) = \\cos^2(2\\pi \\cdot 100t)\\cos(2\\pi \\cdot 2000t)$",
-          ], { ordered: true }),
-        ],
-        answer: [L([
-          "0.5 at $\\pm170$ Hz and $\\pm230$ Hz",
-          "3 at $\\pm47\\kHz$ and $\\pm53\\kHz$; 1 at $\\pm45\\kHz$ and $\\pm55\\kHz$; the bandwidth is 10 kHz",
-          "0.25 at $\\pm2000$ Hz; 0.125 at $\\pm1800$ Hz and $\\pm2200$ Hz",
-        ], { ordered: true })] },
+      { kind: "concept", part: P7, title: "Bandwidth of a modulated pulse",
+        blocks: [L([
+          "A rectangular pulse of the width $T$ has the first zeros of its spectrum at $\\pm1/T$.",
+          "The modulation theorem moves this spectrum to $\\pm f_c$. The first zeros are then at $f_c - 1/T$ and $f_c + 1/T$.",
+          "The <b>null-to-null bandwidth</b> of the modulated pulse is therefore $2/T$: twice the first-null bandwidth of the pulse.",
+          "A carrier switched on and off by data at $R_b$ bit/s has pulses of $T = 1/R_b$, so $B = 2R_b$.",
+        ])] },
 
-      /* ---------------- 7. Applications ---------------- */
+      { kind: "example", part: P7, title: "Example: a pulse on a carrier",
+        top: [T("A rectangular pulse of 5\u00a0V and 0.5\u00a0ms modulates a carrier at 100\u00a0kHz. Find the null-to-null bandwidth and the band that the signal uses.")],
+        blocks: [EX([
+          ["Given", "$T = 0.5\\ms$, $f_c = 100\\kHz$"],
+          ["Find", "the null-to-null bandwidth $B$, and the band"],
+          ["Model", "first zeros at $f_c \\pm 1/T$, so $B = 2/T$"],
+          ["Solve", "$1/T = 1/0.0005 = 2$\u00a0kHz, $B = 2 \\times 2 = 4$\u00a0kHz; the band is 98\u00a0kHz to 102\u00a0kHz"],
+          ["Check", "The height of 5\u00a0V does not change the bandwidth. Only the width of the pulse does."],
+        ])] },
+
+      { kind: "example", part: P7, title: "More examples: modulated pulses",
+        blocks: [EX([
+          ["(a)", "Pulses of 0.1\u00a0ms on a carrier at 1\u00a0MHz: $B = 2/0.0001 = 20$\u00a0kHz, from 990\u00a0kHz to 1010\u00a0kHz."],
+          ["(b)", "The null-to-null bandwidth may be at most 50\u00a0kHz. The pulses must last at least $T = 2/50\\,000 = 40\\,\\mu$s."],
+          ["(c)", "A message of 4\u00a0kHz multiplied by $\\cos(2\\pi \\cdot 100\\,000t)$ uses 96\u00a0kHz to 104\u00a0kHz: a bandwidth of $2W = 8$\u00a0kHz."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P7, title: "Practice: bandwidth of a telemetry radio",
+        top: [T("The radio of a SCADA (supervisory control and data acquisition) system switches a 450\u00a0MHz carrier on and off with rectangular pulses at 9600\u00a0bit/s. Find the pulse width, the null-to-null bandwidth and the band.")],
+        answer: [EX([
+          ["Given", "$R_b = 9600$\u00a0bit/s, $f_c = 450$\u00a0MHz"],
+          ["Find", "the pulse width $T$, the null-to-null bandwidth $B$, and the band"],
+          ["Model", "$T = 1/R_b$ and $B = 2/T = 2R_b$"],
+          ["Solve", "$T = 1/9600 = 104.2\\,\\mu$s, $B = 2 \\times 9600 = 19.2$\u00a0kHz, from 449.9904\u00a0MHz to 450.0096\u00a0MHz"],
+          ["Check", "The band is narrow compared with the carrier frequency: 19.2\u00a0kHz at 450\u00a0MHz."],
+        ])] },
+
+      { kind: "practice", part: P7, title: "Practice: modulated pulses",
+        blocks: [
+          Q("Rectangular pulses 2\u00a0ms wide modulate a carrier. What is the null-to-null bandwidth?", [
+            "0.5\u00a0kHz", "1\u00a0kHz", "2\u00a0kHz", "4\u00a0kHz",
+          ], 1),
+          Q("The null-to-null bandwidth of a modulated pulse must become half as large. What must change?", [
+            "twice the carrier frequency", "half the carrier frequency", "twice the pulse width", "half the pulse width",
+          ], 2),
+        ] },
+
       { kind: "concept", part: P7, title: "Filtering in the frequency domain",
         blocks: [L([
-          "An LTI system gives $y(t) = x(t) * h(t)$. The convolution property gives $Y(f) = H(f)\\,X(f)$.",
-          "$H(f)$, the Fourier transform of the impulse response $h(t)$, is the frequency response of Chapter 2.",
-          "The output spectrum is the input spectrum times $H(f)$: the amplitudes multiply, and the phases add.",
-          "An <b>ideal low-pass filter</b> has $H(f) = 1$ for $|f| < B$, and $H(f) = 0$ outside. It keeps the part of the spectrum below the cutoff $B$ and removes the rest.",
+          "A linear time-invariant (LTI) system, such as a filter, has the frequency response $H(f)$ of Chapter 2. $H(f)$ is the Fourier transform of the impulse response $h(t)$.",
+          "The output spectrum is $Y(f) = H(f)\\,X(f)$: the amplitudes multiply, and the phases add.",
+          "An <b>ideal low-pass filter</b> has $H(f) = 1$ for $|f| < B$, and $H(f) = 0$ outside. It keeps the part of the spectrum below the cutoff $B$.",
+          "A passive harmonic filter in a factory gives a low-impedance path to one harmonic, such as 250\u00a0Hz, so that this current does not flow into the supply.",
         ])] },
 
       { kind: "concept", part: P7, title: "Coherent demodulation",
@@ -490,164 +787,181 @@
             "V(f) = \\frac{1}{2}M(f) + \\frac{1}{4}M(f - 2f_c) + \\frac{1}{4}M(f + 2f_c)"]),
           L([
             "A low-pass filter with a cutoff between $W$ and $2f_c - W$ keeps only the part at $f = 0$. Its output is $m(t)/2$.",
-            "The receiver carrier must have the same frequency and phase as the transmitter carrier. Chapter 5 shows what happens when it does not.",
+            "The receiver carrier must have the same frequency and phase as the transmitter carrier. Chapter 4 shows what happens when it does not.",
           ]),
         ] },
 
-      { kind: "visual", part: P7, title: "Modulation and demodulation, step by step",
+      { kind: "visual", part: P7, title: "Modulation: the message moves to the carrier",
         blocks: [
-          T("The spectra at four points of the system, with $W = 1\\kHz$ and $f_c = 5\\kHz$. The frequency axes are in kHz."),
+          T("Left: the message spectrum $M(f)$, with $W = 1\\kHz$. Right: after the modulator with $f_c = 5\\kHz$, two copies of half the height at $\\pm f_c$. The axes are in kHz."),
+          W("demod", { panels: [0, 1] }),
+        ] },
+
+      { kind: "visual", part: P7, title: "Demodulation: multiply again, then filter",
+        blocks: [
+          T("Left: after the second multiplier, copies at 0 and at $\\pm2f_c$. Right: the low-pass filter keeps only the copy at 0, which is $m(t)/2$."),
+          W("demod", { panels: [2, 3] }),
+        ] },
+
+      { kind: "visual", part: P7, title: "Modulation and demodulation: all four spectra",
+        blocks: [
+          T("The spectra at the four points of the system, with $W = 1\\kHz$ and $f_c = 5\\kHz$. The frequency axes are in kHz."),
           W("demod"),
         ] },
 
       { kind: "example", part: P7, title: "Example: coherent demodulation",
-        top: [T("$m(t) = 2\\cos(2\\pi \\cdot 1000t)$ is sent as $x(t) = m(t)\\cos(2\\pi \\cdot 20000t)$. The receiver multiplies by the same carrier and uses an ideal low-pass filter.")],
+        top: [T("$m(t) = 2\\cos(2\\pi \\cdot 1000t)$ is sent as $x(t) = m(t)\\cos(2\\pi \\cdot 20\\,000t)$. The receiver multiplies by the same carrier and uses an ideal low-pass filter.")],
         blocks: [EX([
           ["Given", "$m(t) = 2\\cos(2\\pi \\cdot 1000t)$, $f_c = 20\\kHz$, the cutoff $B = 5\\kHz$"],
           ["Find", "the lines of $V(f)$, and the output $y(t)$"],
           ["Model", "$v(t) = m(t)/2 + (m(t)/2)\\cos(2\\pi\\, 2f_c t)$, then the low-pass filter"],
-          ["Solve", M(["v(t) = \\cos(2\\pi \\cdot 1000t) + 0.5\\cos(2\\pi \\cdot 39000t) + 0.5\\cos(2\\pi \\cdot 41000t)",
+          ["Solve", M(["v(t) = \\cos(2\\pi \\cdot 1000t) + 0.5\\cos(2\\pi \\cdot 39\\,000t) + 0.5\\cos(2\\pi \\cdot 41\\,000t)",
             "V(f):\\ 0.5 \\text{ at } {\\pm}1\\kHz, \\quad 0.25 \\text{ at } {\\pm}39\\kHz \\text{ and } {\\pm}41\\kHz",
             "y(t) = \\cos(2\\pi \\cdot 1000t)"])],
-          ["Check", "$y(t) = m(t)/2$. The lines at 39 kHz and 41 kHz are far above the cutoff of 5 kHz."],
+          ["Check", "$y(t) = m(t)/2$. The lines at 39\u00a0kHz and 41\u00a0kHz are far above the cutoff of 5\u00a0kHz."],
         ])] },
 
-      { kind: "practice", part: P7, title: "Practice: applications",
-        blocks: [L([
-          "A signal has the two-sided lines 2 at $\\pm1\\kHz$ and 1 at $\\pm4\\kHz$. It passes an ideal low-pass filter with the gain 3 and the cutoff 2.5 kHz. Give the output spectrum.",
-          "Coherent demodulation uses $f_c = 100\\kHz$ for a message with $W = 5\\kHz$. Which cutoff frequencies of the low-pass filter work?",
-        ], { ordered: true })],
-        answer: [L([
-          "The lines 6 at $\\pm1\\kHz$; the lines at $\\pm4\\kHz$ are removed",
-          "Any cutoff $B$ with $5\\kHz < B < 195\\kHz$",
-        ], { ordered: true })] },
+      { kind: "example", part: P7, title: "More examples: coherent demodulation",
+        blocks: [EX([
+          ["(a)", "$m(t) = 3\\cos(2\\pi \\cdot 500t)$ and $f_c = 10$\u00a0kHz: $v(t) = 1.5\\cos(2\\pi \\cdot 500t) + 0.75\\cos(2\\pi \\cdot 19\\,500t) + 0.75\\cos(2\\pi \\cdot 20\\,500t)$. The filter output is $1.5\\cos(2\\pi \\cdot 500t)$."],
+          ["(b)", "$f_c = 50$\u00a0kHz and $W = 4$\u00a0kHz: the cutoff must lie between $W = 4$\u00a0kHz and $2f_c - W = 96$\u00a0kHz."],
+          ["(c)", "$m(t) = 2\\cos(2\\pi \\cdot 1000t) + \\cos(2\\pi \\cdot 3000t)$, $f_c = 20$\u00a0kHz, cutoff 5\u00a0kHz: the output is $\\cos(2\\pi \\cdot 1000t) + 0.5\\cos(2\\pi \\cdot 3000t)$, which is $m(t)/2$."],
+        ], { labelw: 60 })] },
+
+      { kind: "practice", part: P7, title: "Practice: choose the low-pass filter",
+        blocks: [
+          Q("Coherent demodulation uses $f_c = 100$\u00a0kHz for a message with $W = 5$\u00a0kHz. Which cutoff of the low-pass filter works?", [
+            "2\u00a0kHz", "10\u00a0kHz", "200\u00a0kHz", "300\u00a0kHz",
+          ], 1),
+          Q("A signal has the lines 2 at $\\pm1$\u00a0kHz and 1 at $\\pm4$\u00a0kHz. It passes an ideal low-pass filter with the gain 3 and the cutoff 2.5\u00a0kHz. What is the output?", [
+            "6 at $\\pm1$\u00a0kHz only", "2 at $\\pm1$\u00a0kHz and 1 at $\\pm4$\u00a0kHz", "6 at $\\pm1$\u00a0kHz and 3 at $\\pm4$\u00a0kHz", "3 at $\\pm4$\u00a0kHz only",
+          ], 0),
+        ] },
 
       /* ---------------- Chapter review ---------------- */
       { kind: "summary", part: P8, title: "Summary (1)",
         blocks: [L([
-          "A periodic signal has lines only at the harmonics $nf_0$, where $f_0 = 1/T_0$. The Fourier series gives the lines $c_n$.",
-          "A square wave has only odd harmonics, with $A_n = 4A/(n\\pi)$.",
-          "A pulse train has $c_n = A\\,d\\,\\sinc(nd)$. The envelope is zero at $f = 1/\\tau$, $2/\\tau$ and so on.",
-          "Parseval's theorem: the power is the sum of the powers of the lines.",
-          "The first-null bandwidth of a pulse train is $B \\approx 1/\\tau$: narrow pulses need a wide bandwidth.",
+          "A periodic signal is a sum of harmonics at $nf_0$, with $f_0 = 1/T_0$. A square wave has only odd harmonics, with $A_n = 4A/(n\\pi)$.",
+          "Non-linear loads, such as rectifiers, draw currents with harmonics. When the two half-cycles are mirror images, only odd harmonics are present.",
+          "The power is the sum of the powers of the harmonics (Parseval). The THD compares the harmonics with the fundamental.",
+          "Harmonic currents raise the RMS current and heat cables and transformers.",
         ])] },
 
       { kind: "summary", part: P8, title: "Summary (2)",
         blocks: [L([
-          "The Fourier transform $X(f)$ gives the spectrum of a non-periodic signal. It is a continuous function of $f$, in V/Hz.",
-          "$|X(f)|$ is the amplitude spectrum, and the angle of $X(f)$ is the phase spectrum. For a real signal, $|X(f)|$ is even.",
-          "$A\\rect(t/\\tau) \\leftrightarrow A\\tau\\sinc(f\\tau)$: a narrow pulse has a wide spectrum.",
-          "A sinusoid has two impulses of the area $A/2$ at $\\pm f_0$. An impulse has a flat spectrum.",
+          "A single pulse has a continuous spectrum: its Fourier transform $X(f)$, in V/Hz.",
+          "$A\\rect(t/\\tau) \\leftrightarrow A\\tau\\sinc(f\\tau)$: a narrow pulse has a wide spectrum. The first-null bandwidth is $1/\\tau$.",
+          "Data at $R_b$ bit/s need $B = R_b$ with rectangular pulses, and only $R_b/2$ with sinc pulses.",
+          "A sinusoid gives two impulses of half its amplitude at $\\pm f_0$. An impulse has a flat spectrum.",
+          "A delay changes only the phase. Compression in time makes the spectrum wider. A filter multiplies the spectrum by $H(f)$.",
         ])] },
 
       { kind: "summary", part: P8, title: "Summary (3)",
         blocks: [L([
-          "A delay changes only the phase, by $-360^\\circ f t_0$. Compression in time makes the spectrum wider.",
-          "Modulation moves the spectrum to $\\pm f_c$ with half the height. The bandwidth becomes $2W$.",
-          "A filter multiplies the spectrum: $Y(f) = H(f)X(f)$. Coherent demodulation with a low-pass filter gives $m(t)/2$.",
+          "The Fourier series suits periodic signals, the Fourier transform single pulses, and the DFT measured samples. Instruments compute the DFT with the FFT, with the resolution $1/T_w$.",
+          "An oscilloscope shows the waveform, a spectrum analyser radio signals, and a power-quality analyser the harmonics of 50\u00a0Hz.",
+          "Multiplication by $\\cos(2\\pi f_c t)$ moves the spectrum to $\\pm f_c$ with half the height. The bandwidth becomes $2W$, and a pulse of the width $T$ uses $2/T$ from null to null.",
+          "Coherent demodulation multiplies by the carrier again and uses a low-pass filter. The output is $m(t)/2$.",
         ])] },
 
       { kind: "formulas", part: P8, title: "Key formulas (1)",
         blocks: [TB(["Quantity", "Formula"], [
-          ["Harmonics", "$f_0 = 1/T_0$; lines at $nf_0$"],
-          ["Square wave $\\pm A$", "$A_n = 4A/(n\\pi)$ for odd $n$"],
-          ["Pulse train", "$c_n = A\\,d\\,\\sinc(nd)$, $d = \\tau/T_0$"],
-          ["Parseval", "$P = \\sum |c_n|^2 = A_0^2 + \\sum A_n^2/2$"],
+          ["Square wave $\\pm A$", "$A_n = 4A/(n\\pi)$ at $nf_0$, for odd $n$"],
+          ["RMS value (Parseval)", "$V_{\\mathrm{rms}}^2 = V_0^2 + V_1^2 + V_2^2 + \\dots$"],
+          ["THD", "$\\mathrm{THD}^2 = (V_2^2 + V_3^2 + \\dots)/V_1^2$"],
           ["First-null bandwidth", "$B \\approx 1/\\tau$"],
-        ], { widths: [360, null], full: true })] },
+          ["Data pulses", "rectangular: $B = R_b$; sinc: $B = R_b/2$"],
+          ["Pulse on a carrier", "null-to-null $B = 2/T$"],
+          ["Frequency resolution", "$\\Delta f = 1/T_w$"],
+        ], { widths: [380, null], full: true })] },
 
       { kind: "formulas", part: P8, title: "Key formulas (2)",
         blocks: [
-          T("<b>Fourier transform</b> and <b>inverse transform</b>:"),
-          M("X(f) = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi f t}\\,dt, \\qquad x(t) = \\int_{-\\infty}^{\\infty} X(f)\\,e^{j2\\pi f t}\\,df"),
-          T("<b>Modulation theorem</b> and <b>filtering</b>:"),
-          M("x(t)\\cos(2\\pi f_c t) \\leftrightarrow \\frac{1}{2}X(f - f_c) + \\frac{1}{2}X(f + f_c), \\qquad Y(f) = H(f)\\,X(f)"),
+          T("<b>Fourier transform</b> and the <b>rectangular pulse</b>:"),
+          M("X(f) = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi f t}\\,dt, \\qquad A\\rect(t/\\tau) \\leftrightarrow A\\tau\\sinc(f\\tau) = \\frac{2A\\sin(\\omega\\tau/2)}{\\omega}"),
+          T("<b>Cosine</b>, <b>modulation theorem</b> and <b>filtering</b>:"),
+          M(["A\\cos(2\\pi f_0 t) \\leftrightarrow \\frac{A}{2}\\,\\delta(f - f_0) + \\frac{A}{2}\\,\\delta(f + f_0)",
+            "x(t)\\cos(2\\pi f_c t) \\leftrightarrow \\frac{1}{2}X(f - f_c) + \\frac{1}{2}X(f + f_c), \\qquad Y(f) = H(f)\\,X(f)"]),
         ] },
-
-      { kind: "formulas", part: P8, title: "Key formulas (3)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Rectangular pulse", "$A\\rect(t/\\tau) \\leftrightarrow A\\tau\\sinc(f\\tau)$"],
-          ["Exponential pulse", "$e^{-at}u(t) \\leftrightarrow 1/(a + j2\\pi f)$"],
-          ["Cosine", "$A\\cos(2\\pi f_0 t) \\leftrightarrow (A/2)[\\delta(f - f_0) + \\delta(f + f_0)]$"],
-          ["Time shift", "$x(t - t_0) \\leftrightarrow X(f)\\,e^{-j2\\pi f t_0}$"],
-          ["Time scaling", "$x(at) \\leftrightarrow X(f/a)/|a|$"],
-          ["Product modulator", "$A\\,m(t)\\cos(2\\pi f_c t) \\leftrightarrow (A/2)[M(f - f_c) + M(f + f_c)]$"],
-        ], { widths: [330, null], full: true })] },
 
       { kind: "terms", part: P8, title: "Key terms (1)",
         blocks: [TB(["Term", "Meaning"], [
           ["Harmonic", "a component at an integer multiple $nf_0$ of the fundamental"],
           ["Fourier series", "a periodic signal written as a sum of harmonics"],
+          ["Non-linear load", "a load that draws a current that is not sinusoidal"],
+          ["THD (total harmonic distortion)", "the RMS value of all harmonics divided by the fundamental"],
           ["Duty cycle", "the pulse width divided by the period, $\\tau/T_0$"],
-          ["Power spectrum", "the power $|c_n|^2$ of each line against frequency"],
-          ["Bandwidth", "the band of frequencies that holds most of the power"],
-        ], { widths: [320, null], full: true })] },
+          ["First-null bandwidth", "the band up to the first zero of the spectrum, $1/\\tau$ for a pulse"],
+          ["Occupied bandwidth", "the band that holds 99\u00a0% of the power"],
+        ], { widths: [330, null], full: true })] },
 
       { kind: "terms", part: P8, title: "Key terms (2)",
         blocks: [TB(["Term", "Meaning"], [
-          ["Fourier transform", "the spectrum $X(f)$ of a signal, a function of frequency"],
+          ["Fourier transform", "the spectrum $X(f)$ of a signal that is not periodic, in V/Hz"],
+          ["DFT (discrete Fourier transform)", "$N$ spectral lines from $N$\u00a0samples, computed by the FFT"],
+          ["Frequency resolution", "the spacing $1/T_w$ of the lines of the DFT"],
           ["Baseband signal", "a signal with its spectrum around $f = 0$"],
           ["Bandpass signal", "a signal with its spectrum around $\\pm f_c$"],
           ["Sideband", "the part of a modulated spectrum above or below $f_c$"],
           ["Coherent demodulation", "multiplication by the carrier, then a low-pass filter"],
-        ], { widths: [400, null], full: true })] },
+        ], { widths: [330, null], full: true })] },
 
       { kind: "review", part: P8, title: "Review questions (1)",
         blocks: [
-          Q("1. Which harmonics does a square wave contain?", ["only even harmonics", "only odd harmonics", "all harmonics", "only the fundamental"], 1),
-          Q("2. A signal has the two-sided lines 2 V, 3 V and 2 V at $-1$, 0 and 1 kHz. What is its average power?", ["7 W", "13 W", "17 W", "49 W"], 2),
+          Q("1. A 50\u00a0Hz current has only the harmonics 1, 3, 5 and 7. What do its two half-cycles look like?", ["mirror images of each other", "the same, with a DC value added", "one of them is zero", "they have different lengths"], 0),
+          Q("2. A current has $I_1 = 40$\u00a0A and a THD of 75\u00a0%. What is its RMS value?", ["30\u00a0A", "40\u00a0A", "50\u00a0A", "70\u00a0A"], 2),
         ] },
 
       { kind: "review", part: P8, title: "Review questions (2)",
         blocks: [
-          Q("3. A signal is delayed by $t_0$. What changes in its spectrum?", ["only the amplitude spectrum", "only the phase spectrum", "both spectra", "nothing"], 1),
-          Q("4. A message with the bandwidth 4 kHz is multiplied by $\\cos(2\\pi \\cdot 100000t)$. Which band does the result use?", ["0 to 4 kHz", "96 to 100 kHz", "96 to 104 kHz", "100 to 104 kHz"], 2),
+          Q("3. Which statement is NOT true?", ["The Fourier series gives lines only at the harmonics.", "The Fourier transform of a pulse is continuous and does not repeat.", "The DTFT of a sequence of samples does not repeat in frequency.", "The DFT gives lines that repeat every $f_s$."], 2, { one: true }),
+          Q("4. A rectangular pulse 0.25\u00a0ms wide modulates a carrier. What is the null-to-null bandwidth?", ["250\u00a0Hz", "4\u00a0kHz", "8\u00a0kHz", "500\u00a0kHz"], 2),
         ] },
 
       { kind: "review", part: P8, title: "Review questions (3)",
         blocks: [L([
           "Explain why a short pulse needs a wide bandwidth. Use $\\rect(t/\\tau) \\leftrightarrow \\tau\\sinc(f\\tau)$.",
-          "Explain how coherent demodulation recovers the message. Sketch the spectra.",
-          "Find the two-sided spectrum of $3\\cos(2\\pi \\cdot 200t)\\cos(2\\pi \\cdot 5000t)$.",
+          "Find the Fourier transform of $x(t) = \\sin(2\\pi f_c t) + \\cos(2\\pi f_c t)$.",
+          "A power-quality analyser shows $I_1 = 20$\u00a0A, $I_3 = 12$\u00a0A and $I_5 = 9$\u00a0A. Find the THD.",
         ], { ordered: true, start: 5 })],
         answer: [L([
-          "The first zero is at $1/\\tau$. A smaller $\\tau$ moves the zero, and most of the energy, to a higher frequency.",
-          "A second multiplication by the carrier gives copies at 0 and at $\\pm2f_c$. A low-pass filter keeps the copy at 0, which is $m(t)/2$.",
-          "0.75 at $\\pm4800$ Hz and $\\pm5200$ Hz",
+          "The spectrum is zero first at $f = 1/\\tau$, and most of the energy is below it. A smaller $\\tau$ moves this zero, and the energy, to higher frequencies.",
+          "$\\cos$ gives $[\\delta(f - f_c) + \\delta(f + f_c)]/2$, $\\sin$ gives $[\\delta(f - f_c) - \\delta(f + f_c)]/(2j)$, and $1/(2j) = -j/2$. So $X(f) = (0.5 - j0.5)\\,\\delta(f - f_c) + (0.5 + j0.5)\\,\\delta(f + f_c)$.",
+          "$I_3^2 + I_5^2 = 144 + 81 = 225 = 15^2$, so THD $= 15/20 = 75$\u00a0%.",
         ], { ordered: true, start: 5 })] },
 
       { kind: "homework", part: P8, title: "Homework (1)",
         blocks: [L([
-          "A \u00b13 V square wave has $f_0 = 500$ Hz. Find the amplitudes and the frequencies of its first four nonzero harmonics.",
-          "A pulse train has $A = 5$ V, $\\tau = 0.1\\ms$ and $T_0 = 0.5\\ms$. Find $d$, $f_0$, $c_0$, $c_1$, $c_2$, and the bandwidth up to the first zero.",
-          "For the pulse train in problem 2, find the total power and the DC power.",
+          "A square wave switches between +12\u00a0V and \u221212\u00a0V at 400\u00a0Hz. Find the amplitudes and the frequencies of its first four nonzero harmonics.",
+          "A six-pulse drive draws $I_1 = 80$\u00a0A, $I_5 = 24$\u00a0A, $I_7 = 16$\u00a0A, $I_{11} = 8$\u00a0A and $I_{13} = 6$\u00a0A. Find\u00a0the\u00a0THD and the RMS current.",
+          "A source sends one of 128 messages every 3.5\u00a0ms. Find the bandwidth with rectangular pulses and with sinc pulses.",
         ], { ordered: true })],
         answer: [L([
-          "3.82 V at 0.5 kHz, 1.27 V at 1.5 kHz, 0.76 V at 2.5 kHz, 0.55 V at 3.5 kHz",
-          "$d = 0.2$, $f_0 = 2\\kHz$, $c_0 = 1$ V, $c_1 = 0.935$ V, $c_2 = 0.757$ V, $B \\approx 10\\kHz$",
-          "$P = A^2 d = 5\\W$; DC power $c_0^2 = 1\\W$",
+          "$A_n = 4A/(n\\pi) = 48/(n\\pi)$: 15.3, 5.09, 3.06 and 2.18\u00a0V at 0.4, 1.2, 2 and 2.8\u00a0kHz",
+          "$24^2 + 16^2 + 8^2 + 6^2 = 932 \\approx 30.5^2$, so THD $= 30.5/80 = 38.2$\u00a0%; $I_{\\mathrm{rms}}^2 = 6400 + 932$, so $I_{\\mathrm{rms}} = 85.6$\u00a0A",
+          "$\\log_2 128 = 7$ bits, $R_b = 7/0.0035 = 2000$\u00a0bit/s; rectangular: $B = R_b = 2$\u00a0kHz; sinc: $B = R_b/2 = 1$\u00a0kHz",
         ], { ordered: true })] },
 
       { kind: "homework", part: P8, title: "Homework (2)",
         blocks: [L([
-          "A channel passes 0 to 3.4 kHz. Which harmonics of a 1 kHz square wave pass? What part of the power passes?",
-          "Find the Fourier transform of $x(t) = 5\\rect(t/4\\ms)$ V. Give $X(0)$, the first zero, and $X(f)$ at 125 Hz.",
-          "Find the Fourier transform of the pulse in problem 5 delayed by 2 ms. Give its phase at 125 Hz.",
+          "Find the Fourier transform of a pulse of 2\u00a0V and 0.1\u00a0ms, centred at $t = 0$, as $X(f)$ and as $X(\\omega)$. Give $X(0)$ and the first zero.",
+          "$m(t) = 2\\cos(2\\pi \\cdot 2000t) + \\cos(2\\pi \\cdot 4000t)$ is multiplied by $4\\cos(2\\pi \\cdot 30\\,000t)$. Sketch $M(f)$ and $X(f)$, and give the bandwidth.",
+          "An analyser must measure the harmonics of 50\u00a0Hz with lines 1\u00a0Hz apart. How long is the window, and how many cycles of 50\u00a0Hz does it hold?",
         ], { ordered: true, start: 4 })],
         answer: [L([
-          "The harmonics at 1 and 3 kHz pass. They carry $(8/\\pi^2)(1 + 1/9) = 90.1$ % of the power.",
-          "$X(f) = 0.02\\sinc(0.004f)$ V/Hz; $X(0) = 0.02$ V/Hz; the first zero is at 250 Hz; $X(125\\Hz) = 0.0127$ V/Hz",
-          "$0.02\\sinc(0.004f)\\,e^{-j2\\pi f \\times 0.002}$; the phase at 125 Hz is $-90^\\circ$",
+          "$X(f) = A\\tau\\sinc(f\\tau) = 2\\times10^{-4}\\sinc(10^{-4}f)$, $X(\\omega) = 4\\sin(0.00005\\omega)/\\omega$; $X(0) = 2 \\times 10^{-4}$\u00a0V/Hz; first zero at $1/\\tau = 10\\kHz$",
+          "$M(f)$: 1 at $\\pm2\\kHz$, 0.5 at $\\pm4\\kHz$. With $A/2 = 2$, $X(f)$: 2 at $\\pm28$ and $\\pm32\\kHz$, 1 at $\\pm26$ and $\\pm34\\kHz$. Bandwidth $2W = 8\\kHz$.",
+          "$T_w = 1/\\Delta f = 1/1 = 1$\u00a0s, which holds $1 \\times 50 = 50$\u00a0cycles",
         ], { ordered: true, start: 4 })] },
 
       { kind: "homework", part: P8, title: "Homework (3)",
         blocks: [L([
-          "Find the Fourier transform of $x(t) = 2 + 8\\cos(2\\pi \\cdot 60t) + 6\\sin(2\\pi \\cdot 150t)$.",
-          "$m(t) = 2\\cos(2\\pi \\cdot 2000t) + \\cos(2\\pi \\cdot 4000t)$ is multiplied by $4\\cos(2\\pi \\cdot 30000t)$. Sketch $M(f)$ and $X(f)$, and give the bandwidth.",
+          "A square wave has $V_{\\mathrm{rms}} = A$, and its fundamental has the amplitude $4A/\\pi$. Show that its THD is 48.3\u00a0%.",
+          "A telemetry radio switches a 433\u00a0MHz carrier on and off with rectangular pulses at 4800\u00a0bit/s. Find the pulse width and the null-to-null bandwidth.",
         ], { ordered: true, start: 7 })],
         answer: [L([
-          "$2\\delta(f) + 4\\delta(f - 60) + 4\\delta(f + 60) - 3j\\,\\delta(f - 150) + 3j\\,\\delta(f + 150)$",
-          "$M(f)$: 1 at $\\pm2\\kHz$, 0.5 at $\\pm4\\kHz$. $X(f)$: 2 at $\\pm28$ and $\\pm32\\kHz$, 1 at $\\pm26$ and $\\pm34\\kHz$. Bandwidth 8 kHz.",
+          "$V_1 = 0.707 \\times 4A/\\pi = 0.900A$. The harmonics give $A^2 - (0.900A)^2 = 0.189A^2$, whose square root is $0.435A$. THD $= 0.435/0.900 = 48.3$\u00a0%.",
+          "$T = 1/4800 = 208\\,\\mu$s, $B = 2/T = 2 \\times 4800 = 9.6$\u00a0kHz",
         ], { ordered: true, start: 7 })] },
     ],
   });

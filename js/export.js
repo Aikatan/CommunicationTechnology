@@ -42,7 +42,9 @@
         const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
         if (ownText && !inKatex(el)) {
           const fs = getComputedStyle(el).fontSize;
-          if (!near(fs, FS) && !near(fs, FS_T)) issues.push("font " + fs + ": " + label(el));
+          // the one exception: picture sources, as small footnotes at the foot of the slide (css/stage.css)
+          const foot = el.closest(".foot") && near(fs, 16);
+          if (!near(fs, FS) && !near(fs, FS_T) && !foot) issues.push("font " + fs + ": " + label(el));
           if (near(fs, FS_T) && !el.closest(".s-title")) issues.push("title size outside the title: " + label(el));
         }
         if (el.classList.contains("katex") && !el.closest(".katex-display")) {

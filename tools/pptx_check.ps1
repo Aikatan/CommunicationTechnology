@@ -13,8 +13,21 @@ Get-ChildItem $OutDir -Filter "s*.png" | Remove-Item -Force
 $copy = Join-Path ([System.IO.Path]::GetTempPath()) ("ct-check-" + [guid]::NewGuid().ToString("N") + ".pptx")
 Copy-Item $Pptx $copy
 
-$app = New-Object -ComObject PowerPoint.Application
+# one PowerPoint check at a time on this computer: a second run waits for the first
+$lock = New-Object System.Threading.Mutex($false, "Local\ctPptxCheck")
+try { [void]$lock.WaitOne() } catch [System.Threading.AbandonedMutexException] { }
+$app = $null
 try {
+  # a PowerPoint that is still closing rejects the new connection for a while: try again for
+  # up to 2 minutes, then stop (a PowerPoint without a window that never answers must be ended
+  # in Task Manager)
+  for ($k = 0; ; $k++) {
+    try { $app = New-Object -ComObject PowerPoint.Application; break }
+    catch {
+      if ($k -ge 60 -or $_.Exception.Message -notmatch "0x80010001|0x8001010A|rejected") { throw }
+      Start-Sleep -Seconds 2
+    }
+  }
   # ReadOnly, Untitled, WithWindow = false
   $pres = $app.Presentations.Open($copy, -1, 0, 0)
   $n = $pres.Slides.Count
@@ -33,10 +46,13 @@ try {
   "slides: " + $n
   $pres.Close()
 } finally {
-  for ($k = 0; $k -lt 20; $k++) {
-    try { $app.Quit(); break } catch { Start-Sleep -Milliseconds 500 }
+  if ($app) {
+    for ($k = 0; $k -lt 20; $k++) {
+      try { $app.Quit(); break } catch { Start-Sleep -Milliseconds 500 }
+    }
+    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
+    Start-Sleep -Milliseconds 500
   }
-  [System.Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
-  Start-Sleep -Milliseconds 500
   Remove-Item $copy -Force -ErrorAction SilentlyContinue
+  $lock.ReleaseMutex()
 }

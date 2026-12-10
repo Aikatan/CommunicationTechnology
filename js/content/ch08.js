@@ -38,7 +38,7 @@
         blocks: [L([
           "Each message modulates its own carrier $f_1, f_2, \\dots, f_N$. The modulated signals are added and sent together.",
           "The bands must not overlap. A <b>guard band</b> $B_g$ between neighbouring bands lets real filters separate them.",
-          "The receiver selects one band with a band-pass filter, and then demodulates it (Chapters 5 and 6).",
+          "The receiver selects one band with a band-pass filter, and then demodulates it (Chapters 4 and 5).",
           "Each message uses its band all the time. Radio and TV broadcasting, cable TV and the old analog telephone network use FDM.",
         ])] },
 

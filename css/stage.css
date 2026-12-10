@@ -80,6 +80,18 @@ ol.b-list > li::marker { font-weight: 700; }
 /* ---- figure ---- */
 .b-fig { margin: 0; position: relative; }
 .b-fig img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 10px; background: #f2f4f7; }
+.b-text.src { color: var(--dim); overflow-wrap: anywhere; }
+.b-text.src a { color: inherit; text-decoration: none; }
+/* picture sources as footnotes (the only text below the content size): at the foot of the slide */
+.s-body > .b-text.src.foot { font-size: 16px; line-height: 20px; flex: none; }
+.s-body > .foot-first { margin-top: auto; }
+.s-body > .foot + .foot { margin-top: -6px; }
+/* a widget on a slide without buttons (one fixed state), and every widget in the exported
+   PowerPoint and PDF: no choice buttons or slider tracks; the read-outs and values stay */
+.w-fixed .w-seg, .w-fixed .w-range, .w-fixed .w-btn,
+body.export .w .w-seg, body.export .w .w-range, body.export .w .w-btn { display: none; }
+.w-fixed .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)),
+body.export .w .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)) { display: none; }
 .b-fig .mark {
   position: absolute; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%;
   background: var(--warn); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center;

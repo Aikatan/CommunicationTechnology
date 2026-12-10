@@ -15,9 +15,9 @@ const OUT = path.join(ROOT, "out");
 const args = process.argv.slice(2);
 const shots = !args.includes("--noshots");
 let chapters = args.filter((a) => /^\d\d$/.test(a));
-const PORT = 8131;
-
-const server = await serve(PORT);
+// a free port, so that several sessions can run the tools at the same time
+const server = await serve(0);
+const PORT = server.address().port;
 const browser = await launch();
 let total = 0;
 try {
