@@ -88,7 +88,33 @@
       paint(v, A, B);
     }
     show(seg ? seg.get() : cfg.start || "ct");
+    if (cfg.fixed) annotate(cfg.start || "ct");
     return null;
+
+    // one pair on its own slide: mark the sample spacing, the period or the amplitude
+    function annotate(v) {
+      const bracket = (P, g, xa, xb, y, html) => {
+        P.seg(xa, y, xb, y, "s2", g); P.seg(xa, y - 0.12, xa, y + 0.12, "s2", g); P.seg(xb, y - 0.12, xb, y + 0.12, "s2", g);
+        return P.label((xa + xb) / 2, y + 0.1, html, "b", "c2");
+      };
+      if (v === "ct") {
+        let lab = null;
+        const drawB = (ts) => {
+          B.P.clear(B.g); if (lab) lab.remove();
+          const ns = [];
+          for (let t = 0; t <= 4 + 1e-9; t += ts) ns.push(t);
+          B.P.stems(ns, ns.map(smooth), "2", { zero: true }, B.g);
+          lab = bracket(B.P, B.g, ns[ns.length - 4], ns[ns.length - 3], 1.6, "$T_s$ = " + num(ts) + " s");
+        };
+        drawB(0.25);
+        if (!App.isStatic) host.appendChild(ui.row(ui.slider("$T_s$ =", { min: 0.1, max: 0.5, step: 0.05, value: 0.25, fmt: (q) => num(q), unit: "s", w: 320 }, (ts) => drawB(ts))));
+      } else if (v === "per") {
+        bracket(A.P, A.g, 1, 2, 1.6, "$T_0$ = 1 s");
+      } else {
+        A.P.seg(1, 0, 1, 1.2, "s2", A.g);
+        A.P.label(1, 1.3, "$A$ = 1.2", "b", "c2");
+      }
+    }
   };
 
   /* 2. time shift, reversal and scaling of a pulse.
@@ -131,23 +157,71 @@
       return null;
     }
     const xs = D.linspace(-5, 5, 2001);
+    // combined operation y(t) = x(-2t + 4) = x(-2(t - 2)) on the pulse: rearranged first, then
+    // compress by |a| = 2, reflect (a < 0), and delay by t0 = 2 s
+    if (cfg.combo) {
+      const xc = D.linspace(-2, 3, 2001);
+      [["1. compress, $|a| = 2$: $x(2t)$", (t) => x(t), (t) => x(2 * t)],
+        ["2. reflect, $a < 0$: $x(-2t)$", (t) => x(2 * t), (t) => x(-2 * t)],
+        ["3. delay, $t_0 = 2$ s: $x(-2(t - 2))$", (t) => x(-2 * t), (t) => x(-2 * t + 4)]].forEach(([lab, f0, f1]) => {
+        const P = App.plot(host, { w: App.BW, h: 132, x: [-2, 3], y: [-0.2, 1.3], xticks: [-2, -1, 0, 1, 2, 3], yticks: [], xlabel: "$t$ (s)", xlabelAnchor: "bl", grid: false, pad: { l: 440, r: 80, t: 8, b: 40 } });
+        P.line(xc, xc.map(f0), "sd pl-dash");
+        P.line(xc, xc.map(f1), "s1");
+        P.labelPx(0, 50, lab, "l");
+      });
+      return null;
+    }
     // all: the three operations, one small plot each, with the expression at the left
     if (cfg.all) {
-      [["$x(t - " + num(t0f, 1) + ")$", (t) => x(t - t0f)], ["$x(-t)$", (t) => x(-t)], ["$x(" + num(af) + "t)$", (t) => x(af * t)]].forEach(([lab, f]) => {
+      [["$x(t - " + num(t0f, 1) + ")$", (t) => x(t - t0f)], ["$x(-t)$", (t) => x(-t)], ["$x(" + num(af) + "t)$", (t) => x(af * t)]].forEach(([lab, f], k) => {
         const P = App.plot(host, { w: App.BW, h: 132, x: [-5, 5], y: [-0.2, 1.3], xticks: [-4, -2, 0, 2, 4], yticks: [], xlabel: "$t$ (s)", xlabelAnchor: "bl", grid: false, pad: { l: 170, r: 80, t: 8, b: 40 } });
         P.line(xs, xs.map(x), "sd pl-dash");
         P.line(xs, xs.map(f), "s1");
         P.labelPx(0, 50, lab, "l");
+        if (k === 0) { P.seg(0, 1.12, t0f, 1.12, "s2"); P.label(t0f / 2, 1.14, "$t_0$", "b", "c2"); }
+        if (k === 1) P.vline(0, "s2 pl-dash");
+        if (k === 2) { P.seg(0, 1.12, 2 / af, 1.12, "s2"); P.label(1 / af, 1.14, "width 2 s/$a$", "bl", "c2"); }
       });
       return null;
     }
     const P = App.plot(host, { w: App.BW, h: 380, x: [-5, 5], y: [-0.2, 1.3], xticks: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], yticks: [0, 1], xlabel: "$t$ (s)", xlabelAnchor: "bl", pad: { l: 56, r: 80, t: 24, b: 44 } });
     P.line(xs, xs.map(x), "sd pl-dash");
     const path = P.line(xs, xs.map(x), "s1");
-    // one operation on its own slide: no controls, the slide text explains it
+    // one operation on its own slide: the figure marks the amount (t0, the mirror line or the new width);
+    // on the web a slider changes it, the exported slide shows the start value
     if (cfg.fixed) {
       const m = cfg.start || "shift";
-      P.set(path, xs, xs.map(m === "shift" ? (t) => x(t - t0f) : m === "rev" ? (t) => x(-t) : (t) => x(af * t)));
+      const g = P.layer();
+      let labs = [];
+      const mark = (xa, xb, y, html) => {
+        P.seg(xa, y, xb, y, "s2", g);
+        P.seg(xa, y - 0.05, xa, y + 0.05, "s2", g);
+        P.seg(xb, y - 0.05, xb, y + 0.05, "s2", g);
+        labs.push(P.label((xa + xb) / 2, y + 0.08, html, "b", "c2"));
+      };
+      const draw = (v) => {
+        labs.forEach((n) => n.remove()); labs = [];
+        P.clear(g);
+        if (m === "shift") {
+          P.set(path, xs, xs.map((t) => x(t - v)));
+          mark(0, v, 1.14, "$t_0$ = " + num(v, 1) + " s");
+        } else if (m === "rev") {
+          P.set(path, xs, xs.map((t) => x(-t)));
+          P.vline(0, "s2 pl-dash", g);
+          labs.push(P.label(0.1, 1.2, "mirror at $t = 0$", "l", "c2"));
+        } else {
+          P.set(path, xs, xs.map((t) => x(v * t)));
+          mark(0, 2 / v, 1.14, "width $2/a$ = " + num(2 / v) + " s");
+        }
+      };
+      let v0 = m === "scale" ? af : t0f;
+      if (m !== "rev" && !App.isStatic) {
+        const sl = m === "shift"
+          ? ui.slider("$t_0$ =", { min: -3, max: 3, step: 0.5, value: t0f, fmt: (v) => num(v, 1), unit: "s", w: 320 }, (v) => draw(v))
+          : ui.slider("$a$ =", { min: 0.5, max: 3, step: 0.25, value: af, fmt: (v) => num(v), w: 320 }, (v) => draw(v));
+        host.appendChild(ui.row(sl));
+      }
+      draw(v0);
       return null;
     }
     const read = ui.read("");
@@ -170,7 +244,7 @@
       } else {
         const a = sScale.get();
         f = (t) => x(a * t);
-        txt = "$y(t) = x(" + num(a) + "t)$: " + (a > 1 ? "compressed by " + num(a) : a < 1 ? "expanded by " + num(1 / a) : "no change");
+        txt = "$y(t) = x(" + num(a) + "t)$: " + (a > 1 ? num(a) + " times shorter" : a < 1 ? num(1 / a) + " times longer" : "no change");
       }
       P.set(path, xs, xs.map(f));
       read.set(txt);
