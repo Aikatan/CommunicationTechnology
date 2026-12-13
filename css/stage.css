@@ -132,3 +132,60 @@ body.export .w .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)) { display: none
 .cover-map > li { break-inside: avoid; margin-bottom: 8px; }
 .cover-map > li::marker { color: var(--accent); font-weight: 700; }
 .cover-foot { margin-top: auto; color: var(--dim); border-top: 2px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; }
+
+/* ---- a chapter with smaller content: pt: 18 in registerChapter (25.2 px = 18 pt in PowerPoint) ---- */
+.slide.pt18 { --fs: 25.2px; --lh: 33px; font-size: var(--fs); line-height: var(--lh); }
+.slide.pt18 .s-cols { gap: 33.6px; }   /* 24 pt between text and figure */
+.slide.pt18 .s-body > :is(.s-cols, .b-defs):first-child { margin-top: var(--cap-space); }
+.slide.pt18 .s-col > .b-key:first-child { margin-top: 0; }
+/* ---- compact problem layout: PB, FL, DRAW, KEY, DEF (js/blocks.js) ---- */
+.katex [style*="color:#e8590c"] { color: var(--c2) !important; } .katex [style*="color:#1c7ed6"] { color: var(--c1) !important; }
+.katex [style*="color:#7048e8"] { color: var(--c4) !important; } .katex [style*="color:#2b8a3e"] { color: var(--c3) !important; }
+.b-prob { display: flex; align-items: stretch; gap: 8px; margin-block: var(--cap-space) 20px; }
+.pb-given { flex: 1; min-width: 0; background: var(--note-bg); border-left: 8px solid var(--accent); padding: 10px 20px; }
+.pb-find { flex: none; background: #1b3a5b; color: #fff; padding: 10px 22px; display: flex; align-items: center; }
+.pb-find b { color: #ffd08a; margin-right: 6px; }
+.kind-practice .pb-given { background: var(--key-bg); border-left-color: #f08c00; }
+.slide.kind-practice:has(.b-prob) .s-kicker { color: #b35c00; }
+.b-flow { display: flex; flex-direction: column; gap: 28px; padding-top: 8px; }
+.fl-row { position: relative; display: grid; grid-template-columns: 40px var(--lw) 1fr; column-gap: 16px; align-items: baseline; align-content: center; min-height: 44px; }   /* the circle and the name stand on the first line of the step */
+.b-flow.nolab .fl-row { grid-template-columns: 40px 1fr; }
+.fl-mark { width: 40px; height: 40px; border-radius: 20px; line-height: 40px; text-align: center; font-weight: 700; color: #fff; background: var(--accent); position: relative; }
+.fl-line { position: absolute; left: 18px; width: 4px; background: var(--border); }
+.fl-line.up { top: -14px; height: 34px; } .fl-line.dn { top: 20px; bottom: -14px; }
+.fl-row.tall .fl-line.up { height: auto; bottom: 50%; } .fl-row.tall .fl-line.dn { top: 50%; }   /* rowh: the text is centred beside its graph */
+.fl-lab { font-weight: 700; color: var(--accent); }
+.fl-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fl-body .b-math { padding-left: 0; }
+.k-ans .fl-mark, .k-ans .fl-body { background: var(--accent-2); color: #fff; }
+.k-ans .fl-body { padding: 7px 18px; font-weight: 700; }
+.k-ans .fl-lab { color: var(--accent-2); }
+.b-flow .fl-body { gap: 12px; }
+.s-col .b-key + .b-defs { margin-top: 4px; }
+.b-key { background: var(--note-bg); border-left: 8px solid var(--accent); padding: 16px 20px; margin-block: var(--cap-space); }
+.b-key.ans { background: var(--ans-bg); border-left-color: var(--accent-2); }
+.b-key .b-math { padding-left: 0; text-align: center; }
+.b-defs { display: flex; flex-direction: column; gap: 20px; }
+.b-draw { position: relative; }
+.b-draw > * + * { position: absolute; left: 0; top: 0; background: var(--bg); }
+.s0 { stroke: var(--text); } .f0 { fill: var(--text); }
+.df-row { --k: #1b3a5b; display: flex; align-items: stretch; }
+.df-row.d1 { --k: var(--c1); } .df-row.d2 { --k: var(--c2); } .df-row.d3 { --k: var(--c3); } .df-row.d4 { --k: var(--c4); }
+.df-sym { width: 64px; flex: none; background: var(--k); color: #fff; display: flex; align-items: center; justify-content: center; }
+.df-txt { flex: 1; min-width: 0; background: var(--panel); padding: 6px 18px; display: flex; align-items: center; }
+.df-txt .b-math { padding-left: 0; }
+.df-txt b { color: var(--k); }
+.df-val { flex: none; width: 130px; background: var(--panel); color: var(--k); display: flex; align-items: center; justify-content: flex-end; padding-right: 20px; }
+/* ---- a divider slide before each part: dark ground, the list of parts, one figure ---- */
+.slide.kind-divider {
+  --bg: #1b3a5b; --text: #ffffff; --dim: #b3c6da; --accent: #ffd08a; --border: #4a6b8e; --axis: #b3c6da; --grid: #2c4d70;
+  --c1: #74c0fc; --c2: #ffa94d; --c3: #8ce99a; --c4: #c5b3ff;
+  background: var(--bg); color: var(--text);
+}
+.b-parts { gap: 24px; }
+.b-parts .fl-row { grid-template-columns: 40px 1fr; }
+.b-parts .fl-line.up { top: -12px; height: 32px; } .b-parts .fl-line.dn { bottom: -12px; }
+.b-parts .fl-mark { background: var(--border); color: var(--text); }
+.b-parts .fl-lab { color: var(--dim); font-weight: 400; }
+.b-parts .p-now .fl-mark { background: var(--accent); color: #1b3a5b; }
+.b-parts .p-now .fl-lab { color: var(--text); font-weight: 700; }

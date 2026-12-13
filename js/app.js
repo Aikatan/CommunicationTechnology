@@ -8,7 +8,7 @@
   App.PLAN = [
     { id: "00", week: 1, title: "Course Guide", blurb: "Course information, schedule, assessment and how to use this website." },
     { id: "01", week: 1, title: "Fundamentals of Communication Systems", blurb: "Elements of a communication system, channel impairments, limits, modulation and frequency bands." },
-    { id: "02", week: 2, title: "Signal and System Analysis", blurb: "Signal models, phasors, line spectra, energy and power, special signals, LTI systems, convolution and filters." },
+    { id: "02", week: 2, title: "Signal and System Analysis", blurb: "Classes of signals, shift, scale and reverse, sinusoids and standard form, line spectra, energy, power and RMS value." },
     { id: "03", week: 3, title: "Fourier Series and Fourier Transform", blurb: "Fourier series, power and bandwidth, Fourier transform pairs and properties, modulation theorem and filtering." },
     { id: "04", week: 4, title: "Amplitude Modulation", blurb: "AM, DSB-SC, SSB and VSB, power, envelope detection and the superheterodyne receiver." },
     { id: "05", week: 5, title: "Angle Modulation", blurb: "FM and PM, frequency deviation, modulation index, Bessel spectrum and Carson's rule." },

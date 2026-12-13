@@ -95,7 +95,7 @@ node tools/test-dsp.mjs         # numbers of the signal and link functions
 node tools/audit.mjs [NN]       # fit, font sizes, math errors; contact sheets in out/sheets
 node tools/export.mjs [NN]      # out/chNN-student.pptx, out/chNN-instructor.pptx, out/chNN.pdf
 ```
-Export needs Google Chrome (or Edge) and Python with python-pptx and Pillow.
+Export needs Google Chrome (or Edge) and Python with python-pptx, Pillow and NumPy.
 The PowerPoint files use Arial, which has the same letter widths as Arimo.
 To compare the PowerPoint line breaks with the website on Windows:
 

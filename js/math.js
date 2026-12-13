@@ -26,6 +26,11 @@
     "\\W": "\\,\\mathrm{W}",
     "\\km": "\\,\\mathrm{km}",
     "\\m": "\\,\\mathrm{m}",
+    // one colour per meaning (css .c2 .c1 .c4 .c3): height, time and frequency, shift and phase, result
+    "\\cH": "\\textcolor{e8590c}{#1}",
+    "\\cT": "\\textcolor{1c7ed6}{#1}",
+    "\\cS": "\\textcolor{7048e8}{#1}",
+    "\\cR": "\\textcolor{2b8a3e}{#1}",
     "\\deg": "^{\\circ}",
   };
   const cache = new Map();

@@ -27,6 +27,7 @@
       const slide = document.querySelector("#stage .slide");
       if (!slide) return ["no slide"];
       const s = stageRect();
+      const base = parseFloat(getComputedStyle(slide).fontSize);   // 28, or the size of the chapter (pt in registerChapter)
       const all = [slide, ...slide.querySelectorAll("*")];
       for (const el of all) {
         if (!visible(el)) continue;
@@ -44,7 +45,7 @@
           const fs = getComputedStyle(el).fontSize;
           // the one exception: picture sources, as small footnotes at the foot of the slide (css/stage.css)
           const foot = el.closest(".foot") && near(fs, 16);
-          if (!near(fs, FS) && !near(fs, FS_T) && !foot) issues.push("font " + fs + ": " + label(el));
+          if (!near(fs, base) && !near(fs, FS_T) && !foot) issues.push("font " + fs + ": " + label(el));
           if (near(fs, FS_T) && !el.closest(".s-title")) issues.push("title size outside the title: " + label(el));
         }
         if (el.classList.contains("katex") && !el.closest(".katex-display")) {
@@ -105,12 +106,12 @@
         const ital = t === "mi" && variant !== "normal" && s.length === 1;
         // a sign at the start, or after an operator or an open bracket, is unary: no spaces
         const prev = out.length ? out[out.length - 1].t.trim() : "";
-        const unary = (s === "+" || s === "−") && (!prev || /[=<>≤≥≪≫≈≠+−×→↔⇒±(,]$/.test(prev));
-        if (t === "mo" && /^[=<>≤≥≪≫≈≠+−×→↔⇒]$/.test(s) && !unary) s = " " + s + " ";
+        const unary = (s === "+" || s === "−") && (!prev || /[=<>≤≥≪≫≈≠+−×÷→↔⇒±(,]$/.test(prev));
+        if (t === "mo" && /^[=<>≤≥≪≫≈≠+−×÷→↔⇒]$/.test(s) && !unary) s = " " + s + " ";
         // a function name (log, sin, cos) gets a space after the symbol before it, as in KaTeX
         // (not at the start of a subscript, as in V_min)
         if (t === "mi" && s.length > 1 && out.length && out[out.length - 1].pos === pos && /[^\s(]$/.test(out[out.length - 1].t)) s = " " + s;
-        out.push({ t: s, math: t !== "mtext" ? 1 : 0, i: ital, b: variant === "bold", pos, color: color || base.color });
+        out.push({ t: s, math: t !== "mtext" ? 1 : 0, i: ital, b: variant === "bold", pos, color: color || base.color, size: base.size });
         return;
       }
       throw COMPLEX;
@@ -125,10 +126,10 @@
   // A formula never wraps (css/stage.css), so its spaces become no-break spaces in PowerPoint too.
   function fitMath(runs, el) {
     runs.forEach((r) => { r.t = r.t.replace(/ /g, " "); });
-    const want = el.getBoundingClientRect().width;
+    const want = el.getBoundingClientRect().width, size = parseFloat(getComputedStyle(el).fontSize) || FS;
     let w = 0, n = 0;
     runs.forEach((r) => {
-      cv.font = (r.i ? "italic " : "") + (r.b ? "bold " : "") + FS * (r.pos ? 2 / 3 : 1) + "px " + (r.math ? "Cambria" : "Arimo");
+      cv.font = (r.i ? "italic " : "") + (r.b ? "bold " : "") + size * (r.pos ? 2 / 3 : 1) + "px " + (r.math ? "Cambria" : "Arimo");
       w += cv.measureText(r.t).width;
       n += [...r.t].length;
     });
@@ -170,8 +171,9 @@
   // PowerPoint gets a box width between the two, so it breaks the lines at the same words.
   function wrapFit(el) {
     const s = stageRect(), lh = parseFloat(getComputedStyle(el).lineHeight) || 36;
-    const items = [];   // {l, r, cy, sp}: one character, or one KaTeX group (a line can break after it)
-    const add = (q, sp) => items.push({ l: q.left - s.left, r: q.right - s.left, cy: (q.top + q.bottom) / 2 - s.top, sp });
+    const items = [];   // {l, r, cy, sp, br}: one character, or one KaTeX group (a line can break after it)
+    let br = false;     // the next item follows a <br>: its line was not wrapped, so it sets no limit
+    const add = (q, sp) => { items.push({ l: q.left - s.left, r: q.right - s.left, cy: (q.top + q.bottom) / 2 - s.top, sp, br }); br = false; };
     (function walk(n) {
       for (const c of n.childNodes) {
         if (c.nodeType === 3) {
@@ -182,12 +184,13 @@
           }
         } else if (c.nodeType === 1 && getComputedStyle(c).display !== "none") {
           if (c.classList.contains("katex")) { const q = c.querySelector(".katex-html").getBoundingClientRect(); add(q, false); add({ left: q.right, right: q.right, top: q.top, bottom: q.bottom }, true); }
+          else if (c.tagName === "BR") br = true;
           else walk(c);
         }
       }
     })(el);
     const lines = [];
-    items.forEach((it) => { const L = lines[lines.length - 1]; if (L && Math.abs(it.cy - L.cy) < lh / 2) L.items.push(it); else lines.push({ cy: it.cy, items: [it] }); });
+    items.forEach((it) => { const L = lines[lines.length - 1]; if (L && !it.br && Math.abs(it.cy - L.cy) < lh / 2) L.items.push(it); else lines.push({ cy: it.cy, br: it.br, items: [it] }); });
     let fitR = -1e9, fitNeed = 1e9, spaceW = 0;
     items.forEach((it) => { if (it.sp && it.r - it.l > spaceW) spaceW = it.r - it.l; });
     lines.forEach((L, i) => {
@@ -196,7 +199,7 @@
       L.left = Math.min(...ink.map((it) => it.l)); L.right = Math.max(...ink.map((it) => it.r));
       fitR = Math.max(fitR, L.right);
       const P = lines[i - 1];
-      if (P && P.right != null) {
+      if (P && P.right != null && !L.br) {
         let k = 0, wr = L.left;
         // a space carried over from the end of the line above (after a formula) is not the first word
         while (k < L.items.length && L.items[k].sp) k++;
@@ -251,7 +254,7 @@
         const start = +(el.getAttribute("start") || 1);
         const cs = getComputedStyle(el);
         const indent = parseFloat(cs.paddingLeft);
-        const paras = [...el.children].map((li, k) => para(li, { bullet: ordered ? { num: start + k, color: hex(getComputedStyle(li, "::marker").color) } : { char: "•", color: hex(getComputedStyle(li, "::before").color) }, indent, spaceBefore: k ? parseFloat(getComputedStyle(li).marginTop) + parseFloat(getComputedStyle(el.children[k - 1]).marginBottom) : 0 }));
+        const paras = [...el.children].map((li, k) => para(li, { bullet: ordered ? { num: start + k, color: hex(getComputedStyle(li, "::marker").color) } : { char: "•", color: hex(getComputedStyle(li, "::before").color) }, indent, spaceBefore: k ? Math.max(0, li.getBoundingClientRect().top - el.children[k - 1].getBoundingClientRect().bottom) : 0 }));
         const r = rel(el.getBoundingClientRect(), s);
         text(el, paras, { x: r.x, y: r.y, w: r.w, h: r.h });
       } catch (e) { if (e === COMPLEX) image(el); else throw e; }
@@ -290,10 +293,12 @@
       if (x === "table") return tableBlock(el);
       if (x === "math") return mathBlock(el);
       if (x === "img" || x === "widget") return image(el);
-      if (x === "answer") { rectOf(el); return children(el); }
+      if (x === "answer" || x === "keyeq" || x === "fill") { rectOf(el); return children(el); }
+      if (x === "box") { rectOf(el); return textBlock2(el); }
+      if (x === "rule") return rectOf(el);
       if (x === "mcq") { [...el.children].forEach((c) => (c.classList.contains("mcq-opts") ? [...c.children].forEach((o) => block(o)) : block(c))); return; }
       if (x === "mcqopt") { rectOf(el); return optBlock(el); }
-      if (x === "steps" || x === "group") return children(el);
+      if (x === "steps" || x === "group" || x === "prob" || x === "flow" || x === "draw" || x === "parts" || x === "defs") return children(el);
       if (x === "space") return;
       children(el);
     }
@@ -313,6 +318,9 @@
       });
     }
 
+    // a slide with its own background (a divider)
+    const ground = hex(getComputedStyle(slide).backgroundColor);
+    if (ground) items.push({ kind: "rect", fill: ground, x: 0, y: 0, w: STAGE_W, h: STAGE_H, radius: 0 });
     // head
     ["kicker", "num", "title"].forEach((k) => { const el = slide.querySelector('[data-x="' + k + '"]'); if (el && el.textContent.trim()) textBlock(el); });
     const body = slide.querySelector(".s-body");

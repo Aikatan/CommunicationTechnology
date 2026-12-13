@@ -1,1156 +1,916 @@
-/* Chapter 1 - Fundamentals of Communication Systems */
+/* Chapter 1 - Fundamentals of Communication Systems
+   The look of Chapters 2 and 3: content 18 pt, text 60 : figure 40 on every slide with a figure
+   (a slide with a chart or photos has the picture in the wide column).
+   Colours: orange = power, voltage, gain; blue = frequency, bandwidth, length; purple = phase; green = result.
+   Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
+   the steps are the instructor's answer.
+   A step that uses a ready-made formula shows the formula in the step, never only a code. */
 (function () {
-  const { T, L, N, TB, M, W, G, EX, Q, IMG, SRC } = App.B;
-  const P1 = "Messages and signals", P2 = "System elements", P3 = "Impairments", P4 = "Analog and digital",
-    P5 = "Transmission modes", P6 = "Fundamental limits", P7 = "Modulation", P8 = "Frequency bands", P9 = "Chapter review";
+  const { T, L, M, TB, W, G, F, IMG, SRC, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const P1 = "Communication system", P2 = "Impairments", P3 = "Decibels", P4 = "Analog and digital",
+    P5 = "Bandwidth and capacity", P6 = "Modulation and antennas", P7 = "Frequency bands", P8 = "Chapter review";
+  const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, log10 = Math.log10, log2 = Math.log2;
+  const { lowpass2, pulses, gauss, fn } = App.ch01;
+
+  /* ---- slides: text on the left, figure on the right ---- */
+  const FW = 434, COLW = [652, FW];
+  const two = (kind, part, title, left, fig, o) => Object.assign({ kind, part, title, colw: COLW, cols: [[].concat(left), [].concat(fig)] }, o);
+  const concept = (part, title, left, fig, o) => two("concept", part, title, left, fig, o);
+  // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
+  const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
+  const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
+  // a rule that a step uses, in grey
+  const rule = (tex) => M("\\text{Rule: }" + tex, { style: { color: "var(--dim)" } });
+  // a chart or photos: the picture stands in the wide column
+  const picture = (part, title, left, pic, src, o) => Object.assign({ kind: "visual", part, title, colw: [FW, 652], cols: [[].concat(left), [].concat(pic)], src }, o);
+  // a slide that the students read at home: the kicker says so
+  const selfStudy = (x) => Object.assign(x, { kicker: "Self-study · " + (App.KINDS[x.kind] || x.kind) + " · " + x.part });
+
+  /* ---- figures ---- */
+  const plot = (o) => W("fnplot", Object.assign({ w: FW, h: 320, xlabelAnchor: "bl", xaxis: "zero", pad: { l: 58, r: 88, t: 34, b: 42 } }, o));
+  // a small graph without numbers
+  const mini = (h, o) => W("fnplot", Object.assign({ w: FW, h, x: [0, 5], y: [-1.5, 1.5], xticks: [], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: 18, b: 4 } }, o));
+
+  /* ---- signals ---- */
+  const N = 600, P5B = pulses([1, 0, 1, 1, 0], N), sent = fn(P5B.ideal, 0, 5), nz = gauss(N, 11), nz2 = gauss(N, 5);
+  const wave5 = (f) => fn(P5B.ideal.map((v, i) => f(v, i, P5B.ts[i])), 0, 5);
+  const soft = lowpass2(P5B.ideal, P5B.dt, TAU * 1.3, 0.6);
+  const softBits = fn(soft, 0, 5);
+  const dashed = (f) => ({ f, cls: "sd pl-dash pl-thin", n: 2400 });
+  // a smooth message, such as the output of a sensor
+  const msg = (t) => 0.62 * sin(TAU * 0.28 * t + 0.4) + 0.34 * sin(TAU * 0.63 * t + 1.4);
+  const speech = (t) => { const e = (a, b) => (t > a && t < b ? sin(PI * (t - a) / (b - a)) : 0); return (e(0.2, 1.5) + e(1.7, 2.6)) * (0.6 * sin(TAU * 7.3 * t) + 0.4 * sin(TAU * 10.1 * t + 1)); };
+  const temp = (t) => 28 + 4 * sin(TAU * (t - 9) / 24) + 1.1 * sin(TAU * t / 5.3);
+  const hours = Array.from({ length: 25 }, (_, k) => k);
+  // binary pulses (1000 per second) behind an ideal channel of the bandwidth B in Hz; t in ms, 0 to 8
+  const channelOut = (() => {
+    const bits = [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0], spb = 64, n = bits.length * spb, fs = 1000 * spb;
+    const x = Array.from({ length: n }, (_, i) => bits[Math.floor(i / spb)]);
+    return (B) => {
+      const re = x.slice(), im = new Array(n).fill(0);
+      if (B) {
+        App.dsp.fft(re, im);
+        for (let k = 0; k < n; k++) if ((k <= n / 2 ? k : n - k) * fs / n > B) { re[k] = 0; im[k] = 0; }
+        App.dsp.fft(re, im, true);
+      }
+      return (t) => re[Math.max(0, Math.min(n - 1, Math.floor(t * spb)))];
+    };
+  })();
+  // AM, FM and PM of the message sin(2 pi t), t from 0 to 2
+  const FC = 9, mSin = (t) => sin(TAU * t);
+  const am = (t) => (1 + 0.55 * mSin(t)) * cos(TAU * FC * t), fm = (t) => cos(TAU * FC * t + 5.2 * (1 - cos(TAU * t))), pm = (t) => cos(TAU * FC * t + 2.4 * mSin(t));
+  // the spectrum of one station: a flat block with steep sides
+  const station = (f0, w) => (f) => Math.max(0, Math.min(1, (w - abs(f - f0)) / (0.22 * w)));
+  // a power in dBm along a link: straight pieces [x0, x1, level at x0, loss per km]
+  const pieces = (ps, cls) => ps.map(([a, b, y, k]) => ({ f: (x) => y - k * (x - a), x: [a, b], n: 40, cls: cls || "s2" }));
+
+  // the slide before each part
+  const ALL = [P1, P2, P3, P4, P5, P6, P7, P8];
+  const divider = (part, body) => two("divider", part, part, PARTS(ALL, ALL.indexOf(part)), W("fnplot", Object.assign({ w: FW, h: 360, x: [0, 5], y: [-1.5, 1.5], xticks: [], yticks: [], grid: false, xaxis: "zero", pad: { l: 14, r: 30, t: 24, b: 10 } }, body)),
+    { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "01", week: 1, title: "Fundamentals of Communication Systems",
+    id: "01", week: 1, title: "Fundamentals of Communication Systems", pt: 18,
     slides: [
-      /* ---------------- 1. Messages and signals ---------------- */
-      { kind: "concept", part: P1, title: "What a communication system does",
+      /* ---------------- 1. Communication system ---------------- */
+      divider(P1, { curves: [dashed(sent), { f: wave5((v, i) => 0.55 * soft[i] + 0.07 * nz[i]), cls: "s2", n: N }] }),
+
+      concept(P1, "What a communication system does", DEF([
+        ["1", 0, "The signal that is sent", "Bits as a voltage: +1 V for a 1, and −1 V for a 0."],
+        ["2", 1, "The distance", "The power of the signal falls with every kilometre."],
+        ["3", 2, "The signal that is received", "It is small and noisy. The receiver must still read each bit."],
+      ], { rowh: 134, gap: 14 }), [
+        mini(140, { curves: [{ f: sent, cls: "s0", n: 2400 }] }),
+        mini(140, { y: [0, 1.2], xlabel: "km", pad: { l: 10, r: 56, t: 18, b: 38 }, xticks: [[0, "0"], [4.6, "80"]], curves: [{ f: (t) => exp(-t / 1.5), cls: "s1", fill: "f1" }] }),
+        mini(140, { curves: [dashed(sent), { f: wave5((v, i) => 0.3 * soft[i] + 0.06 * nz[i]), cls: "s2", n: N }] }),
+      ], { top: [T("A substation sends its measurements to a control centre that is 80 km away.")],
+        bottom: [T("A <b>communication system</b> carries a message over a distance and gives a copy of it.")] }),
+
+      concept(P1, "The signal in each part of the system", DEF([
+        ["1", 0, "Source and input transducer", "A <b>transducer</b> turns the message into a voltage, for example the microphone of a telephone."],
+        ["2", 1, "Transmitter", "It puts the message on a <b>carrier</b>, a sine wave of high frequency, and gives it power."],
+        ["3", 0, "Channel", "A cable, a glass fibre or the air carries the signal. Loss, noise and other signals change it."],
+        ["4", 2, "Receiver and output transducer", "It takes the message out of the carrier. A loudspeaker gives the sound back."],
+      ], { rowh: 122, gap: 10 }), [
+        mini(124, { x: [0, 2], y: [-1.3, 1.3], curves: [{ f: mSin, cls: "s0" }] }),
+        mini(124, { x: [0, 2], y: [-1.7, 1.7], curves: [{ f: am, cls: "s1 pl-thin", n: 1600 }] }),
+        mini(124, { x: [0, 2], y: [-1.7, 1.7], curves: [{ f: (t) => 0.35 * am(t) + 0.09 * fn(nz2, 0, 2)(t), cls: "s0 pl-thin", n: N }] }),
+        mini(124, { x: [0, 2], y: [-1.3, 1.3], curves: [{ f: (t) => mSin(t) + 0.04 * fn(nz2, 0, 2)(t), cls: "s2", n: N }] }),
+      ]),
+
+      concept(P1, "Analog and digital messages", DEF([
+        ["A", 0, "Analog message", "It changes smoothly, and it can take any value in a range.<br>Examples: speech, a temperature, the current in a feeder."],
+        ["D", 2, "Digital message", "It is a sequence of symbols. Each symbol comes from a finite set, such as 0 and 1.<br>Examples: text, the state of a breaker (open or closed), one meter reading every 15 minutes."],
+      ], { rowh: 226, gap: 16 }), [
+        plot({ h: 226, x: [0, 24], y: [20, 36], xaxis: "bottom", xticks: [0, 12, 24], yticks: [20, 28, 36], xlabel: "hour", ylabel: "°C", pad: { l: 52, r: 74, t: 24, b: 42 }, curves: [{ f: temp, cls: "s0" }] }),
+        plot({ h: 226, x: [0, 24], y: [20, 36], xaxis: "bottom", xticks: [0, 12, 24], yticks: [20, 28, 36], xlabel: "hour", ylabel: "°C, one whole number per hour", pad: { l: 52, r: 74, t: 24, b: 42 }, dots: hours.map((t) => [t, Math.round(temp(t)), "f2 s2"]) }),
+      ]),
+
+      practice(P1, "Practice: a bearing that becomes hot", "A thermocouple on a bearing gives a voltage. Once per minute, an electronic box reads the voltage, rounds the temperature to a whole degree and sends the number with a 450 MHz radio. In the control room, a second radio receives the number, and a display shows it. Name the two transducers, the transmitter, the channel and the receiver. Where does the message become digital?", [
+        ["Transducers", T("The thermocouple (input) and the display (output)")],
+        ["Transmitter", T("The box and its 450 MHz radio")],
+        ["Channel", T("The air")],
+        ["Receiver", T("The radio in the control room")],
+        ["Digital", T("In the box: whole degrees are a finite set of symbols.")],
+      ], plot({ h: 290, x: [0, 12], y: [60, 92], xaxis: "bottom", xticks: [0, 4, 8, 12], yticks: [60, 70, 80, 90], xlabel: "min", ylabel: "°C", pad: { l: 52, r: 74, t: 30, b: 42 }, curves: [{ f: (t) => 64 + 22 * (1 - exp(-t / 5)) + 0.7 * sin(2.1 * t), cls: "s0" }] }), { labelw: 150, gap: 10 }),
+
+      concept(P1, "Four kinds of channel", DEF([
+        ["1", 0, "Twisted pair", "The wires change places at each turn, so the voltages from an outside field cancel."],
+        ["2", 0, "Coaxial cable", "The outer conductor is a shield around the inner conductor."],
+        ["3", 0, "Optical fibre", "Light reflects along a thin glass core. Electric and magnetic fields do not disturb it."],
+        ["4", 0, "Radio", "A wave travels through the air. All transmitters in the area share the same air."],
+      ], { rowh: 122, gap: 10 }), ["pair", "coax", "fibre", "radio"].map((kind) => W("channel", { kind, w: FW, h: 124 }))),
+
+      { kind: "concept", part: P1, title: "Choose the channel",
+        blocks: [TB(["Channel", "Strengths", "Limits", "Typical use"], [
+          ["Twisted pair", "Low cost, easy to install", "High data rates only up to about 100 m", "Telephone, office network"],
+          ["Coaxial cable", "Wide bandwidth, shielded", "More loss than fibre on long links", "TV antenna, radio equipment"],
+          ["Optical fibre", "Very wide bandwidth, very low loss, no interference", "Joints need special tools. It carries no power.", "Long links, high-voltage stations"],
+          ["Radio", "No cable, moving users, a wide area", "Shared frequencies, interference, a licence", "Vehicles, remote sites, mobile phones"],
+        ], { full: true, widths: [180, 320, 330, 290] }),
+        T("A power company also has its own channels: a fibre inside the earth wire of a transmission line (OPGW, optical ground wire), and signals on the power line itself (power line carrier).")] },
+
+      example(P1, "Example: choose the channel for three sites", "(a) a control building beside a <b>500 kV</b> switchyard, (b) <b>40 small substations</b> in one province, (c) a satellite dish and a TV, at <b>1 to 2 GHz</b>", "the best channel for each site", [
+        ["", T("Strong electric and magnetic fields disturb a signal in a metal wire, but not light: <b>optical fibre</b>.")],
+        ["", T("Forty long cables cost too much for a few readings each: <b>radio</b>.")],
+        ["", T("The distance is short, and a high frequency needs a wide bandwidth and a shield: <b>coaxial cable</b>.")],
+      ], ["switchyard", "province", "dish"].map((kind) => W("site", { kind, w: FW, h: 120 })), { labelw: 0, letters: true, rowh: 120, gap: 8 }),
+
+      practice(P1, "Practice: three links of a power company", "A power company needs three links: (a) protection signals between two substations 80 km apart, on the same 230 kV line, (b) speech between the control room and a repair team that moves around a power plant, and (c) a data network for ten computers in one office. Which channel suits each link, and why?", [
+        ["", T("Optical fibre in the earth wire: low loss over 80 km, and the field of the line does not disturb it.")],
+        ["", T("Radio: the team moves, so it cannot use a cable.")],
+        ["", T("Twisted pair: less than 100 m, and the lowest cost.")],
+      ], ["line", "plant", "office"].map((kind) => W("site", { kind, w: FW, h: 110, label: "80 km" })), { labelw: 0, letters: true, rowh: 110, gap: 8 }),
+
+      concept(P1, "Three transmission modes", DEF([
+        ["1", 0, "Simplex: one direction only", "One transmitter serves many receivers, but a receiver cannot answer. Example: radio broadcast."],
+        ["2", 0, "Half-duplex: both directions, in turn", "One path is enough, but only one side talks at a time. Example: a walkie-talkie."],
+        ["3", 0, "Full-duplex: both directions at once", "It needs two paths, such as two frequency bands or two pairs of wires. Example: a telephone call."],
+      ], { rowh: 164, gap: 14 }), ["simplex", "half", "full"].map((mode) => W("duplex", { mode, w: FW, h: 168 }))),
+
+      practice(P1, "Practice: choose the transmission mode", "Which mode does each link need, and how many paths? (a) The computer of a control centre asks 40 substations for their readings, one after the other, on one radio channel. (b) Two relays at the ends of a line compare their currents all the time. (c) A clock in a substation takes the time from satellites.", [
+        ["", T("Half-duplex, one path: a substation sends only when the computer asks.")],
+        ["", T("Full-duplex, two paths: both relays send at the same moment.")],
+        ["", T("Simplex, one path: the clock only listens.")],
+      ], ["half", "full", "simplex"].map((mode) => DRAW(W("duplex", { mode, w: FW, h: 108, blank: true }), W("duplex", { mode, w: FW, h: 108 }), { step: { half: 1, full: 2, simplex: 3 }[mode] })), { labelw: 0, letters: true, rowh: 108, gap: 10 }),
+
+      /* ---------------- 2. Impairments ---------------- */
+      divider(P2, { curves: [dashed(sent), { f: wave5((v, i, t) => 0.65 * soft[i] + 0.2 * sin(TAU * 2 * t) + 0.07 * nz[i]), cls: "s2", n: N }] }),
+
+      concept(P2, "Four impairments", DEF([
+        ["1", 2, "Attenuation", "The signal becomes smaller. The loss grows with the distance."],
+        ["2", 2, "Distortion", "The shape changes. Here the edges become round."],
+        ["3", 2, "Interference", "A signal from another source is added: a motor, a power line or another station."],
+        ["4", 2, "Noise", "A random signal is added. It comes from the motion of electrons in every conductor."],
+      ], { rowh: 114, gap: 10 }), [
+        () => 0.45, null, (v, i, t) => v + 0.25 * sin(TAU * 2 * t), (v, i) => v + 0.12 * nz[i],
+      ].map((f, k) => mini(114, { curves: [dashed(sent), { f: k === 0 ? (t) => 0.45 * sent(t) : k === 1 ? softBits : wave5(f), cls: "s2", n: N }] })),
+      { top: [T("Dashed: the signal that is sent. Orange: the signal that arrives.")] }),
+
+      concept(P2, "Distortion comes mainly from the equipment", DEF([
+        ["$B$", 1, "Too little bandwidth", "A filter or an amplifier cannot follow a fast change. The edges become round and overshoot a little."],
+        ["$V$", 2, "An amplifier driven too hard", "The output cannot be higher than the supply voltage, so the peaks become flat."],
+      ], { rowh: 204, gap: 16 }), [
+        mini(204, { y: [-1.7, 1.7], curves: [dashed(sent), { f: softBits, cls: "s2", n: N }] }),
+        mini(204, { x: [0, 2], y: [-1.7, 1.7], curves: [dashed((t) => 1.5 * mSin(t)), { f: (t) => Math.max(-1, Math.min(1, 1.5 * mSin(t))), cls: "s2" }], labels: [[0.75, 1.02, "limit", "b", "dim"]], hlines: [[1, "sd pl-dash"]] }),
+      ], { top: [T("An ideal system changes only the size and the delay of a signal, not its shape.")] }),
+
+      { kind: "visual", part: P2, title: "All four impairments in one signal",
         blocks: [
-          T("A <b>communication system</b> transfers information from a source to a destination over a distance."),
-          T("The system changes the message into an electrical signal, sends the signal through a channel, and changes the signal back into a message at the destination."),
-          N("The goal is an acceptable copy of the source message at the destination. The copy is never perfect, because the channel adds loss, distortion, interference and noise.", "key"),
-          T("Examples: a telephone call (voice), FM radio (music), Wi-Fi (data), satellite TV (video)."),
+          T("The received signal is smaller, its edges are round, and a sine wave and noise are added. Each bit can still be read. On the website, the sliders change each impairment."),
+          W("impairMix", { h: 330 }),
         ] },
 
-      { kind: "concept", part: P1, title: "Information, messages and signals",
-        blocks: [L([
-          "The <b>source</b> produces information. A source can be a person, a sensor or a computer.",
-          "A <b>message</b> is the physical form of the information, for example speech, text or a picture.",
-          "A <b>signal</b> is an electrical quantity, a voltage or a current, that changes with time and carries the message.",
-          "Every message is either <b>analog</b> or <b>digital</b>.",
-        ])] },
+      { kind: "concept", part: P2, title: "What helps against each impairment",
+        blocks: [TB(["Impairment", "Main source", "What helps", "Removed completely?"], [
+          ["Attenuation", "Cables, free space", "An amplifier", "Yes, but the amplifier also raises the noise"],
+          ["Distortion", "Filters, amplifiers", "More bandwidth, less input level, an equalizer", "Mostly"],
+          ["Interference", "Other stations, motors, power lines", "A filter, a shield, another frequency", "Yes, if its frequency is outside the band of the message"],
+          ["Noise", "Every conductor and transistor", "More signal power, a filter as narrow as the message", "No: noise in the band of the message stays"],
+        ], { full: true, widths: [180, 270, 340, 330] }),
+        T("An <b>equalizer</b> is a filter that gives the pulses their shape back.")] },
 
-      { kind: "concept", part: P1, title: "Analog and digital messages",
-        cols: [
-          [T("<b>Analog message</b>"), L([
-            "A physical quantity that changes smoothly with time.",
-            "It can take any value in a range.",
-            "Examples: the sound pressure of speech, the light intensity of a TV image.",
-          ])],
-          [T("<b>Digital message</b>"), L([
-            "An ordered sequence of symbols.",
-            "Each symbol comes from a finite set, for example {0, 1} or the keys of a keyboard.",
-            "Examples: text, hourly temperature readings, computer files.",
-          ])],
-        ] },
+      example(P2, "Example: a tone on a telephone line", "A telephone line runs beside a 22 kV cable. A tone of <b class='c1'>50 Hz</b> is heard, also when nobody speaks.", "the impairment, and a remedy", [
+        ["No speech", T("The tone stays without a signal: not attenuation, not distortion.")],
+        ["Regular", T("One fixed frequency is not random: interference, not noise.")],
+        ["Source", T("The magnetic field of the 50 Hz cable induces a voltage in the line.")],
+        ["Remedy", T("Twist the wires, or use a filter: speech on the line starts at 300 Hz.")],
+        ["ans", T("Interference: use a twisted pair or a filter.")],
+      ], [
+        mini(196, { x: [0, 4], y: [-1.5, 1.7], curves: [{ f: (t) => speech(t) + 0.4 * sin(TAU * 1.6 * t), cls: "s2 pl-thin", n: 1800 }], labels: [[0.4, 1.75, "speech", "tl"], [2.7, 1.75, "no speech", "tl"]] }),
+        mini(196, { x: [0, 4], y: [-1.5, 1.7], curves: [{ f: speech, cls: "s3 pl-thin", n: 1800 }], labels: [[0.4, 1.75, "behind the filter", "tl", "c3"]] }),
+      ], { gap: 14, show: [[1, 4]] }),
 
-      { kind: "visual", part: P1, title: "One day of temperature: analog and digital",
-        blocks: [
-          T("Left: the temperature changes smoothly and can take any value. Right: one reading per hour, rounded to a whole degree, which is a sequence of symbols."),
-          W("msgTypes"),
-        ] },
+      practice(P2, "Practice: four records of the same signal", "The same sine wave is sent through four links. The dashed line is the signal that is sent, and the solid line is the record at the far end. Which impairment does each link have, and what helps against it?", [
+        ["", T("Distortion: the peaks are flat. Use less input level or a larger amplifier.")],
+        ["", T("Noise: the added signal is random. Use more transmitter power.")],
+        ["", T("Attenuation: only the size changes. Use an amplifier.")],
+        ["", T("Interference: a regular wave is added. Use a filter.")],
+      ], [
+        (t) => Math.max(-0.7, Math.min(0.7, 1.15 * mSin(t))), (t) => mSin(t) + 0.13 * fn(nz2, 0, 2)(t), (t) => 0.4 * mSin(t), (t) => mSin(t) + 0.22 * sin(TAU * 8 * t),
+      ].map((f) => mini(90, { x: [0, 2], y: [-1.3, 1.3], pad: { l: 10, r: 40, t: 14, b: 4 }, curves: [dashed(mSin), { f, cls: "s2", n: N }] })), { labelw: 0, letters: true, rowh: 90, gap: 8 }),
 
-      { kind: "concept", part: P1, title: "Input and output transducers",
-        blocks: [
-          T("A <b>transducer</b> converts energy from one form to another."),
-          L([
-            "The <b>input transducer</b> converts the message into an electrical signal. Examples: a microphone, a camera sensor, a thermocouple.",
-            "The <b>output transducer</b> converts the electrical signal back into the message form. Examples: a loudspeaker, a display.",
-          ]),
-          W("transducers"),
-        ] },
+      practice(P2, "Practice: make weak speech clearer", "The speech on a radio link is weak and noisy. A technician has four ideas: (a) more gain in the amplifier of the receiver, (b) two times the transmitter power, (c) a receiver filter that is as wide as the speech, not ten times wider, and (d) a shorter distance to the transmitter. Which ideas make the speech clearer, and which one does not? Why?", [
+        ["", T("No: the amplifier raises the speech and the noise by the same factor.")],
+        ["", T("Yes: the speech is stronger, and the noise stays the same.")],
+        ["", T("Yes: each hertz brings the same noise, so a tenth of the width has a tenth of the noise.")],
+        ["", T("Yes: less loss, so the speech arrives stronger.")],
+      ], mini(330, { x: [0, 4], y: [-1.2, 1.2], curves: [{ f: (t) => 0.5 * speech(t) + 0.14 * fn(gauss(1400, 3), 0, 4)(t), cls: "s2 pl-thin", n: 1400 }], labels: [[0.1, 1.2, "the received signal", "tl"]] }), { labelw: 0, letters: true, rowh: 78, gap: 8 }),
 
-      { kind: "example", part: P1, title: "Examples: messages and transducers",
-        blocks: [EX([
-          ["(a)", "The current in a feeder, measured by a current transformer, changes smoothly and can take any value. The message is <b>analog</b>, and the current transformer is the input transducer."],
-          ["(b)", "The state of a circuit breaker is open or closed, only two values. The message is <b>digital</b>, and an auxiliary contact of the breaker is the input transducer."],
-          ["(c)", "The voice of an operator on a radio is <b>analog</b>. The microphone is the input transducer."],
-          ["(d)", "An energy meter reports one reading every 15 minutes, a sequence of numbers. The message is <b>digital</b>. Its current and voltage sensors are the input transducers."],
-        ], { labelw: 60 })] },
+      /* ---------------- 3. Decibels ---------------- */
+      divider(P3, { x: [0, 7], y: [0, 36], xaxis: "bottom", curves: pieces([[0, 4, 33, 6], [4, 7, 29, 6]]), rises: [[4, 9, 29, "1", ""]], hlines: [[5, "sd pl-dash"]] }),
 
-      { kind: "practice", part: P1, title: "Practice: messages and transducers",
-        top: [T("For each message, say whether it is analog or digital, and name the input transducer.")],
-        cols: [
-          [TB(["Message"], [
-            ["speech in a telephone call"],
-            ["the light intensity of a TV image"],
-            ["text typed by a person"],
-            ["one temperature reading per hour"],
-          ], { full: true })],
-          [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Type", "Input transducer"], [
-          ["analog", "microphone"],
-          ["analog", "camera sensor"],
-          ["digital", "keyboard"],
-          ["digital", "thermocouple"],
-        ], { full: true })] },
+      concept(P3, "What decibels are for", DEF([
+        ["1", 0, "What a decibel is", "A short way to write how many times larger or smaller a power is. Every 10 dB is a factor of 10, so 20 dB means 10 × 10 = 100 times."],
+        ["2", 0, "Where it comes from", "Telephone engineers needed it in the 1920s for long lines. A factor of 10 is 1 bel, after Alexander Graham Bell. A decibel is a tenth of a bel."],
+        ["3", 2, "What it is used for", "The power on a radio link falls from 100 W to 0.000 000 000 1 W. Compared with 1 mW, this is from $10^5$ (50 dB) to $10^{-7}$ (−70 dB). Gains and losses only add."],
+      ], { gap: 16 }), [
+        plot({ h: 210, x: [0, 10], y: [0, 112], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[100, "100"]], xlabel: "km", ylabel: "power in W", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 100 * Math.pow(10, -1.2 * d), cls: "s2", n: 1200 }] }),
+        plot({ h: 210, x: [0, 10], y: [-80, 60], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[50, "50"], [-10, "−10"], [-70, "−70"]], xlabel: "km", ylabel: "in dB, compared with 1 mW", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 50 - 12 * d, cls: "s2" }] }),
+      ]),
 
-      { kind: "practice", part: P1, title: "Practice: analog or digital message",
-        blocks: [
-          Q("Which of these messages is NOT digital?", [
-            "the text of a short message (SMS)", "the open or closed state of a breaker", "the voltage waveform of a feeder", "one meter reading every 15 minutes",
-          ], 2),
-          Q("A digital thermometer shows one reading per minute, rounded to 0.1 °C. Which statement is true?", [
-            "The temperature is digital and the readings are analog.", "The temperature is analog and the readings are digital.", "Both are analog.", "Both are digital.",
-          ], 1),
-        ] },
+      concept(P3, "Decibels turn multiplication into addition", [
+        T("Every part of a link multiplies the power. The <b>gain</b> $G$ of one part compares the output power with the input power."),
+        KEY("\\cH{G} = 10\\log_{10}\\dfrac{P_{\\text{out}}}{P_{\\text{in}}} \\quad \\text{in decibels (dB)}"),
+        DEF([
+          ["×", 0, "The power ratios multiply", "$0.1 \\times 1000 \\times 0.05 = 5$"],
+          ["dB", 0, "Each ratio in decibels", "$10\\log_{10}0.1 = -10$, $10\\log_{10}1000 = 30$,<br>$10\\log_{10}0.05 = -13$"],
+          ["+", 2, "Decibels add: $\\log(ab) = \\log a + \\log b$", "$-10 + 30 - 13 = 7$ dB"],
+        ], { gap: 14 }),
+        T("A <b>loss</b> of 13 dB is a gain of −13 dB."),
+      ], [
+        W("chain", { w: FW, h: 148, blocks: [["Cable", "× 0.1", "−10 dB"], ["Amplifier", "× 1000", "+30 dB"], ["Cable", "× 0.05", "−13 dB"]] }),
+        plot({ h: 262, x: [0, 3.2], y: [-14, 26], xaxis: "zero", xticks: [], yticks: [], grid: false, ylabel: "Level (dB)", pad: { l: 40, r: 30, t: 24, b: 10 },
+          curves: [{ f: (x) => -10 * x, x: [0, 1], cls: "s2" }, { f: (x) => -10 + 30 * (x - 1), x: [1, 2], cls: "s2" }, { f: (x) => 20 - 13 * (x - 2), x: [2, 3], cls: "s2" }],
+          dots: [[0, 0, "f2 s2"], [1, -10, "f2 s2"], [2, 20, "f2 s2"], [3, 7, "f2 s2"]], labels: [[0.06, 0.8, "0", "bl", "c2"], [1.1, -10, "−10", "l", "c2"], [2.1, 21, "20", "l", "c2"], [3, 9, "7", "b", "c2"]] }),
+      ]),
 
-      /* ---------------- 2. System elements ---------------- */
-      { kind: "visual", part: P2, title: "Block diagram of a communication system",
-        blocks: [
-          T("Every communication system has three main parts: the transmitter, the channel and the receiver. The small waveforms show the signal at each point."),
-          W("sysFlow"),
-        ] },
+      concept(P3, "The same gain from two voltages", [
+        FL([
+          ["Power", "P = \\dfrac{V^2}{R}, \\quad \\text{with the same } R \\text{ on both sides}"],
+          ["Insert", "\\cH{G} = 10\\log_{10}\\dfrac{V_{\\text{out}}^2/R}{V_{\\text{in}}^2/R} = 10\\log_{10}\\Big(\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}\\Big)^{2}"],
+          ["Square", T("$\\log x^2 = \\log x + \\log x = 2\\log x$")],
+        ], { labelw: 92, gap: 14 }),
+        KEY("\\cH{G} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}", { tone: "ans" }),
+        T("In the table, the power is $10^{\\,G/10}$, such as $10^{\\,3/10} = 2$. The voltage is its square root: $\\sqrt{2} = 1.41$ and $\\sqrt{100} = 10$. At 20 dB, the power is 100 times larger, but the voltage only 10 times."),
+      ], TB(["Gain", "Power", "Voltage"], [
+        ["3 dB", "× 2", "× 1.41"], ["10 dB", "× 10", "× 3.16"], ["20 dB", "× 100", "× 10"], ["30 dB", "× 1000", "× 31.6"], ["−3 dB", "× 0.5", "× 0.71"], ["−10 dB", "× 0.1", "× 0.32"], ["−20 dB", "× 0.01", "× 0.1"],
+      ], { full: true, center: [0, 1, 2], widths: [132, 151, 151] })),
 
-      { kind: "concept", part: P2, title: "The transmitter",
-        blocks: [
-          T("The transmitter processes the message signal into a signal that suits the channel."),
-          L([
-            "<b>Modulation</b>: the message changes a carrier wave, so the signal moves to a frequency that the channel carries well.",
-            "<b>Coding</b>: the transmitter adds structure to the data, so that the receiver can detect and correct errors.",
-            "<b>Amplification</b>: the power amplifier gives the signal enough power for the distance.",
-            "The output of the transmitter is the <b>transmitted signal</b>.",
-          ]),
-        ] },
+      concept(P3, "Power in dBm", [
+        T("A decibel is only a ratio. To write a power, compare it with 1 mW. The unit is then <b>dBm</b>."),
+        KEY("\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}"),
+        DEF([
+          ["10", 2, "10 dB more is 10 times the power", "0 dBm = 1 mW, 10 dBm = 10 mW, 30 dBm = 1 W<br>20 W is 20 000 mW: $10\\log_{10}20\\,000 = 43$ dBm"],
+          ["+", 0, "A power and a gain", "20 dBm + 13 dB = 33 dBm: 100 mW × 20 = 2 W"],
+          ["−", 0, "Two powers: the 1 mW cancels", "−70 dBm − (−95 dBm) = 25 dB, a ratio"],
+        ], { gap: 12 }),
+        T("Do not add dBm: 20 dBm twice is 200 mW = 23 dBm."),
+      ], W("dbm", { w: FW, h: 500, lo: -130, hi: 62, marks: [[60, "FM station, 1 kW"], [43, "mobile base station, 20 W"], [20, "Wi-Fi router, 100 mW"], [0, "1 mW"], [-50, "Wi-Fi in the same room"], [-100, "weak mobile signal"], [-128, "GPS satellite signal"]] })),
 
-      { kind: "concept", part: P2, title: "The transmission channel",
-        blocks: [
-          T("The channel is the medium between the transmitter and the receiver."),
-          L([
-            "Wired channels: a pair of wires, a coaxial cable, an optical fibre.",
-            "Wireless channels: free space, which carries radio waves, microwaves and light.",
-            "Every channel has <b>transmission loss</b>, also called attenuation: the signal power decreases with distance.",
-            "Noise and interference from outside enter the signal in the channel. Distortion comes mainly from the equipment (Section 3).",
-          ]),
-        ] },
+      concept(P3, "The signal-to-noise ratio", [
+        KEY("\\SNR = \\dfrac{\\cH{S}}{N}, \\qquad \\SNR_{\\text{dB}} = 10\\log_{10}\\dfrac{\\cH{S}}{N} = \\cH{S_{\\text{dBm}}} - N_{\\text{dBm}}"),
+        T("The last form follows from $\\log(a/b) = \\log a - \\log b$."),
+        DEF([
+          ["$S$", 2, "Signal power", "The power of the wanted signal"],
+          ["$N$", 0, "Noise power", "The power of the noise at the same point"],
+          ["$G$", 0, "An amplifier does not improve the SNR", "Here it raises $S$ and $N$ by 20 dB, so the SNR stays 30 dB. It also adds a little noise of its own."],
+        ], { gap: 14 }),
+        T("The SNR decides how well a receiver reads the signal."),
+      ], plot({ h: 420, x: [0, 4], y: [-104, -28], xaxis: "bottom", xticks: [[1, "before"], [3, "behind"]], yticks: [[-100, "−100"], [-80, "−80"], [-60, "−60"], [-40, "−40"]], ylabel: "dBm", pad: { l: 70, r: 30, t: 34, b: 42 },
+        curves: [{ f: () => -60, x: [0.3, 1.7], cls: "s2" }, { f: () => -90, x: [0.3, 1.7], cls: "sd" }, { f: () => -40, x: [2.3, 3.7], cls: "s2" }, { f: () => -70, x: [2.3, 3.7], cls: "sd" }],
+        rises: [[1, -89, -61, "3", "30 dB"], [3, -69, -41, "3", "30 dB"]], labels: [[0.3, -59, "$S$", "bl", "c2"], [0.3, -91, "$N$", "tl", "dim"], [2.3, -39, "$S$", "bl", "c2"], [2.3, -71, "$N$", "tl", "dim"]] })),
 
-      { kind: "concept", part: P2, title: "Choosing a channel",
-        blocks: [
-          TB(["Channel", "Strengths", "Limits"], [
-            ["Twisted pair", "low cost, easy to install", "high rates only over short distances; picks up interference"],
-            ["Coaxial cable", "wider bandwidth; the shield blocks interference", "more loss than fibre over long distances"],
-            ["Optical fibre", "very wide bandwidth, very low loss, no electrical interference", "needs lasers and careful joints; no power for the far end"],
-            ["Radio", "no cable; mobile users; covers a wide area", "shared spectrum, interference, needs a licence"],
-          ], { widths: [210, 430, null], full: true }),
-          T("Power utilities use optical fibre inside the earth wire of transmission lines (OPGW, optical ground wire), and also send signals over the power line itself (power line carrier)."),
-        ] },
+      { kind: "concept", part: P3, title: "From a ratio to decibels and back", top: [T("$y = \\log_{10}x$ means $x = 10^{\\,y}$. To go back, divide by 10 or by 20, and then take 10 to this power.")],
+        cols: [[
+          DEF([
+            ["dB", 2, "From two powers", M("\\cH{G} = 10\\log_{10}\\dfrac{P_{\\text{out}}}{P_{\\text{in}}}")],
+            ["dB", 2, "From two voltages, the same R", M("\\cH{G} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}")],
+            ["dBm", 2, "A power in dBm", M("\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}")],
+          ], { rowh: 132, gap: 14 }),
+        ], [
+          DEF([
+            ["×", 0, "Back to the power", M("P_{\\text{out}} = P_{\\text{in}} \\times 10^{\\,\\cH{G}/10}")],
+            ["×", 0, "Back to the voltage", M("V_{\\text{out}} = V_{\\text{in}} \\times 10^{\\,\\cH{G}/20}")],
+            ["mW", 0, "Back to milliwatts", M("P = 1\\ \\text{mW} \\times 10^{\\,\\cH{P_{\\text{dBm}}}/10}")],
+          ], { rowh: 132, gap: 14 }),
+        ]] },
 
-      { kind: "concept", part: P2, title: "The receiver",
-        blocks: [
-          T("The receiver processes the signal from the channel and delivers the message to the destination."),
-          L([
-            "<b>Amplification</b>: makes up for the transmission loss.",
-            "<b>Filtering</b>: removes noise and interference outside the frequency band of the wanted signal.",
-            "<b>Demodulation and decoding</b>: reverse the processing of the transmitter.",
-            "The output of the receiver is an estimate of the original message.",
-          ]),
-        ] },
+      example(P3, "Example: an amplifier with 20 dB", "Gain <b class='c2'>20 dB</b>, input <b class='c2'>5 V</b> RMS. The input and the output both have 50 Ω.", "the output voltage and the output power", [
+        ["Variables", T("$G = 20$ dB, $V_{\\text{in}} = 5$ V, $R = 50$ Ω")],
+        ["Equation", rule("\\cH{G} = 20\\log_{10}(V_{\\text{out}}/V_{\\text{in}})"), "\\cH{V_{\\text{out}}} = \\cH{V_{\\text{in}}} \\times 10^{\\,G/20}, \\qquad \\cH{P_{\\text{out}}} = \\dfrac{\\cH{V_{\\text{out}}}^2}{R}"],
+        ["Substitute", "\\cH{V_{\\text{out}}} = 5 \\times 10^{\\,20/20}, \\qquad \\cH{P_{\\text{out}}} = \\dfrac{(5 \\times 10)^2}{50}"],
+        ["Calculate", "\\cH{V_{\\text{out}}} = 5 \\times 10 = \\cH{50}\\ \\text{V}, \\quad \\cH{P_{\\text{out}}} = \\cH{50}\\ \\text{W}"],
+        ["ans", T("50 V and 50 W. The input power is $5^2/50 = 0.5$ W, so the power grows 100 times.")],
+      ], [plot({ h: 330, x: [0, 2], y: [-75, 75], xticks: [], yticks: [[-70.7, "−70.7"], [70.7, "70.7"]], xlabel: "$t$", ylabel: "V", pad: { l: 76, r: 40, t: 34, b: 14 }, curves: [{ f: (t) => 70.7 * mSin(t), cls: "s2" }, { f: (t) => 7.07 * mSin(t), cls: "s0" }], labels: [[0.52, 56, "output", "l", "c2"], [0.52, 14, "input", "l"]] }), T("Output peak: $\\sqrt{2} \\times 50 = 70.7$ V,<br>from peak = 1.41 × RMS for a sine.")], { gap: 10 }),
 
-      { kind: "example", part: P2, title: "Example: the elements of an FM broadcast",
-        top: [T("A song travels from a studio to a car radio. The microphone and the loudspeaker are the transducers.")],
-        blocks: [TB(["Item", "Element", "Task"], [
-          ["microphone", "transmitter", "converts the sound into a voltage"],
-          ["FM modulator", "transmitter", "puts the song on a 97.5 MHz carrier"],
-          ["power amplifier and mast", "transmitter", "sends the wave tens of kilometres"],
-          ["the air", "channel", "carries the wave, with loss and noise"],
-          ["filter and amplifier", "receiver", "selects the station, restores the size"],
-          ["demodulator and loudspeaker", "receiver", "recovers the song as sound"],
-        ], { widths: [400, 210, null], full: true })] },
+      example(P3, "Example: the power along a cable", "<b class='c2'>2 W</b>, then 4 km of cable, an amplifier of <b class='c2'>20 dB</b>, and 3 km of cable. The cable loses <b class='c2'>6 dB per km</b>.", "the output power", [
+        ["Variables", T("$P_{\\text{in}} = 2000$ mW, $G = 20$ dB<br>Cables: $4 \\times 6 = 24$, $3 \\times 6 = 18$ dB")],
+        ["Equation", "\\cH{P_{\\text{out}}} = 10\\log_{10}\\dfrac{\\cH{P_{\\text{in}}}}{1\\ \\text{mW}} - 24 + G - 18"],
+        ["Substitute", "\\cH{P_{\\text{out}}} = 10\\log_{10}2000 - 24 + 20 - 18"],
+        ["Calculate", "10\\log_{10}2000 = 33\\ \\text{dBm}", "33 - 24 = 9, \\;\\; 9 + 20 = 29, \\;\\; 29 - 18 = \\cH{11}", "P = 1\\ \\text{mW} \\times 10^{\\,11/10} = 12.6\\ \\text{mW}"],
+        ["ans", T("11 dBm, which is 12.6 mW")],
+      ], plot({ h: 340, x: [0, 7.4], y: [0, 46], xaxis: "bottom", xticks: [0, 4, 7], yticks: [[9, "9"], [29, "29"]], xlabel: "km", ylabel: "dBm", pad: { l: 52, r: 62, t: 34, b: 42 }, curves: pieces([[0, 4, 33, 6], [4, 7, 29, 6]]), rises: [[4, 9, 29, "1", ""]], dots: [[0, 33, "f2 s2"], [7, 11, "f2 s2"]], labels: [[4.15, 13, "20 dB", "l", "c1"], [0.4, 33.5, "33", "l", "c2"], [6.8, 12.4, "11", "bl", "c2"]] }), { gap: 14, show: [[0, 4]] }),
 
-      { kind: "example", part: P2, title: "Examples: choose a channel",
-        blocks: [EX([
-          ["(a)", "A control centre reads 40 substations spread over a province. A cable to each one costs too much, so a <b>radio</b> link or a carrier on the power line itself suits it."],
-          ["(b)", "A control building is 300 m from a 500 kV switchyard with strong electric and magnetic fields. <b>Optical fibre</b> carries light, so the fields cannot disturb it."],
-          ["(c)", "A satellite dish on a roof feeds a TV 20 m away at about 1 GHz to 2 GHz. The signal needs the shield and the wide bandwidth of a <b>coaxial cable</b>."],
-          ["(d)", "A house gets internet over its old telephone line. The <b>twisted pair</b> is already there, and the street cabinet is close, so it costs the least."],
-        ], { labelw: 60 })] },
+      example(P3, "Example: the longest cable without an amplifier", "Transmitter <b class='c2'>100 mW</b>. Cable loss <b class='c2'>4 dB per km</b>. The receiver needs at least <b class='c2'>1 µW</b>.", "the longest distance", [
+        ["Variables", T("$P_{\\text{in}} = 100$ mW, $P_{\\min} = 1$ µW $= 0.001$ mW")],
+        ["Equation", T("Allowed loss, divided by 4 dB per km:"), "P_{\\text{dBm}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}, \\quad \\cT{d} = \\dfrac{\\cH{P_{\\text{in}}} - \\cH{P_{\\min}}}{4}"],
+        ["Substitute", "\\cH{P_{\\text{in}}} = 10\\log_{10}10^2 = \\cH{20}\\ \\text{dBm}", "\\cH{P_{\\min}} = 10\\log_{10}10^{-3} = \\cH{-30}\\ \\text{dBm}"],
+        ["Calculate", "\\cT{d} = \\dfrac{20 - (-30)}{4} = \\dfrac{50}{4} = \\cT{12.5}\\ \\text{km}"],
+        ["ans", T("12.5 km. The link can lose 50 dB.")],
+      ], plot({ h: 340, x: [0, 16], y: [-44, 26], xaxis: "bottom", xticks: [0, [12.5, "12.5"]], yticks: [[-30, "−30"], [0, "0"], [20, "20"]], xlabel: "km", ylabel: "dBm", pad: { l: 62, r: 62, t: 34, b: 42 }, curves: pieces([[0, 16, 20, 4]]), hlines: [[-30, "s3 pl-dash"]], dots: [[12.5, -30, "f3 s3"]], labels: [[0.4, -31, "the receiver needs", "tl", "c3"]] }), { gap: 12, show: [[0, 4]] }),
 
-      { kind: "practice", part: P2, title: "Practice: transmitter, channel or receiver",
-        top: [T("Say whether each item belongs to the transmitter, the channel or the receiver.")],
-        cols: [
-          [TB(["Item"], [
-            ["a power amplifier that drives the antenna"],
-            ["an optical fibre between two cities"],
-            ["a filter that removes signals outside the band"],
-            ["error-correction coding added to the data"],
-            ["free space between two antennas"],
-            ["a demodulator that recovers the message"],
-          ], { full: true })],
-          [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Element"], [["transmitter"], ["channel"], ["receiver"], ["transmitter"], ["channel"], ["receiver"]], { full: true })] },
+      example(P3, "Example: the SNR at a receiver", "A signal of <b class='c2'>−70 dBm</b> arrives. The noise power in the receiver is <b>0.4 pW</b>.", "the SNR in dB and as a ratio", [
+        ["Variables", T("$S = -70$ dBm<br>$N = 0.4$ pW $= 4 \\times 10^{-10}$ mW")],
+        ["Equation", "\\SNR_{\\text{dB}} = \\cH{S_{\\text{dBm}}} - 10\\log_{10}\\dfrac{N}{1\\ \\text{mW}}"],
+        ["Substitute", "\\SNR_{\\text{dB}} = \\cH{-70} - 10\\log_{10}(4 \\times 10^{-10})"],
+        ["Calculate", "10\\log_{10}4 + 10 \\times (-10) = 6 - 100 = -94", "\\SNR_{\\text{dB}} = \\cH{-70} - (-94) = \\cR{24}\\ \\text{dB}", "\\dfrac{\\cH{S}}{N} = 10^{\\,\\SNR_{\\text{dB}}/10} = 10^{\\,2.4} = \\cR{251}"],
+        ["ans", T("24 dB, a ratio of about 250")],
+      ], plot({ h: 320, x: [0, 3], y: [-104, -58], xaxis: "bottom", xticks: [], yticks: [[-94, "−94"], [-70, "−70"]], ylabel: "dBm", pad: { l: 70, r: 30, t: 34, b: 14 }, curves: [{ f: () => -70, x: [0.4, 2.2], cls: "s2" }, { f: () => -94, x: [0.4, 2.2], cls: "sd" }], rises: [[1.3, -93.2, -70.8, "3", "24 dB"]], labels: [[2.3, -70, "$S$", "l", "c2"], [2.3, -94, "$N$", "l", "dim"]] }), { gap: 14, show: [[0, 4]] }),
 
-      { kind: "practice", part: P2, title: "Practice: choose a channel",
-        blocks: [
-          Q("Two substations 80 km apart exchange protection signals. The signals must not be disturbed by the fields of the power line. Which channel suits best?", [
-            "twisted pair", "optical fibre in the earth wire", "a radio link at 27 MHz", "coaxial cable",
-          ], 1),
-          Q("A maintenance team moves around a large power plant and must talk to the control room. Which channel suits best?", [
-            "radio", "optical fibre", "coaxial cable", "twisted pair",
-          ], 0),
-        ] },
+      practice(P3, "Practice: a signal on a power line", "A power line carrier transmitter sends 20 W into a 230 kV line. The coupling equipment loses 5 dB at each end, and the line loses 0.1 dB per kilometre over 250 km. The receiver needs at least 2 mW. How many milliwatts arrive? In bad weather, the line loses more. How many decibels more can it lose before the link stops?", [
+        ["Variables", T("$P_{\\text{in}} = 20\\,000$ mW, $P_{\\min} = 2$ mW<br>Loss: $L = 5 + 5 + 0.1 \\times 250 = 35$ dB")],
+        ["Arrives", "\\cH{P_{\\text{out}}} = 10\\log_{10}\\cH{P_{\\text{in}}} - L = 43 - 35 = \\cH{8}\\ \\text{dBm}", "P = 10^{\\,\\cH{P_{\\text{dBm}}}/10} = 10^{\\,0.8} = \\cH{6.3}\\ \\text{mW}"],
+        ["Needed", "10\\log_{10}\\cH{P_{\\min}} = 10\\log_{10}2 = \\cH{3}\\ \\text{dBm}"],
+        ["Spare", "8 - 3 = \\cH{5}\\ \\text{dB}"],
+        ["ans", T("6.3 mW, and 5 dB to spare")],
+      ], W("site", { kind: "line", w: FW, h: 150, label: "250 km" }), { labelw: 116, gap: 10 }),
 
-      /* ---------------- 3. Impairments ---------------- */
-      { kind: "concept", part: P3, title: "Four impairments and where they come from",
-        blocks: [
-          TB(["Impairment", "What it does", "Main source"], [
-            ["Attenuation", "makes the signal smaller", "the channel: loss in the cable or in free space, which grows with distance"],
-            ["Distortion", "changes the shape of the waveform", "the equipment: filters and amplifiers that are too narrow or not linear"],
-            ["Interference", "adds signals from other sources", "other transmitters, power lines, motors, switching power supplies"],
-            ["Noise", "adds a random signal", "electrons in resistors and transistors; lightning and the sun"],
-          ], { widths: [210, 330, null], full: true }),
-          T("Distortion exists only while the signal is present. Noise and interference are present even when there is no signal."),
-        ] },
+      practice(P3, "Practice: an amplifier and a cable", "A technician measures 0.2 V at the input of an amplifier and 4 V at its output. Both sides have 75 Ω. A cable behind the amplifier loses 6 dB and ends in 75 Ω. Find the gain of the amplifier in dB, and the voltage and the power at the end of the cable.", [
+        ["Variables", T("$V_{\\text{in}} = 0.2$ V, $V_{\\text{out}} = 4$ V, $R = 75$ Ω<br>Cable: −6 dB")],
+        ["Gain", "\\cH{G} = 20\\log_{10}\\dfrac{\\cH{V_{\\text{out}}}}{\\cH{V_{\\text{in}}}} = 20\\log_{10}\\dfrac{4}{0.2} = \\cH{26}\\ \\text{dB}"],
+        ["Voltage", "\\cH{V_{\\text{end}}} = \\cH{V_{\\text{out}}} \\times 10^{\\,\\cH{G}/20}, \\quad \\cH{G} = -6\\ \\text{dB}", "\\cH{V_{\\text{end}}} = 4 \\times 10^{\\,-6/20} = 4 \\times 0.5 = \\cH{2}\\ \\text{V}"],
+        ["Power", "\\cH{P} = \\dfrac{\\cH{V_{\\text{end}}}^2}{R} = \\dfrac{2^2}{75} = \\cH{0.053}\\ \\text{W}"],
+        ["ans", T("26 dB, 2 V and 53 mW")],
+      ], W("chain", { w: FW, h: 120, blocks: [["Amplifier", "", ""], ["Cable", "", ""]] }), { gap: 12 }),
 
-      { kind: "visual", part: P3, title: "Attenuation",
-        blocks: [
-          T("Dashed: the transmitted signal. Solid: the received signal. It has the same shape, but it is smaller. An amplifier restores the size."),
-          W("impair", { start: "atten", fixed: true, h: 400 }),
-        ] },
+      practice(P3, "Practice: how many amplifiers?", "A cable of 60 km loses 2 dB per kilometre. The transmitter sends 100 mW, and the signal must never fall below 10 µW. Each amplifier raises the power back to 100 mW. How many amplifiers does the cable need, and where? Which gain does each one have?", [
+        ["Variables", T("10 µW $= 0.01$ mW, 2 dB per km")],
+        ["Equation", "\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}, \\quad \\cT{d} = \\dfrac{\\cH{P_{\\text{in}}} - \\cH{P_{\\min}}}{2}"],
+        ["Substitute", "\\cH{P_{\\text{in}}} = 10\\log_{10}100 = \\cH{20}\\ \\text{dBm}", "\\cH{P_{\\min}} = 10\\log_{10}0.01 = \\cH{-20}\\ \\text{dBm}"],
+        ["Calculate", "\\cH{G} = 20 + 20 = \\cH{40}\\ \\text{dB}, \\; \\cT{d} = 40/2 = \\cT{20}\\ \\text{km}"],
+        ["Number", T("60 ÷ 20 = 3 pieces, so 2 amplifiers")],
+        ["ans", T("Two of 40 dB, at 20 km and 40 km")],
+      ], (() => {
+        const ax = (o) => plot(Object.assign({ h: 330, x: [0, 64], y: [-34, 26], xaxis: "bottom", xticks: [0, 20, 40, 60], yticks: [[-20, "−20"], [0, "0"], [20, "20"]], xlabel: "km", ylabel: "dBm", pad: { l: 62, r: 62, t: 34, b: 42 }, hlines: [[-20, "s3 pl-dash"]] }, o));
+        return DRAW(ax({}), ax({ curves: pieces([[0, 20, 20, 2], [20, 40, 20, 2], [40, 60, 20, 2]]), rises: [[20, -20, 20, "1", ""], [40, -20, 20, "1", ""]] }), { step: 6 });
+      })(), { gap: 8 }),
 
-      { kind: "visual", part: P3, title: "Distortion",
-        blocks: [
-          T("Filters and amplifiers cannot follow very fast changes. The edges become round and overshoot a little, but each bit can still be read."),
-          W("impair", { start: "dist", fixed: true, h: 400 }),
-        ] },
-
-      { kind: "visual", part: P3, title: "Two kinds of distortion in equipment",
-        blocks: [
-          T("Dashed: the signal that the equipment should give. Solid: the output. A clipped wave contains harmonics, the same harmonic distortion as in a power system."),
-          W("distortKinds"),
-        ] },
-
-      { kind: "visual", part: P3, title: "Interference",
-        blocks: [
-          T("Another signal, here a sine wave from another source, adds to the message signal. A filter removes it when its frequency is outside the band of the message."),
-          W("impair", { start: "interf", fixed: true, h: 400 }),
-        ] },
-
-      { kind: "visual", part: P3, title: "Noise",
-        blocks: [
-          T("A random signal adds to the message signal. A filter removes only the noise outside the band of the message, so some noise always stays."),
-          W("impair", { start: "noise", fixed: true, h: 400 }),
-        ] },
-
-      { kind: "visual", part: P3, title: "The four impairments together",
-        blocks: [
-          T("Dashed: the transmitted signal. Solid: the received signal with all four impairments. It is smaller, its edges are round, and a sine wave and a little noise are added. Each bit can still be read."),
-          W("impairMix"),
-        ] },
-
-      { kind: "concept", part: P3, title: "Reducing the impairments",
-        blocks: [
-          TB(["Impairment", "How to reduce it", "Removed completely?"], [
-            ["Attenuation", "an amplifier or a repeater", "yes, but the amplifier also amplifies the noise"],
-            ["Distortion", "linear amplifiers, filters with enough bandwidth, equalizers", "mostly"],
-            ["Interference", "filters, shielding, frequency planning", "yes, when it is outside the band of the message"],
-            ["Noise", "a filter just as wide as the message, more signal power", "no: the noise inside the band stays"],
-          ], { widths: [210, 470, null], full: true }),
-        ] },
-
-      { kind: "example", part: P3, title: "Examples: name the impairment",
-        blocks: [EX([
-          ["(a)", "A 50 Hz hum is heard on a telephone line beside a power line. A fixed frequency from another source is <b>interference</b>. Twisted pairs, a shield or a filter reduce it."],
-          ["(b)", "At the end of a 40 km cable the signal is 1000 times weaker. Only its size has changed, so this is <b>attenuation</b>. A repeater halfway restores the size."],
-          ["(c)", "Square pulses pass an amplifier that is too narrow and arrive with round edges. The shape has changed: <b>distortion</b>. Equipment with more bandwidth or an equalizer helps."],
-          ["(d)", "A weak station hisses, even between the words. A random signal is <b>noise</b>. More signal power or a narrower filter helps; a higher volume does not."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P3, title: "Practice: name the impairment",
-        top: [T("Name the impairment in each case, and give one way to reduce it.")],
-        cols: [
-          [TB(["What the receiver sees"], [
-            ["The far end gets a millionth of the power."],
-            ["Square pulses arrive rounded."],
-            ["Another station is heard as well."],
-            ["A hiss is heard while nobody speaks."],
-            ["An amplifier clips the peaks."],
-          ], { full: true })],
-          [],
-        ], colw: [1, 1], answerCol: 1,
-        answer: [TB(["Impairment", "Reduce it with"], [
-          ["attenuation", "an amplifier"],
-          ["distortion", "an equalizer"],
-          ["interference", "a filter"],
-          ["noise", "more signal power"],
-          ["distortion", "less input level"],
-        ], { full: true })] },
-
-      { kind: "practice", part: P3, title: "Practice: what helps against an impairment?",
-        blocks: [
-          Q("A weak radio signal is noisy. Which change does NOT make the noise smaller compared with the signal?", [
-            "more transmitter power", "a receiver filter just as wide as the message", "more gain in the receiver amplifier", "a receiver closer to the transmitter",
-          ], 2),
-          Q("When can a filter remove interference completely?", [
-            "when the interference is stronger than the message", "when its frequency is outside the band of the message", "when its frequency is inside the band of the message", "never",
-          ], 1),
-        ] },
-
-      { kind: "concept", part: P3, title: "Attenuation and gain in decibels",
-        blocks: [
-          T("A long link multiplies many power ratios: the loss of each cable section and the gain of each amplifier. In <b>decibels</b> (dB) these ratios add."),
-          M("G_{\\mathrm{dB}} = 10\\log_{10}\\frac{P_{\\text{out}}}{P_{\\text{in}}} = 20\\log_{10}\\frac{V_{\\text{out}}}{V_{\\text{in}}}"),
-          L([
-            "The voltage form needs the same resistance at the input and the output, because $P = V^{2}/R$.",
-            "A loss of $L$ dB is a gain of $-L$ dB. Along a link, the gains and losses in dB add.",
-            "Power itself is given in <b>dBm</b>: $P_{\\mathrm{dBm}} = 10\\log_{10}(P/1\\,\\text{mW})$. So 1 mW is 0 dBm, and 1 W is 30 dBm.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P3, title: "Decibel values to remember",
-        blocks: [
-          TB(["Gain", "Power ratio", "Voltage ratio"], [
-            ["3 dB", "2", "1.41"],
-            ["10 dB", "10", "3.16"],
-            ["20 dB", "100", "10"],
-            ["30 dB", "1000", "31.6"],
-            ["−3 dB", "0.5", "0.71"],
-            ["−10 dB", "0.1", "0.32"],
-          ], { center: [0, 1, 2], full: true }),
-          T("The power ratio is the square of the voltage ratio. A gain of 20 dB multiplies the power by 100, but the voltage only by 10."),
-        ] },
-
-      { kind: "example", part: P3, title: "Example: an amplifier with a gain of 20 dB",
-        top: [T("An amplifier has a gain of 20 dB, with the same resistance at its input and output. Find the output voltage for an input of 5 V, and the output power for an input of 5 W.")],
-        blocks: [EX([
-          ["Given", "$G = 20$ dB, $V_{\\text{in}} = 5$ V, $P_{\\text{in}} = 5$ W"],
-          ["Find", "the output voltage $V_{\\text{out}}$ and the output power $P_{\\text{out}}$"],
-          ["Model", "$P_{\\text{out}}/P_{\\text{in}} = 10^{G/10}$ and $V_{\\text{out}}/V_{\\text{in}} = 10^{G/20}$"],
-          ["Solve", M(["P_{\\text{out}}/P_{\\text{in}} = 10^{20/10} = 100, \\qquad P_{\\text{out}} = 100 \\times 5 = 500\\ \\text{W}", "V_{\\text{out}}/V_{\\text{in}} = 10^{20/20} = 10, \\qquad V_{\\text{out}} = 10 \\times 5 = 50\\ \\text{V}"])],
-          ["Check", "The power ratio is the square of the voltage ratio: $10^{2} = 100$. The voltage grows 10 times, not 100 times."],
-        ])] },
-
-      { kind: "example", part: P3, title: "More examples: decibels",
-        blocks: [EX([
-          ["(a)", "A signal falls from 2 V to 0.2 V on a line. The loss is $20\\log_{10}(2/0.2) = 20$ dB, so 1 W at the input gives $1/100$ W $= 10$ mW at the output."],
-          ["(b)", "1 mW, 0.1 W and 1 W are 0 dBm, 20 dBm and 30 dBm. A phone that sends 23 dBm sends $10^{23/10} = 200$ mW."],
-          ["(c)", "A 30 dBm transmitter feeds a cable with a loss of 3 dB and then an amplifier with a gain of 10 dB: $30 - 3 + 10 = 37$ dBm, which is $10^{3.7}$ mW $= 5.0$ W."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P3, title: "Practice: a power line carrier link",
-        top: [T("A power line carrier transmitter sends 20 W into a high-voltage line. The coupling equipment and the line lose 35 dB in total. Find the received power in dBm and in mW.")],
-        answer: [EX([
-          ["Given", "$P_{\\text{tx}} = 20$ W, total loss 35 dB"],
-          ["Find", "the received power $P_{\\text{rx}}$ in dBm and in mW"],
-          ["Model", "$P_{\\mathrm{dBm}} = 10\\log_{10}(P/1\\,\\text{mW})$, then $P_{\\text{rx}} = P_{\\text{tx}} - 35$ dB"],
-          ["Solve", "$P_{\\text{tx}} = 10\\log_{10}20\\,000 = 43.0$ dBm, $P_{\\text{rx}} = 43.0 - 35 = 8.0$ dBm $= 10^{0.8}$ mW $= 6.3$ mW"],
-          ["Check", "A loss of 35 dB divides the power by about 3160: 20 W / 3160 = 6.3 mW."],
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: gain from two voltages",
-        top: [T("An amplifier raises a signal from 0.2 V to 4 V, with the same resistance at its input and output. Find the gain in dB, and the output power for an input power of 2 mW.")],
-        answer: [EX([
-          ["Given", "$V_{\\text{in}} = 0.2$ V, $V_{\\text{out}} = 4$ V, $P_{\\text{in}} = 2$ mW"],
-          ["Find", "the gain $G$ in dB and the output power $P_{\\text{out}}$"],
-          ["Model", "$G = 20\\log_{10}(V_{\\text{out}}/V_{\\text{in}})$; the power ratio is the square of the voltage ratio"],
-          ["Solve", "$V_{\\text{out}}/V_{\\text{in}} = 20$, $G = 20\\log_{10}20 = 26.0$ dB; power ratio $20^{2} = 400$, $P_{\\text{out}} = 400 \\times 2 = 800$ mW"],
-          ["Check", "$10\\log_{10}400 = 26.0$ dB, the same gain from the powers."],
-        ])] },
+      practice(P3, "Practice: the noise of a sensor", "A sensor gives 0.5 V RMS. When the sensor is switched off, the same input of the recorder shows 5 mV RMS of noise. The recorder needs an SNR of at least 46 dB. Is the SNR high enough? If not, how large may the noise voltage be?", [
+        ["Variables", T("Signal $V_s = 0.5$ V, noise $V_n = 0.005$ V")],
+        ["Equation", T("Two voltages at the same $R$:"), "\\SNR_{\\text{dB}} = 20\\log_{10}\\dfrac{\\cH{V_s}}{V_n}, \\;\\; V_{n,\\max} = \\dfrac{\\cH{V_s}}{10^{\\,46/20}}"],
+        ["Substitute", "\\SNR_{\\text{dB}} = 20\\log_{10}\\dfrac{0.5}{0.005}, \\;\\; V_{n,\\max} = \\dfrac{0.5}{10^{\\,2.3}}"],
+        ["Calculate", "\\SNR_{\\text{dB}} = 20\\log_{10}100 = 20 \\times 2 = \\cR{40}\\ \\text{dB}", "V_{n,\\max} = 0.5/200 = 0.0025\\ \\text{V}"],
+        ["ans", T("No. At most 2.5 mV of noise")],
+      ], mini(250, { x: [0, 3], y: [-1.5, 1.5], curves: [{ f: (t) => (t < 1.8 ? mSin(1.67 * t) : 0) + 0.05 * fn(nz2, 0, 3)(t), cls: "s2", n: N }], labels: [[0.1, 1.55, "sensor on", "tl"], [1.9, 1.55, "off", "tl"]] }), { gap: 10 }),
 
       /* ---------------- 4. Analog and digital ---------------- */
-      { kind: "concept", part: P4, title: "Analog and digital communication systems",
+      divider(P4, { curves: [{ f: wave5((v, i) => 0.8 * soft[i] + 0.13 * nz[i]), cls: "s2", n: N }], hlines: [[0, "s3 pl-dash"]], dots: [0.5, 1.5, 2.5, 3.5, 4.5].map((t) => [t, wave5((v, i) => 0.8 * soft[i] + 0.13 * nz[i])(t), "f3 s3"]) }),
+
+      (() => {
+        const rx = wave5((v, i) => 0.7 * soft[i] + 0.12 * nz[i]);
+        return concept(P4, "A digital receiver decides 1 or 0", [
+          FL([
+            ["Receive", T("The pulses arrive small, round and noisy.")],
+            ["Decide", T("In the middle of each bit, the receiver compares the voltage with 0 V. Above 0 V it reads a 1, and below 0 V a 0.")],
+            ["Send", T("It sends new, clean pulses. The noise is gone.")],
+          ], { labelw: 100 }),
+          DEF([
+            ["1", 3, "Regenerative repeater", "A station on a long link that does these three steps"],
+            ["2", 0, "Bit error", "A wrong decision. It happens when the noise moves the voltage to the other side of 0 V."],
+          ], { gap: 14 }),
+        ], [
+          mini(236, { curves: [{ f: rx, cls: "s2", n: N }], dots: [0.5, 1.5, 2.5, 3.5, 4.5].map((t) => [t, rx(t), "f3 s3"]), labels: [0.5, 1.5, 2.5, 3.5, 4.5].map((t, k) => [t, 1.5, "<b>" + [1, 0, 1, 1, 0][k] + "</b>", "t", "c3"]) }),
+          mini(210, { curves: [{ f: sent, cls: "s3", n: 2400 }] }),
+        ]);
+      })(),
+
+      (() => {
+        // the sum of the noise of k sections
+        const hop = (k) => { const a = new Array(N).fill(0); for (let j = 0; j < k; j++) gauss(N, 40 + j).forEach((v, i) => (a[i] += v)); return fn(a, 0, 5); };
+        const n1 = hop(1), n8 = hop(8);
+        return concept(P4, "A long link with eight sections", DEF([
+          ["1", 2, "Analog link, after 1 section", "The received signal has a little noise. An amplifier raises the signal and the noise."],
+          ["8", 2, "Analog link, after 8 sections", "Every section adds its own noise, and the noise powers add up: 8 equal sections give 8 times the noise power."],
+          ["8", 3, "Digital link, after 8 sections", "Each repeater sends clean pulses, so no noise adds up."],
+        ], { rowh: 150, gap: 14 }), [
+          mini(154, { curves: [dashed(msg), { f: (t) => msg(t) + 0.07 * n1(t), cls: "s2 pl-thin", n: N }] }),
+          mini(154, { curves: [dashed(msg), { f: (t) => msg(t) + 0.07 * n8(t), cls: "s2 pl-thin", n: N }] }),
+          mini(154, { curves: [{ f: sent, cls: "s3", n: 2400 }] }),
+        ]);
+      })(),
+
+      example(P4, "Example: the SNR after ten sections", "An analog link has <b>10 sections</b>. The signal is always <b class='c2'>1 mW</b>, and each section adds <b>1 µW</b> of noise.", "the SNR after 1 and 10 sections", [
+        ["Variables", T("$S = 1000$ µW, $N_1 = 1$ µW, $k$ sections")],
+        ["Equation", T("Each section adds the noise $N_1$:"), "N = kN_1, \\qquad \\SNR_{\\text{dB}} = 10\\log_{10}\\dfrac{\\cH{S}}{kN_1}"],
+        ["Substitute", "10\\log_{10}\\dfrac{1000}{1 \\times 1}, \\qquad 10\\log_{10}\\dfrac{1000}{10 \\times 1}"],
+        ["Calculate", "10 \\times 3 = \\cR{30}\\ \\text{dB}, \\quad 10 \\times 2 = \\cR{20}\\ \\text{dB}"],
+        ["ans", T("30 dB, then only 20 dB. In a digital link, each repeater still has 30 dB.")],
+      ], plot({ h: 320, x: [0, 11], y: [0, 40], xaxis: "bottom", xticks: [1, 5, 10], yticks: [10, 20, 30], xlabel: "$k$", ylabel: "SNR (dB)", pad: { l: 52, r: 50, t: 34, b: 42 }, curves: [{ f: (k) => 30 - 10 * log10(k), x: [1, 10], cls: "s2" }, { f: () => 30, x: [1, 10], cls: "s3" }], dots: [[1, 30, "f2 s2"], [10, 20, "f2 s2"]], labels: [[10, 31, "digital", "br", "c3"], [10, 18, "analog", "tr", "c2"]] }), { show: [[0, 4]] }),
+
+      { kind: "concept", part: P4, title: "Choose analog or digital",
         blocks: [TB(["", "Analog system", "Digital system"], [
-          ["Signal", "a continuous waveform", "a sequence of symbols, usually binary"],
-          ["Effect of noise", "the noise adds to the waveform and stays", "small noise is removed when each symbol is decided"],
-          ["Long links", "the quality falls at every amplifier", "regenerative repeaters keep the quality"],
-          ["Errors", "cannot be detected", "can be detected and corrected by coding"],
-          ["Bandwidth", "less for the same message", "more, unless the data is compressed"],
-          ["Circuits", "simple", "complex, but low-cost integrated circuits"],
-        ], { widths: [230, null, null], full: true })] },
+          ["Noise", "It stays in the signal and adds up.", "Each repeater removes small noise."],
+          ["Errors", "The receiver cannot find them.", "Coding can find and correct them."],
+          ["Bandwidth", "Less for the same message", "More: each value becomes several bits. Compression helps."],
+          ["Equipment", "Simple", "Complex, but integrated circuits make it cheap"],
+          ["Examples", "AM and FM radio, a 4 to 20 mA sensor loop", "Mobile phones, Wi-Fi, digital TV, fibre links"],
+        ], { full: true, widths: [170, 460, 490] }),
+        T("Choose digital for a long link, for data and for storage. Analog is enough for a short and simple link, such as one pressure sensor.")] },
 
-      { kind: "visual", part: P4, title: "Analog repeaters and digital repeaters",
+      practice(P4, "Practice: four statements", "A student writes: (a) a digital signal always needs less bandwidth than the analog signal of the same speech, (b) an amplifier in the middle of an analog link improves the SNR, (c) a digital repeater removes noise of any size, and (d) a digital link can be longer than an analog link of the same quality. Which statements are wrong, and why?", [
+        ["", T("Wrong: each value becomes several bits, so it needs more, unless it is compressed.")],
+        ["", T("Wrong: it amplifies the signal and the noise equally.")],
+        ["", T("Wrong: noise that crosses 0 V gives a bit error.")],
+        ["", T("Right: each repeater sends clean pulses, so the noise does not add up.")],
+      ], [
+        mini(78, { curves: [{ f: msg, cls: "s0" }] }),
+        mini(78, { curves: [{ f: (t) => msg(t) + 0.2 * fn(nz2, 0, 5)(t), cls: "s0 pl-thin", n: N }] }),
+        mini(78, { curves: [{ f: wave5((v, i) => 0.7 * soft[i] + 0.42 * nz[i]), cls: "s0 pl-thin", n: N }] }),
+        mini(78, { curves: [{ f: sent, cls: "s0", n: 2400 }] }),
+      ], { labelw: 0, letters: true, rowh: 78, gap: 8 }),
+
+      practice(P4, "Practice: the telephone in a mine", "The telephone line in a mine is analog. An amplifier stands after every 3 km, and one section alone gives an SNR of 36 dB. A voice can be understood well when the SNR at the end is at least 26 dB. How long can the line be? What can the mine use for a longer line?", [
+        ["Variables", T("$\\SNR_1 = 36$ dB for $k = 1$, needed: 26 dB")],
+        ["Equation", T("$k$ sections give $k$ times the noise power, and $\\log(kN) = \\log k + \\log N$:"), "\\SNR_{\\text{dB}} = \\SNR_1 - 10\\log_{10}k"],
+        ["Substitute", "26 = 36 - 10\\log_{10}k"],
+        ["Calculate", "10\\log_{10}k = 36 - 26 = 10, \\;\\; k = 10^{\\,1} = 10", "\\cT{d} = 10 \\times 3 = \\cT{30}\\ \\text{km}"],
+        ["ans", T("30 km. For more: a digital line")],
+      ], W("chain", { w: FW, h: 120, blocks: [["3 km", "", ""], ["3 km", "", ""], ["3 km", "", ""]] }), { gap: 8 }),
+
+      /* ---------------- 5. Bandwidth and capacity ---------------- */
+      divider(P5, { x: [0, 8], y: [-0.5, 1.6], curves: [dashed(channelOut(0)), { f: channelOut(500), cls: "s1", n: 512 }] }),
+
+      concept(P5, "Two limits from physics", DEF([
+        ["$B$", 1, "Bandwidth, in Hz", "The width of the frequency range that a channel passes.<br>A telephone line passes 300 to 3400 Hz, so $B = 3400 - 300 = 3100$ Hz."],
+        ["$N$", 0, "Noise power, in W", "The electrons in every conductor move at random.<br>Each hertz brings the same noise power, so two times the bandwidth collects two times the noise."],
+      ], { rowh: 196, gap: 16 }), [
+        mini(196, { x: [0, 4.4], y: [0, 1.35], xlabel: "$f$ (Hz)", pad: { l: 10, r: 92, t: 18, b: 40 }, xticks: [[0.3, "300"], [3.4, "3400"]], curves: [{ f: (f) => (f > 0.3 && f < 3.4 ? 1 : 0), cls: "s1", fill: "f1", n: 2400 }], spans: [[0.3, 3.4, 1.14, 1, "$B$"]] }),
+        mini(196, { curves: [{ f: (t) => 0.42 * fn(nz2, 0, 5)(t), cls: "sd pl-thin", n: N }] }),
+      ], { top: [T("Better hardware, more money and new rules can change a system. Two limits always stay.")] }),
+
+      concept(P5, "The fastest pattern decides the bandwidth", [
+        FL([
+          ["Symbols", T("A link sends $r$ symbols per second. One symbol, here one pulse, lasts $1/r$.")],
+          ["Fastest", T("The pattern 1 0 1 0 changes most often. One cycle takes two symbols, so it lasts $2/r$.")],
+          ["Frequency", "\\cT{f} = \\dfrac{1}{2/\\cT{r}} = \\dfrac{\\cT{r}}{2}"],
+        ], { labelw: 126, gap: 20 }),
+        T("The channel must pass at least this sine, so $B \\ge f$. Then the receiver can still decide 1 or 0."),
+        KEY("\\cT{B} \\ge \\dfrac{\\cT{r}}{2}", { tone: "ans" }),
+      ], plot({ h: 330, x: [0, 4.2], y: [-1.5, 2.3], xticks: [], yticks: [], grid: false, xlabel: "$t$", pad: { l: 24, r: 44, t: 20, b: 10 }, curves: [{ f: (t) => (t > 4 ? 0 : Math.floor(t) % 2 ? -1 : 1), cls: "sd pl-dash pl-thin", n: 2400 }, { f: (t) => 1.15 * sin(PI * t), x: [0, 4], cls: "s1" }],
+        spans: [[0, 1, -1.3, 1, "$1/r$", "b"], [0, 2, 1.5, 1, "one cycle: $2/r$"]], labels: [[0.5, 0.5, "<b>1</b>", "c"], [1.5, -0.5, "<b>0</b>", "c"], [2.5, 0.5, "<b>1</b>", "c"], [3.5, -0.5, "<b>0</b>", "c"]] })),
+
+      concept(P5, "The same pulses through three channels", DEF([
+        ["250", 1, "$B = 250$ Hz, less than $r/2$", "The pulses run together. The receiver cannot read the bits."],
+        ["500", 1, "$B = 500$ Hz, equal to $r/2$", "The edges are round, but the receiver can read each bit."],
+        ["1500", 1, "$B = 1500$ Hz, more than $r$", "The pulses almost keep their shape."],
+      ], { rowh: 142, gap: 14 }), [250, 500, 1500].map((B) => mini(146, { x: [0, 8], y: [-0.5, 1.5], curves: [dashed(channelOut(0)), { f: channelOut(B), cls: "s1", n: 512 }] })),
+      { top: [T("The link sends $r = 1000$ symbols per second, so $r/2 = 500$ Hz. Dashed: the pulses that are sent.")] }),
+
+      concept(P5, "More levels, more bits per symbol", [
+        T("A symbol can have more than two levels. $n$ bits make $2^n$ patterns, so $M = 2^n$ levels carry $\\log_2 M$ bits."),
+        KEY("\\cT{R_b} = \\cT{r}\\,\\log_2 \\cH{M} \\quad \\text{bit/s}"),
+        DEF([
+          ["$R_b$", 1, "Bit rate, in bits per second", "Symbols per second times bits per symbol"],
+          ["2", 2, "Two levels: 0 and 1", "$\\log_2 2 = 1$ bit per symbol"],
+          ["4", 2, "Four levels: 00, 01, 10 and 11", "$\\log_2 4 = 2$ bits per symbol"],
+          ["=", 0, "On a calculator, because $\\log 2^n = n\\log 2$", "$\\log_2 x = \\log_{10}x \\div \\log_{10}2$"],
+        ], { gap: 8 }),
+      ], [
+        plot({ h: 218, x: [0, 5], y: [-3.6, 3.6], xticks: [], yticks: [[-3, "0"], [3, "1"]], xlabel: "$t$", pad: { l: 44, r: 44, t: 24, b: 10 }, curves: [{ f: (t) => 3 * sent(t), cls: "s2", n: 2400 }] }),
+        plot({ h: 218, x: [0, 5], y: [-3.6, 3.6], xticks: [], yticks: [[-3, "00"], [-1, "01"], [1, "10"], [3, "11"]], xlabel: "$t$", pad: { l: 44, r: 44, t: 24, b: 10 }, curves: [{ f: (t) => [3, -1, 1, -3, 3][Math.min(4, Math.floor(t))], cls: "s2", n: 2400 }] }),
+      ]),
+
+      example(P5, "Example: two levels or four levels?", "A meter sends <b class='c1'>9600 bit/s</b> over a telephone line with <b class='c1'>B = 3100 Hz</b>.", "the bandwidth for 2 and for 4 levels", [
+        ["Variables", T("$R_b = 9600$ bit/s, $M = 2$ or $M = 4$")],
+        ["Equation", rule("\\text{a cycle is two symbols: } B_{\\min} = r/2"), "\\cT{r} = \\dfrac{\\cT{R_b}}{\\log_2 \\cH{M}}, \\qquad \\cT{B_{\\min}} = \\dfrac{\\cT{r}}{2} = \\dfrac{\\cT{R_b}}{2\\log_2 \\cH{M}}"],
+        ["2 levels", "\\log_2 2 = 1: \\quad \\cT{B_{\\min}} = \\dfrac{9600}{2 \\times 1} = \\cT{4800}\\ \\text{Hz}"],
+        ["4 levels", "\\log_2 4 = 2: \\quad \\cT{B_{\\min}} = \\dfrac{9600}{2 \\times 2} = \\cT{2400}\\ \\text{Hz}"],
+        ["ans", T("Use 4 levels: 2400 Hz fits into 3100 Hz, and 4800 Hz does not.")],
+      ], plot({ h: 320, x: [0, 5.4], y: [0, 3], xaxis: "bottom", xticks: [0, [2.4, "2.4"], [3.1, "3.1"], [4.8, "4.8"]], yticks: [], grid: false, xlabel: "kHz", pad: { l: 24, r: 66, t: 20, b: 42 }, curves: [{ f: () => 3, x: [0, 3.1], cls: "none", fill: "f1" }], vlines: [[3.1, "s1 pl-dash"]], spans: [[0, 4.8, 1.9, 2, ""], [0, 2.4, 0.7, 3, "4 levels"]], labels: [[0.15, 2.95, "the telephone line", "tl", "c1"], [4, 1.95, "2 levels", "b", "c2"]] }), { gap: 14, show: [[0, 4]] }),
+
+      concept(P5, "Noise limits the number of levels", [
+        FL([
+          ["Limit", T("Noise moves each level. Two levels must be farther apart than the noise voltage.")],
+          ["Levels", T("Voltage goes with $\\sqrt{\\text{power}}$. Divide the range, with the power $S + N$, by the noise:"), "\\cH{M} = \\dfrac{\\sqrt{\\cH{S} + N}}{\\sqrt{N}} = \\sqrt{1 + \\dfrac{\\cH{S}}{N}}"],
+          ["Bit rate", T("$r \\le 2B$, and $\\log_2\\sqrt{x} = \\tfrac{1}{2}\\log_2 x$:"), "\\cT{R_b} = \\cT{r}\\log_2 \\cH{M} = 2\\cT{B}\\log_2\\sqrt{1 + \\dfrac{\\cH{S}}{N}}"],
+        ], { labelw: 100, gap: 8 }),
+        KEY("\\cR{C} = \\cT{B}\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big) \\quad \\text{bit/s}", { tone: "ans" }),
+        T("This is the <b>channel capacity</b>: the highest bit rate without errors (Shannon, 1948). Use $S/N$ as a ratio, not in dB."),
+      ], [
+        plot({ h: 250, x: [0, 5], y: [-5, 7], xticks: [], yticks: [-3, -1, 1, 3].map((v) => [v, ""]), xlabel: "$t$", pad: { l: 24, r: 44, t: 16, b: 8 }, curves: [{ f: (t) => [3, -1, 1, -3, 3][Math.min(4, Math.floor(t))] + 0.2 * fn(nz2, 0, 5)(t), cls: "s2 pl-thin", n: N }], labels: [[0.1, 7.3, "little noise: 4 levels", "tl"]] }),
+        plot({ h: 250, x: [0, 5], y: [-5, 7], xticks: [], yticks: [-3, 3].map((v) => [v, ""]), xlabel: "$t$", pad: { l: 24, r: 44, t: 16, b: 8 }, curves: [{ f: (t) => [3, -3, 3, -3, 3][Math.min(4, Math.floor(t))] + 0.75 * fn(nz2, 0, 5)(t), cls: "s2 pl-thin", n: N }], labels: [[0.1, 7.3, "more noise: 2 levels", "tl"]] }),
+      ]),
+
+      concept(P5, "More power or more bandwidth?", DEF([
+        ["1", 0, "The start: $B = 1$ MHz and $S/N = 1000$", "$C = 1 \\times \\log_2 1001 = 9.97$ Mb/s"],
+        ["$S$", 2, "Two times the signal power", "$S/N = 2 \\times 1000$, so $C = \\log_2 2001 = 10.97$ Mb/s.<br>$10.97/9.97 = 1.10$: only 10% more"],
+        ["$B$", 1, "Two times the bandwidth", "The noise doubles too: $S/N = 1000/2 = 500$.<br>$C = 2\\log_2 501 = 17.9$ Mb/s.<br>$17.9/9.97 = 1.80$: 80% more"],
+      ], { rowh: 140, gap: 12 }), plot({ h: 444, x: [0, 2.4], y: [0, 24], xaxis: "bottom", xticks: [[1, "now"], [2, "× 2"]], yticks: [10, 20], xlabel: "$S$", ylabel: "$C$ (Mb/s)", pad: { l: 52, r: 44, t: 34, b: 42 },
+        curves: [{ f: (x) => log2(1 + 1000 * x), cls: "s2", n: 1200 }, { f: (x) => 2 * log2(1 + 500 * x), cls: "s1", n: 1200 }], dots: [[1, 9.97, "f0 s0"], [2, 10.97, "f2 s2"], [1, 17.94, "f1 s1"]], labels: [[1, 9.2, "9.97", "t"], [2, 10.2, "10.97", "t", "c2"], [1, 18.8, "17.9", "b", "c1"], [2.4, 20.6, "2 MHz", "br", "c1"], [2.4, 11.8, "1 MHz", "br", "c2"]] }),
+      { top: [T("The capacity is $\\cR{C} = \\cT{B}\\log_2(1 + \\cH{S}/N)$, with $S/N$ as a ratio.")], bottom: [T("A fast system therefore uses a wide band. One 5G channel can be 100 MHz wide.")] }),
+
+      example(P5, "Example: the capacity of a telephone line", "A telephone line has <b class='c1'>B = 3100 Hz</b> and an SNR of <b class='c2'>30 dB</b>.", "the highest bit rate without errors", [
+        ["Variables", T("$B = 3100$ Hz, $\\SNR_{\\text{dB}} = 30$ dB")],
+        ["Equation", "\\dfrac{\\cH{S}}{N} = 10^{\\,\\SNR_{\\text{dB}}/10}, \\quad \\cR{C} = \\cT{B}\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big)"],
+        ["Substitute", "\\dfrac{\\cH{S}}{N} = 10^{\\,30/10} = \\cH{1000}, \\; \\cR{C} = 3100\\,\\log_2 1001"],
+        ["Calculate", "\\log_2 1001 = \\dfrac{\\log_{10}1001}{\\log_{10}2} = 9.97", "\\cR{C} = 3100 \\times 9.97 = \\cR{30\\,900}"],
+        ["ans", T("30 900 bit/s, or 30.9 kb/s")],
+      ], plot({ h: 330, x: [0, 40], y: [0, 14], xaxis: "bottom", xticks: [0, 10, 20, 30, 40], yticks: [[5, "5"], [10, "10"]], xlabel: "dB", ylabel: "bits per second in each hertz", pad: { l: 52, r: 56, t: 34, b: 42 }, curves: [{ f: (d) => log2(1 + Math.pow(10, d / 10)), cls: "s3" }], dots: [[30, 9.97, "f3 s3"]], labels: [[29, 10.3, "9.97", "br", "c3"]] }), { show: [[0, 4]] }),
+
+      example(P5, "Example: the SNR for a bit rate", "A channel with <b class='c1'>B = 3 kHz</b> must carry <b class='c1'>30 kb/s</b>.", "the smallest SNR in dB", [
+        ["Variables", T("$B = 3000$ Hz, $C = 30\\,000$ bit/s")],
+        ["Equation", "\\cR{C} = \\cT{B}\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big)", "\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big) = \\dfrac{\\cR{C}}{\\cT{B}} \\;\\Rightarrow\\; \\dfrac{\\cH{S}}{N} = 2^{\\,\\cR{C}/\\cT{B}} - 1"],
+        ["Substitute", "\\dfrac{\\cH{S}}{N} = 2^{\\,30\\,000/3000} - 1 = 2^{10} - 1"],
+        ["Calculate", "\\dfrac{\\cH{S}}{N} = \\cH{1023}", "10\\log_{10}\\dfrac{\\cH{S}}{N} = 10\\log_{10}1023 = \\cH{30.1}\\ \\text{dB}"],
+        ["ans", T("At least 30.1 dB")],
+      ], plot({ h: 330, x: [0, 40], y: [0, 14], xaxis: "bottom", xticks: [0, 10, 20, [30.1, "30.1"]], yticks: [[5, "5"], [10, "10"]], xlabel: "dB", ylabel: "$C/B$", pad: { l: 52, r: 56, t: 34, b: 42 }, curves: [{ f: (d) => log2(1 + Math.pow(10, d / 10)), cls: "s3" }], dots: [[30.1, 10, "f2 s2"]], vlines: [[30.1, "s2 pl-dash"]], hlines: [[10, "s3 pl-dash"]] }), { gap: 14, show: [[0, 4]] }),
+
+      example(P5, "Example: can this link carry the video?", "Signal <b class='c2'>−70 dBm</b>, noise <b>−95 dBm</b>, <b class='c1'>B = 200 kHz</b>. The video needs <b class='c1'>2 Mb/s</b>.", "the capacity: is it enough?", [
+        ["Variables", T("$S = -70$, $N = -95$ dBm, $B = 200$ kHz")],
+        ["Equation", "\\SNR_{\\text{dB}} = \\cH{S} - N, \\qquad \\dfrac{\\cH{S}}{N} = 10^{\\,\\SNR_{\\text{dB}}/10}", "\\cR{C} = \\cT{B}\\log_2(1 + \\cH{S}/N)"],
+        ["Substitute", "\\SNR_{\\text{dB}} = -70 - (-95) = \\cH{25}\\ \\text{dB}", "\\cR{C} = 200\\,000\\,\\log_2(1 + 10^{\\,2.5})"],
+        ["Calculate", "\\log_2 317 = \\log_{10}317 \\div \\log_{10}2 = 8.31", "\\cR{C} = 200\\,000 \\times 8.31 = \\cR{1.66}\\ \\text{Mb/s}"],
+        ["ans", T("No: 1.66 Mb/s is less than 2 Mb/s")],
+      ], plot({ h: 320, x: [0, 2.4], y: [0, 3], xaxis: "bottom", xticks: [0, 1, 2], yticks: [], grid: false, xlabel: "Mb/s", pad: { l: 24, r: 84, t: 20, b: 42 }, spans: [[0, 2, 2, 2, "the video"], [0, 1.66, 0.8, 3, "the capacity"]] }), { gap: 8, show: [[0, 4]] }),
+
+      practice(P5, "Practice: the radio of a control system", "A radio channel for the control of a power network is 12.5 kHz wide. New equipment must send 64 kb/s. The radio measures a signal of −98 dBm and a noise of −115 dBm. Can the channel carry this bit rate? By how many decibels may the signal fall?", [
+        ["Variables", T("$B = 12.5$ kHz, $C = 64$ kb/s<br>$S = -98$ dBm, $N = -115$ dBm")],
+        ["Needed", rule("\\cR{C} = \\cT{B}\\log_2(1 + \\cH{S}/N)"), "\\dfrac{\\cH{S}}{N} = 2^{\\,\\cR{C}/\\cT{B}} - 1 = 2^{\\,64/12.5} - 1 = \\cH{33.8}", "\\SNR_{\\text{dB}} = 10\\log_{10}33.8 = \\cH{15.3}\\ \\text{dB}"],
+        ["Measured", "\\SNR_{\\text{dB}} = \\cH{S} - N = -98 + 115 = \\cH{17}\\ \\text{dB}"],
+        ["Spare", "17 - 15.3 = \\cH{1.7}\\ \\text{dB}"],
+        ["ans", T("Yes. The signal may fall by 1.7 dB.")],
+      ], plot({ h: 320, x: [0, 3], y: [-124, -88], xaxis: "bottom", xticks: [], yticks: [[-115, "−115"], [-98, "−98"]], ylabel: "dBm", pad: { l: 82, r: 30, t: 34, b: 14 }, curves: [{ f: () => -98, x: [0.4, 2.2], cls: "s2" }, { f: () => -115, x: [0.4, 2.2], cls: "sd" }], labels: [[2.3, -98, "signal", "l", "c2"], [2.3, -115, "noise", "l", "dim"]] }), { gap: 8 }),
+
+      practice(P5, "Practice: a camera with 16 levels", "A camera sends 8 Mb/s with symbols that have 16 levels. The radio channel is 2 MHz wide. Is the channel wide enough? Which bit rate is the highest with 16 levels in this channel, and which SNR does this rate need at least?", [
+        ["Variables", T("$R_b = 8$ Mb/s, $B = 2$ MHz, $M = 16 = 2^4$")],
+        ["Needed", rule("\\cT{R_b} = \\cT{r}\\log_2 \\cH{M}, \\;\\; \\cT{r} = 2\\cT{B}"), "\\cT{B_{\\min}} = \\dfrac{\\cT{R_b}}{2\\log_2 \\cH{M}} = \\dfrac{8}{2 \\times 4} = \\cT{1}\\ \\text{MHz}"],
+        ["Highest", "\\cT{R_b} = 2\\cT{B}\\log_2 \\cH{M} = 2 \\times 2 \\times 4 = \\cT{16}\\ \\text{Mb/s}"],
+        ["SNR", rule("\\cR{C} = \\cT{B}\\log_2(1 + \\cH{S}/N)"), "\\cH{S}/N = 2^{\\,\\cR{C}/\\cT{B}} - 1 = 2^{\\,16/2} - 1 = \\cH{255}", "\\SNR_{\\text{dB}} = 10\\log_{10}255 = \\cH{24.1}\\ \\text{dB}"],
+        ["ans", T("Yes. 16 Mb/s at most, at 24.1 dB")],
+      ], plot({ h: 320, x: [0, 5], y: [-16.5, 16.5], xticks: [], yticks: Array.from({ length: 16 }, (_, k) => [2 * k - 15, ""]), xlabel: "$t$", ylabel: "16 levels", pad: { l: 30, r: 44, t: 24, b: 10 }, curves: [{ f: (t) => [7, -11, 3, 15, -5][Math.min(4, Math.floor(t))], cls: "s2", n: 2400 }] }), { gap: 4 }),
+
+      practice(P5, "Practice: Wi-Fi in the next room", "Near a Wi-Fi router, the SNR is 35 dB in a channel of 20 MHz. A wall and the distance to the next room weaken the signal by 20 dB. The noise stays the same. Find the highest bit rate in both rooms. How many times weaker is the signal, and how many times slower is the link?", [
+        ["Variables", T("$B = 20$ MHz, 35 dB, $35 - 20 = 15$ dB")],
+        ["Equation", rule("\\log_2 x = \\log_{10}x \\div \\log_{10}2"), "\\cR{C} = \\cT{B}\\log_2\\big(1 + 10^{\\,\\SNR_{\\text{dB}}/10}\\big)"],
+        ["Near", "\\cR{C} = 20\\log_2(1 + 10^{\\,3.5}) = \\cR{233}\\ \\text{Mb/s}"],
+        ["Next room", "\\cR{C} = 20\\log_2(1 + 10^{\\,1.5}) = \\cR{101}\\ \\text{Mb/s}"],
+        ["ans", T("$10^{\\,20/10} = 100$ times weaker, but only $233/101 = 2.3$ times slower")],
+      ], plot({ h: 320, x: [0, 3], y: [0, 42], xaxis: "bottom", xticks: [[0.8, "near"], [2.2, "next room"]], yticks: [15, 35], ylabel: "SNR (dB)", pad: { l: 52, r: 30, t: 34, b: 42 }, curves: [{ f: () => 35, x: [0.4, 1.2], cls: "s2", fill: "f2" }, { f: () => 15, x: [1.8, 2.6], cls: "s2", fill: "f2" }] }), { gap: 10 }),
+
+      /* ---------------- 6. Modulation and antennas ---------------- */
+      divider(P6, { x: [0, 2], y: [-1.8, 1.8], curves: [{ f: am, cls: "s1 pl-thin", n: 1600 }, { f: (t) => 1 + 0.55 * mSin(t), cls: "s2 pl-dash" }, { f: (t) => -1 - 0.55 * mSin(t), cls: "s2 pl-dash" }] }),
+
+      concept(P6, "Three reasons for a carrier", DEF([
+        ["1", 0, "The antenna becomes short", "A good antenna is a quarter wavelength long, $c/(4f)$ with $c = 3 \\times 10^8$ m/s: 25 km for 3 kHz, but 75 cm for 100 MHz."],
+        ["2", 0, "Many stations can work at the same time", "Each station has its own carrier frequency. A filter in the receiver selects one station."],
+        ["3", 0, "The signal fits into the channel", "Many channels pass only high frequencies. The carrier moves the message to a band that passes."],
+      ], { rowh: 140, gap: 14 }), [
+        W("antenna", { key: "fm", w: FW, h: 140, L: 55 }),
+        mini(144, { x: [0, 10], y: [0, 1.4], xlabel: "$f$", pad: { l: 10, r: 40, t: 14, b: 38 }, xticks: [[2, "1"], [4, "2"], [6, "3"], [8, "4"]], yaxisLine: false, curves: [2, 4, 6, 8].map((f0, k) => ({ f: (f) => 0.72 * station(f0, 0.75)(f), x: [f0 - 0.75, f0 + 0.75], cls: "s" + (k === 1 ? 2 : "d"), fill: "f" + (k === 1 ? 2 : "d") })).concat({ f: (f) => (abs(f - 4) < 0.92 ? 1.2 : 0), x: [3, 5], cls: "s3 pl-dash", n: 1200 }), labels: [[5.2, 1.4, "filter", "tl", "c3"]] }),
+        mini(144, { x: [0, 10], y: [0, 1.4], xlabel: "$f$", pad: { l: 10, r: 40, t: 14, b: 38 }, xticks: [[7.4, "$f_c$"]], curves: [{ f: (f) => Math.max(0, 1 - f / 1.1), x: [0, 1.1], cls: "s0", fill: "f0" }, { f: (f) => Math.max(0, 1 - abs(f - 7.4) / 1.1), x: [6.2, 8.6], cls: "s2", fill: "f2" }, { f: (f) => (abs(f - 7.4) < 1.5 ? 1.2 : 0), x: [5.7, 9.1], cls: "s1 pl-dash", n: 1200 }], arrows: [[1.4, 0.6, 5.5, 0.6, 2]], labels: [[0.3, 1.4, "message", "tl"]] }),
+      ], { top: [T("<b>Modulation</b> puts a message on a carrier. <b>Demodulation</b> in the receiver takes it out again.")] }),
+
+      concept(P6, "AM, FM and PM", DEF([
+        ["$m$", 0, "The message $m(t)$", "It changes one of the three quantities of the carrier."],
+        ["$A_c$", 2, "Amplitude modulation (AM)", "The height of the carrier follows $m(t)$. The circuit is simple, but noise also changes the height."],
+        ["$f_c$", 1, "Frequency modulation (FM)", "The frequency is highest where $m(t)$ is largest. Less noise, but more bandwidth than AM."],
+        ["$\\phi$", 4, "Phase modulation (PM)", "The frequency is the speed of the phase, so it is highest where $m(t)$ rises fastest."],
+      ], { rowh: 112, gap: 10 }), [
+        mini(112, { x: [0, 2], y: [-1.3, 1.3], curves: [{ f: mSin, cls: "s0" }] }),
+        mini(112, { x: [0, 2], y: [-1.7, 1.7], curves: [{ f: am, cls: "s2 pl-thin", n: 1600 }, { f: (t) => 1 + 0.55 * mSin(t), cls: "sd pl-dash pl-thin" }] }),
+        mini(112, { x: [0, 2], y: [-1.3, 1.3], curves: [{ f: fm, cls: "s1 pl-thin", n: 1800 }] }),
+        mini(112, { x: [0, 2], y: [-1.3, 1.3], curves: [{ f: pm, cls: "s4 pl-thin", n: 1800 }] }),
+      ], { top: [T("The carrier is $\\cH{A_c}\\cos(2\\pi \\cT{f_c} t + \\cS{\\phi})$: an amplitude, a frequency and a phase.")] }),
+
+      example(P6, "Example: count the AM stations", "AM radio in Thailand has the band <b class='c1'>526.5 to 1606.5 kHz</b>. Each station gets a channel of <b class='c1'>9 kHz</b>.", "the channels, and the first carrier", [
+        ["Variables", T("$f_1 = 526.5$ kHz, $f_2 = 1606.5$ kHz")],
+        ["Channels", "\\dfrac{\\cT{f_2} - \\cT{f_1}}{9\\ \\text{kHz}} = \\dfrac{1606.5 - 526.5}{9} = 120"],
+        ["Carrier", T("It stands in the middle of its channel:"), "\\cT{f_1} + \\dfrac{9}{2} = 526.5 + 4.5 = \\cT{531}\\ \\text{kHz}"],
+        ["ans", T("120 channels. Carriers every 9 kHz: 531, 540, 549 and so on")],
+      ], plot({ h: 300, x: [524, 560], y: [0, 1.6], xaxis: "bottom", xticks: [531, 540, 549], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 20, b: 42 }, curves: [531, 540, 549].map((f0, k) => ({ f: station(f0, 4.2), x: [f0 - 4.5, f0 + 4.5], cls: "s" + (k === 0 ? 2 : "d"), fill: "f" + (k === 0 ? 2 : "d") })), spans: [[526.5, 535.5, 1.25, 1, "9 kHz"]] })),
+
+      practice(P6, "Practice: the channels of a licence", "A power company has a licence for 450.0 to 450.5 MHz. One channel is 12.5 kHz wide. A half-duplex call uses one channel, and a full-duplex call uses two. How many calls of each kind are possible at once? Which mode do you choose for 30 repair teams that all call at once?", [
+        ["Variables", T("$B = 450.5 - 450.0 = 0.5$ MHz $= 500$ kHz")],
+        ["Channels", "\\dfrac{\\cT{B}}{12.5\\ \\text{kHz}} = \\dfrac{500}{12.5} = 40"],
+        ["Calls", "\\text{half: } \\dfrac{40}{1} = 40, \\qquad \\text{full: } \\dfrac{40}{2} = 20"],
+        ["ans", T("Half-duplex: 40 calls are enough for 30 teams. Full-duplex allows only 20.")],
+      ], plot({ h: 250, x: [0, 5], y: [0, 1.6], xaxis: "bottom", xticks: [[0, "450.0"], [4.8, "450.5"]], yticks: [], grid: false, yaxisLine: false, xlabel: "MHz", pad: { l: 34, r: 70, t: 20, b: 42 }, curves: [0.2, 0.6, 1, 1.4, 3.8, 4.2, 4.6].map((f0) => ({ f: station(f0, 0.19), x: [f0 - 0.2, f0 + 0.2], cls: "s1 pl-thin", fill: "f1" })), labels: [[2.6, 0.4, "…", "c"]], spans: [[0, 0.4, 1.25, 1, ""]] }), { gap: 14 }),
+
+      concept(P6, "Wavelength", [
+        FL([
+          ["Time", T("One cycle of the wave lasts $1/f$.")],
+          ["Distance", T("In this time, the wave moves by one wavelength $\\lambda$ at the speed of light $c$. Distance = speed × time:")],
+        ], { labelw: 110 }),
+        KEY("\\cT{\\lambda} = c \\times \\dfrac{1}{\\cT{f}} = \\dfrac{c}{\\cT{f}}", { tone: "ans" }),
+        DEF([
+          ["$\\lambda$", 1, "Wavelength, in m", "The distance between two peaks of the wave"],
+          ["$c$", 0, "Speed of light", "$3 \\times 10^8$ m/s in air and in free space"],
+        ], { gap: 14 }),
+        T("100 MHz: $\\lambda = 3 \\times 10^8 / 10^8 = 3$ m. 200 MHz: half of it."),
+      ], [
+        plot({ h: 226, x: [0, 8], y: [-1.3, 2], xticks: [], yticks: [], grid: false, xlabel: "m", ylabel: "100 MHz", pad: { l: 20, r: 44, t: 18, b: 10 }, curves: [{ f: (x) => cos(TAU * x / 3), cls: "s1" }], spans: [[3, 6, 1.35, 1, "$\\lambda = 3$ m"]] }),
+        plot({ h: 226, x: [0, 8], y: [-1.3, 2], xticks: [], yticks: [], grid: false, xlabel: "m", ylabel: "200 MHz", pad: { l: 20, r: 44, t: 18, b: 10 }, curves: [{ f: (x) => cos(TAU * x / 1.5), cls: "s1" }], spans: [[4.5, 6, 1.35, 1, "$\\lambda = 1.5$ m"]] }),
+      ]),
+
+      concept(P6, "Antenna size at four frequencies", DEF([
+        ["1", 1, "AM radio, 1 MHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 10^6) = 75$ m, next to a building of 60 m"],
+        ["2", 1, "FM radio, 100 MHz", "$\\lambda/4 = 75$ cm, next to a person"],
+        ["3", 1, "Mobile phone, 900 MHz", "$\\lambda/4 = 8.3$ cm, next to a phone of 15 cm"],
+        ["4", 1, "Wi-Fi, 2.4 GHz", "$\\lambda/4 = 3.1$ cm, next to a coin of 2.6 cm"],
+      ], { rowh: 112, gap: 10 }), ["am", "fm", "mob", "wifi"].map((key) => W("antenna", { key, w: FW, h: 112, L: 46 })), { top: [T("Orange: an antenna of $\\lambda/4 = c/(4f)$, with $c = 3 \\times 10^8$ m/s. Blue: the wave that it sends.")] }),
+
+      picture(P6, "Two real antennas", DEF([
+        ["1", 1, "AM mast, 1430 kHz", "$\\lambda/4 = c/(4f) = 52$ m. The whole steel mast is the antenna. It is 61 m high, close to $\\lambda/4$."],
+        ["2", 1, "Wi-Fi antenna, 2.4 GHz", "$\\lambda/4 = c/(4f) = 3.1$ cm. The antenna is on the small green board at the top."],
+      ], { gap: 20 }), G([IMG("img/ch01/ant-am-mast.jpg", { w: 200, h: 423, alt: "AM broadcast mast of station KBRC" }), IMG("img/ch01/ant-wifi-pcb.jpg", { w: 428, h: 322, alt: "Wi-Fi antenna on a printed circuit board, connected to a Wi-Fi module" })], { gap: 24 }),
+      [SRC("https://commons.wikimedia.org/wiki/File:KBRC_antenna_tower.jpg", "Chetvorno, public domain", { lab: "Left" }),
+        SRC("https://commons.wikimedia.org/wiki/File:Wi-Fi_network_card_by_Askey_Computers_with_Wi-Fi_Antenna_by_Amphenol-9712.jpg", "Raimond Spekking, CC BY-SA 4.0", { lab: "Right" })]),
+
+      concept(P6, "Why a quarter wavelength?", DEF([
+        ["1", 0, "Resonance", "At $\\lambda/4$, the inductance and the capacitance of the wire cancel, as in a series LC circuit. A large current flows, and the wire radiates well."],
+        ["2", 0, "Ground plane", "A car roof or the earth acts as a mirror. The wire and its image work like an antenna of $\\lambda/4 + \\lambda/4 = \\lambda/2$."],
+        ["3", 0, "Little reflection", "A $\\lambda/2$ antenna has about 73 Ω. Here only the upper half radiates, so it has half of this, about 36 Ω. This is close to a 50 Ω cable, so little power returns to the transmitter."],
+      ], { gap: 16 }), W("monopole", { w: FW, h: 440 })),
+
+      { kind: "concept", part: P6, title: "Choose the antenna",
+        blocks: [TB(["Antenna", "Strengths", "Limits", "Typical use"], [
+          ["$\\lambda/4$ monopole", "Short, about 36 Ω", "It needs a ground plane.", "Car roofs, hand-held radios, AM masts"],
+          ["$\\lambda/2$ dipole", "No ground plane needed, about 73 Ω", "Two times as long", "FM and TV antennas, base stations"],
+          ["Shorter than $\\lambda/4$", "It fits into a small device.", "It needs a coil, wastes power, and has a narrow bandwidth.", "Phones, car keys, AM receivers"],
+          ["Longer than $\\lambda/2$", "Up to $5\\lambda/8$: more power to the horizon", "When much longer, the radiation splits into several beams.", "Radios in vehicles"],
+        ], { full: true, widths: [210, 310, 320, 280] }),
+        T("Choose $\\lambda/4$ above a metal surface and $\\lambda/2$ without one. Choose a shorter antenna only when there is no space: a short wire acts as a capacitance, and a coil must cancel it.")] },
+
+      example(P6, "Example: one antenna for all FM stations", "A car has one fixed $\\lambda/4$ antenna for the whole FM band, <b class='c1'>88 to 108 MHz</b>.", "its length, and the largest error", [
+        ["Variables", T("The middle: $f = (88 + 108)/2 = 98$ MHz")],
+        ["Equation", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}}, \\qquad \\dfrac{\\cT{\\lambda}}{4} = \\dfrac{c}{4\\cT{f}}"],
+        ["Substitute", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{3 \\times 10^8}{4 \\times 98 \\times 10^6}"],
+        ["Calculate", "\\dfrac{\\cT{\\lambda}}{4} = \\cT{0.765}\\ \\text{m}"],
+        ["Ends", T("$c/(4f)$: 85.2 cm at 88, 69.4 at 108 MHz"), "(85.2 - 76.5)/76.5 = 0.11"],
+        ["ans", T("76.5 cm. The largest error is 11%, so every station is received.")],
+      ], plot({ h: 330, x: [84, 112], y: [60, 92], xaxis: "bottom", xticks: [88, 98, 108], yticks: [[69.4, "69.4"], [76.5, "76.5"], [85.2, "85.2"]], xlabel: "MHz", ylabel: "$\\lambda/4$ (cm)", pad: { l: 66, r: 70, t: 34, b: 42 }, curves: [{ f: (f) => 7500 / f, cls: "s1" }], dots: [[98, 76.53, "f3 s3"], [88, 85.2, "f1 s1"], [108, 69.4, "f1 s1"]] }), { gap: 8, show: [[0, 5]] }),
+
+      example(P6, "Example: a 27 MHz radio on a car", "A radio works at <b class='c1'>27 MHz</b>. The antenna on the roof of the car may be <b class='c1'>1.2 m</b> long at most.", "a suitable antenna", [
+        ["Variables", T("$f = 27$ MHz, 1.2 m at most, metal roof")],
+        ["Equation", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{c}{4\\cT{f}}"],
+        ["Substitute", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{3 \\times 10^8}{4 \\times 27 \\times 10^6}"],
+        ["Calculate", "\\dfrac{\\cT{\\lambda}}{4} = \\cT{2.78}\\ \\text{m}"],
+        ["Compare", T("Too long, and a dipole is two times as long. A short wire acts as a capacitance, and a coil cancels it.")],
+        ["ans", T("A 1.2 m antenna with a coil")],
+      ], plot({ h: 320, x: [0, 4], y: [0, 3.2], xaxis: "bottom", xticks: [[1, "$\\lambda/4$"], [2.8, "with a coil"]], yticks: [[1.2, "1.2"], [2.78, "2.78"]], ylabel: "m", pad: { l: 62, r: 30, t: 34, b: 42 }, rises: [[1, 0, 2.78, "1", ""], [2.8, 0, 1.2, "3", ""]] }), { gap: 8, show: [[0, 5]] }),
+
+      practice(P6, "Practice: a radio without a label", "A repair team finds a hand-held radio without a label. Its antenna is a straight wire of 17 cm. Radios of this size work at 27 MHz, 160 MHz, 446 MHz or 2.4 GHz, and they often have a quarter-wave antenna. At which frequency does this radio work?", [
+        ["Variables", T("$\\lambda/4 = 0.17$ m, $c = 3 \\times 10^8$ m/s")],
+        ["Equation", "\\cT{\\lambda} = 4 \\times 0.17, \\qquad \\cT{f} = \\dfrac{c}{\\cT{\\lambda}}"],
+        ["Substitute", "\\cT{\\lambda} = 0.68\\ \\text{m}, \\qquad \\cT{f} = \\dfrac{3 \\times 10^8}{0.68}"],
+        ["Calculate", "\\cT{f} = 4.41 \\times 10^8\\ \\text{Hz} = \\cT{441}\\ \\text{MHz}"],
+        ["ans", T("446 MHz is the nearest frequency.")],
+      ], plot({ h: 300, x: [0, 3], y: [0, 21], xaxis: "bottom", xticks: [], yticks: [[17, "17"]], ylabel: "cm", pad: { l: 52, r: 30, t: 34, b: 14 }, rises: [[1, 0, 17, "1", "the antenna"]] })),
+
+      selfStudy(practice(P6, "Practice: the antennas of two smart meters", "Smart meters send their readings at 920 MHz. One meter has a metal box, and its antenna can stand on the metal lid. The other meter hangs on a wooden pole, with no metal near its antenna. Which antenna suits each meter, and how long is it?", [
+        ["Variables", T("$f = 920$ MHz, $c = 3 \\times 10^8$ m/s")],
+        ["Equation", T("$\\lambda/4$ on metal (a mirror), $\\lambda/2$ without:"), "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}}"],
+        ["Substitute", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{920 \\times 10^6} = \\cT{0.326}\\ \\text{m}"],
+        ["Calculate", "\\dfrac{\\cT{\\lambda}}{4} = \\cT{8.2}\\ \\text{cm}, \\qquad \\dfrac{\\cT{\\lambda}}{2} = \\cT{16.3}\\ \\text{cm}"],
+        ["ans", T("Metal lid: a monopole of 8.2 cm. Wooden pole: a dipole of 16.3 cm.")],
+      ], plot({ h: 280, x: [0, 8], y: [-1.3, 2], xticks: [], yticks: [], grid: false, xlabel: "", ylabel: "920 MHz", pad: { l: 20, r: 44, t: 18, b: 10 }, curves: [{ f: (x) => cos(TAU * x / 3), cls: "s1" }], spans: [[3, 6, 1.35, 1, "$\\lambda$"]] }), { gap: 10 })),
+
+      /* ---------------- 7. Frequency bands ---------------- */
+      divider(P7, { x: [0, 10], y: [0, 1.5], xaxis: "bottom", yaxisLine: false, curves: [1, 3, 5, 7, 9].map((f0, k) => ({ f: station(f0, 0.85), x: [f0 - 0.85, f0 + 0.85], cls: "s" + [1, 2, 3, 4, 1][k], fill: "f" + [1, 2, 3, 4, 1][k] })) }),
+
+      { kind: "concept", part: P7, title: "The names of the radio bands",
+        blocks: [TB(["Band", "Full name", "Frequency", "Wavelength", "Typical use"], [
+          ["VLF", "Very low frequency", "3–30 kHz", "100–10 km", "Submarines"],
+          ["LF", "Low frequency", "30–300 kHz", "10–1 km", "Power line carrier"],
+          ["MF", "Medium frequency", "0.3–3 MHz", "1 km–100 m", "AM radio"],
+          ["HF", "High frequency", "3–30 MHz", "100–10 m", "Ships, shortwave radio"],
+          ["VHF", "Very high frequency", "30–300 MHz", "10–1 m", "FM radio, aircraft"],
+          ["UHF", "Ultra high frequency", "0.3–3 GHz", "1 m–10 cm", "TV, phones, Wi-Fi, GPS"],
+          ["SHF", "Super high frequency", "3–30 GHz", "10–1 cm", "Satellites, microwave links"],
+          ["EHF", "Extremely high frequency", "30–300 GHz", "10–1 mm", "Car radar, short fast links"],
+        ], { full: true, center: [0], widths: [84, 334, 180, 172, 350] }),
+        T("Each band ends at ten times its first frequency. The wavelength is $c/f$. At 3 kHz, this is $3 \\times 10^8/3000 = 10^5$ m, or 100 km. The ITU (International Telecommunication Union) chose the names. GPS is the Global Positioning System.")] },
+
+      { kind: "visual", part: P7, title: "Where the services are",
         blocks: [
-          T("A long link has repeaters, and each hop adds noise. Dashed: the transmitted bits."),
-          W("repeater", { hops: 4 }),
+          T("Each step of the scale is a factor of 10. On the website, the slider moves the marker."),
+          W("spectrumBar", { f: 1e8 }),
         ] },
 
-      { kind: "example", part: P4, title: "Examples: analog or digital system?",
-        blocks: [EX([
-          ["(a)", "An AM radio station: the amplitude of the carrier follows the sound continuously, so the system is <b>analog</b>."],
-          ["(b)", "A call on a GSM (Global System for Mobile Communications) phone: the phone samples the voice and sends it as bits, so the system is <b>digital</b>."],
-          ["(c)", "ADSL (asymmetric digital subscriber line) internet: the modem sends bits as symbols on the old telephone pair, so the system is <b>digital</b>."],
-          ["(d)", "A 4 mA to 20 mA current loop from a pressure transmitter: the current follows the pressure continuously, so the system is <b>analog</b>."],
-        ], { labelw: 60 })] },
+      concept(P7, "Three paths of a radio wave", DEF([
+        ["1", 0, "Ground wave: below about 3 MHz", "The wave follows the earth for hundreds of kilometres. AM radio uses it."],
+        ["2", 0, "Sky wave: about 3 to 30 MHz", "The ionosphere, a layer of charged gas high above the earth, sends the wave back. It reaches other continents."],
+        ["3", 0, "Line of sight: above about 30 MHz", "The wave passes through the ionosphere and goes straight. Hills and the curve of the earth stop it. FM, mobile phones and satellites use it."],
+      ], { rowh: 160, gap: 14 }), ["ground", "sky", "sight"].map((kind) => W("wavePath", { kind, w: FW, h: 160 }))),
 
-      { kind: "practice", part: P4, title: "Practice: analog and digital systems",
+      { kind: "concept", part: P7, title: "Choose the band",
+        blocks: [TB(["", "Low: LF and MF", "Middle: VHF and UHF", "High: SHF and EHF"], [
+          ["Frequency", "30 kHz to 3 MHz", "30 MHz to 3 GHz", "3 to 300 GHz"],
+          ["Antenna, $\\lambda/4$", "75 m at 1 MHz", "7.5 cm at 1 GHz", "7.5 mm at 10 GHz"],
+          ["Bandwidth", "Small, 3 MHz in all: speech, slow data", "Medium, 3 GHz in all: TV, mobile data", "Large, 300 GHz in all: up to many Gb/s"],
+          ["Range", "Hundreds of kilometres", "Up to tens of kilometres", "A clear path; rain weakens the signal"],
+          ["Obstacles", "It passes hills and buildings.", "It passes some walls.", "Walls and trees stop it."],
+          ["Example", "AM radio", "Mobile phones, Wi-Fi", "Satellite TV, microwave links"],
+        ], { full: true, widths: [160, 310, 310, 340] }),
+        T("Choose a low band for a long range, a high band for a high bit rate over a clear path, and a middle band when both matter.")] },
+
+      concept(P7, "Who gives out the frequencies", DEF([
+        ["1", 0, "The world: ITU", "The Radio Regulations divide the world into three regions. Thailand is in Region 3."],
+        ["2", 0, "Each country", "It has its own table, which shows the service that may use each band."],
+        ["3", 0, "Thailand: NBTC", "The National Broadcasting and Telecommunications Commission gives licences and sells the mobile bands by auction."],
+      ], { gap: 16 }), [
+        IMG("img/ch01/itu-regions.png", { w: FW, h: 220, alt: "World map of the three regions of the International Telecommunication Union" }),
+        T("Blue: Region 2. Yellow: Region 1.<br>Purple: Region 3, with Thailand."),
+      ], { top: [T("Two transmitters on one frequency disturb each other, so every country controls the frequencies.")],
+        src: [SRC("https://commons.wikimedia.org/wiki/File:International_Telecommunication_Union_region.svg", "public domain")] }),
+
+      picture(P7, "The frequency chart of Thailand", L([
+        "Each row is one band, from VLF at the top to EHF at the bottom.",
+        "Each colour is one service, for example mobile, broadcasting or satellite.",
+        "Two or more services share most bands.",
+        "A new system cannot simply take a free frequency: almost every part has an owner.",
+      ]), IMG("img/ch01/alloc-th-2022.png", { w: 652, h: 461, alt: "Thailand spectrum allocation chart, NBTC, July 2022" }),
+      [SRC("https://www.nbtc.go.th/service/7966/7988/8495/", "National Broadcasting and Telecommunications Commission, 2022")]),
+
+      picture(P7, "Who uses the mobile bands in Thailand", L([
+        "470 MHz to 4.2 GHz, in 2023. Each block shows its user.",
+        "AWN, TUC and DTN are the companies behind AIS, True and DTAC. NT is National Telecom.",
+        "GB is a guard band: an empty part that keeps two users apart.",
+      ]), IMG("img/ch01/alloc-th-2023.png", { w: 612, h: 459, alt: "Thailand spectrum map 2023, 470 MHz to 4200 MHz, NBTC" }),
+      [SRC("https://www.nbtc.go.th/service/7966/7988/8659/485918/", "National Broadcasting and Telecommunications Commission, 2023")]),
+
+      { kind: "visual", part: P7, title: "Two bands make a phone call full-duplex",
         blocks: [
-          Q("A long link uses digital regenerative repeaters. What happens to small noise at each hop?", [
-            "It adds up from hop to hop.", "It is removed at each repeater.",
-            "It changes into interference.", "It changes into distortion.",
-          ], 1),
-          Q("Which is an advantage of an analog system over a digital system?", [
-            "Errors can be corrected.", "It needs less bandwidth.",
-            "The quality stays the same.", "Repeaters remove the noise.",
-          ], 1),
-        ] },
+          IMG("img/ch01/alloc-th-2023-pairs.png", { w: 1120, h: 188, alt: "Detail of the Thailand spectrum map 2023, 1690 MHz to 2200 MHz" }),
+          DEF([
+            ["1", 1, "The phone sends in the lower band", "1710 to 1785 MHz, or 1920 to 1980 MHz. The phone has little power, and a lower frequency loses less on the way."],
+            ["2", 2, "The phone receives in the upper band", "1805 to 1880 MHz, or 2110 to 2170 MHz. Each company has the same block in both bands."],
+            ["3", 0, "The gap between them", "A filter needs this gap to keep the strong transmitted signal out of the receiver."],
+          ], { gap: 6 }),
+        ],
+        src: [SRC("https://www.nbtc.go.th/service/7966/7988/8659/485918/", "National Broadcasting and Telecommunications Commission, 2023")] },
 
-      { kind: "practice", part: P4, title: "Practice: analog or digital system",
-        top: [T("Say whether each system is analog or digital, and give the reason.")],
-        cols: [
-          [TB(["System"], [
-            ["an FM radio broadcast"],
-            ["Wi-Fi in an office"],
-            ["an old telephone line from the handset to the exchange"],
-            ["digital terrestrial TV in Thailand"],
-            ["a SCADA (supervisory control and data acquisition) link with a modem"],
-          ], { full: true })],
-          [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Type"], [
-          ["analog: the frequency follows the sound"],
-          ["digital: data packets of bits"],
-          ["analog: the current follows the voice"],
-          ["digital: the programmes are sent as bits"],
-          ["digital: the modem sends bits"],
-        ], { full: true })] },
+      selfStudy(picture(P7, "The frequency chart of the United States", L([
+        "The chart of the NTIA (National Telecommunications and Information Administration).",
+        "The rows are the same bands, but the colours are different.",
+        "AM stations are 10 kHz apart, not 9 kHz as in Thailand.",
+        "Wi-Fi at 2.4 GHz uses the channels 1 to 11, not 1 to 13.",
+      ]), IMG("img/ch01/alloc-us.png", { w: 652, h: 452, alt: "United States frequency allocation chart, NTIA" }),
+      [SRC("https://www.ntia.gov/page/united-states-frequency-allocation-chart", "NTIA, public domain")])),
 
-      /* ---------------- 5. Transmission modes ---------------- */
-      { kind: "concept", part: P5, title: "Simplex, half-duplex and full-duplex",
-        blocks: [
-          TB(["Mode", "Direction of transmission", "Example"], [
-            ["Simplex", "one direction only", "radio and TV broadcast"],
-            ["Half-duplex", "both directions, one direction at a time", "walkie-talkie"],
-            ["Full-duplex", "both directions at the same time", "telephone call"],
-          ], { widths: [220, 560, null], full: true }),
-          T("A full-duplex link needs a separate path for each direction, for example two frequency bands or two pairs of wires."),
-        ] },
+      selfStudy(picture(P7, "The frequency chart of Japan", L([
+        "The chart of the MIC (Ministry of Internal Affairs and Communications).",
+        "Japan is in Region 3, like Thailand, but its FM band is 76 to 95 MHz.",
+        "Equipment from another country can use the wrong frequencies. Each country therefore tests and approves radio equipment.",
+      ]), IMG("img/ch01/alloc-jp.png", { w: 652, h: 462, alt: "Japan frequency assignment chart, MIC" }),
+      [SRC("https://www.tele.soumu.go.jp/j/adm/freq/search/myuse/index.htm", "Ministry of Internal Affairs and Communications")])),
 
-      { kind: "visual", part: P5, title: "The three transmission modes",
-        blocks: [
-          T("Blue dots travel from A to B, green dots from B to A."),
-          W("duplex"),
-        ] },
+      example(P7, "Example: the bands of three devices", "A card reader at <b class='c1'>125 kHz</b>, a GPS satellite at <b class='c1'>1575 MHz</b> and the radar of a car at <b class='c1'>77 GHz</b>", "each wavelength and band", [
+        ["Equation", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}} = \\dfrac{3 \\times 10^8}{\\cT{f}}"],
+        ["Reader", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{125 \\times 10^3} = \\cT{2400}\\ \\text{m}"],
+        ["GPS", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{1575 \\times 10^6} = \\cT{0.19}\\ \\text{m}"],
+        ["Radar", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{77 \\times 10^9} = \\cT{0.0039}\\ \\text{m}"],
+        ["ans", T("2.4 km in LF, 19 cm in UHF, and 3.9 mm in EHF")],
+      ], W("bandLadder", { w: FW, h: 400, marks: [[125e3, "card reader"], [1575e6, "GPS"], [77e9, "car radar"]] }), { labelw: 140, show: [[0, 5]] }),
 
-      { kind: "concept", part: P5, title: "Choosing the transmission mode",
-        blocks: [
-          TB(["Mode", "Strength", "Limit"], [
-            ["Simplex", "one transmitter, many receivers", "the receiver cannot answer"],
-            ["Half-duplex", "one channel serves both directions; low cost", "one side talks at a time; users take turns"],
-            ["Full-duplex", "both sides talk at once; the fastest two-way data", "needs two paths: two bands or two wire pairs"],
-          ], { widths: [210, 470, null], full: true }),
-          T("Choose simplex for broadcast, half-duplex for a shared radio channel with short messages, and full-duplex when both sides must send at the same time."),
-        ] },
+      example(P7, "Example: the band of a microwave link", "Two towers stand <b class='c1'>30 km</b> apart with a clear path. The link carries <b class='c1'>1 Gb/s</b> with an SNR of <b class='c2'>30 dB</b>.", "the bandwidth, and a band", [
+        ["Variables", T("$C = 10^9$ bit/s, $S/N = 10^{\\,30/10} = 1000$")],
+        ["Equation", rule("\\cR{C} = \\cT{B}\\log_2(1 + \\cH{S}/N)"), "\\cT{B} = \\dfrac{\\cR{C}}{\\log_2(1 + \\cH{S}/N)}"],
+        ["Substitute", "\\cT{B} = \\dfrac{10^9}{\\log_2 1001} = \\dfrac{10^9}{9.97}"],
+        ["Calculate", "\\cT{B} = 1.00 \\times 10^8\\ \\text{Hz} = \\cT{100}\\ \\text{MHz}"],
+        ["Compare", T("HF is only 30 − 3 = 27 MHz wide, and UHF is full. Rain stops EHF on 30 km.")],
+        ["ans", T("At least 100 MHz, in the SHF band")],
+      ], W("bandLadder", { w: FW, h: 400, marks: [[8e9, "SHF: 7 to 8 GHz"]] }), { gap: 8, show: [[0, 5]] }),
 
-      { kind: "example", part: P5, title: "Examples: choose the transmission mode",
-        blocks: [EX([
-          ["(a)", "A SCADA (supervisory control and data acquisition) master polls 40 remote units on one radio channel. Each unit answers only when it is asked, so <b>half-duplex</b> on one channel is enough."],
-          ["(b)", "Two protection relays at the ends of a line compare their currents all the time. Both must send at once, so the link is <b>full-duplex</b>, for example one fibre for each direction."],
-          ["(c)", "A clock in a substation takes the time from the GPS (Global Positioning System) satellites. It only listens, so <b>simplex</b> is enough."],
-          ["(d)", "Two control centres talk by telephone. Both people may speak at the same time, so the line is <b>full-duplex</b>."],
-        ], { labelw: 60 })] },
+      practice(P7, "Practice: a radio from Japan", "An FM radio from Japan tunes from 76 to 95 MHz. The stations in Thailand are spread evenly over 88 to 108 MHz. What percentage of the Thai stations can this radio receive? Its antenna is a quarter wavelength long in the middle of the Japanese band. How long is it?", [
+        ["Variables", T("76 to 95 MHz and 88 to 108 MHz")],
+        ["Stations", "\\dfrac{\\text{common part}}{\\text{Thai band}} = \\dfrac{95 - 88}{108 - 88} = \\dfrac{7}{20} = 0.35"],
+        ["Middle", "\\cT{f} = \\dfrac{76 + 95}{2} = \\cT{85.5}\\ \\text{MHz}"],
+        ["Antenna", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{c}{4\\cT{f}} = \\dfrac{3 \\times 10^8}{4 \\times 85.5 \\times 10^6} = \\cT{0.88}\\ \\text{m}"],
+        ["ans", T("35% of the stations, and 88 cm")],
+      ], plot({ h: 280, x: [70, 112], y: [0, 3], xaxis: "bottom", xticks: [76, 88, 108], yticks: [], yaxisLine: false, xlabel: "MHz", pad: { l: 14, r: 72, t: 20, b: 42 }, spans: [[76, 95, 2, 4, "Japan"], [88, 108, 0.8, 1, "Thailand"]] }), { gap: 14 }),
 
-      { kind: "practice", part: P5, title: "Practice: transmission modes",
-        top: [T("Say whether each link is simplex, half-duplex or full-duplex.")],
-        cols: [
-          [TB(["Link"], [
-            ["an FM radio broadcast"],
-            ["a TV remote control"],
-            ["two security guards with walkie-talkies"],
-            ["a video call on a mobile phone"],
-            ["a GPS (Global Positioning System) receiver and the GPS satellites"],
-          ], { full: true })],
-          [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Mode"], [["simplex"], ["simplex"], ["half-duplex"], ["full-duplex"], ["simplex"]], { full: true })] },
+      practice(P7, "Practice: choose a band", "Choose a band for each link, and give the reason. (a) A sensor on a farm sends a few readings per hour to a gateway 10 km away. (b) A camera sends 1 Gb/s to a screen in the same room. (c) A ship 2000 km from the coast needs speech contact without a satellite.", [
+        ["", T("UHF, for example 920 MHz: an antenna of $c/(4f) = 8$ cm, 10 km of range, and only a little data.")],
+        ["", T("EHF, for example 60 GHz: the band is 300 − 30 = 270 GHz wide. A range of one room is enough.")],
+        ["", T("HF, for example 8 MHz: the sky wave reaches 2000 km, and speech needs little bandwidth.")],
+      ], DRAW(W("bandLadder", { w: FW, h: 376 }), W("bandLadder", { w: FW, h: 376, marks: [[920e6, "(a) farm sensor"], [60e9, "(b) camera"], [8e6, "(c) ship"]] }), { step: 3 }), { labelw: 0, letters: true, rowh: 112, gap: 10 }),
 
-      { kind: "practice", part: P5, title: "Practice: choose the transmission mode",
-        blocks: [
-          Q("A smart meter sends its reading every 15 minutes and receives new tariffs, never at the same time, on one radio channel. Which mode suits it?", [
-            "simplex", "half-duplex", "full-duplex", "no mode works on one channel",
-          ], 1),
-          Q("A trip command must reach the far end of a line at any moment, even while the far end sends its own command. Which mode is needed?", [
-            "simplex", "half-duplex", "full-duplex", "any mode, because commands are short",
-          ], 2),
-        ] },
+      /* ---------------- 8. Chapter review ---------------- */
+      divider(P8, { x: [0, 2], y: [-1.5, 1.5], curves: [{ f: mSin, cls: "s2 pl-dash" }, { f: fm, cls: "s1 pl-thin", n: 1800 }] }),
 
-      /* ---------------- 6. Fundamental limits ---------------- */
-      { kind: "concept", part: P6, title: "Limits of a communication system",
-        blocks: [
-          T("Two kinds of limits decide what a communication system can do."),
-          L([
-            "<b>Technological limits</b>: the available hardware, the cost, and the government rules for the use of frequencies. Better technology can move these limits.",
-            "<b>Fundamental limits</b>: the laws of physics. The two fundamental limits are <b>bandwidth</b> and <b>noise</b>. No technology can remove them.",
-          ]),
-        ] },
+      { kind: "summary", part: P8, title: "Summary",
+        cols: [[
+          DEF([
+            ["1", 0, "Communication system", "Transmitter, channel and receiver. Simplex, half-duplex or full-duplex."],
+            ["2", 2, "Impairments", "Attenuation, distortion, interference and noise. A filter cannot remove all noise."],
+            ["3", 2, "Decibels", "Gains and losses add. 10 dB is 10 times the power. 0 dBm is 1 mW."],
+            ["4", 3, "Analog and digital", "A digital repeater sends clean pulses, so noise does not add up."],
+          ], { gap: 12 }),
+        ], [
+          DEF([
+            ["5", 1, "Bandwidth and capacity", "$r$ symbols per second need $r/2$ hertz. More bandwidth helps more than more power."],
+            ["6", 4, "Modulation and antennas", "AM, FM and PM put a message on a carrier. A high frequency gives a short antenna."],
+            ["7", 0, "Frequency bands", "Low bands reach far. High bands carry more data, but need a clear path."],
+          ], { gap: 12 }),
+        ]] },
 
-      { kind: "concept", part: P6, title: "Bandwidth",
-        blocks: [
-          L([
-            "<b>Bandwidth</b> $B$ is the width of the frequency range that a signal occupies or that a channel passes. The unit is hertz (Hz).",
-            "A signal that changes quickly contains high frequencies, so it needs a large bandwidth.",
-            "To send $r$ symbols per second, a channel needs a bandwidth of at least $r/2$ hertz:",
-          ]),
-          M("B \\ge \\frac{r}{2}"),
-          T("Example: a telephone voice channel passes 300 Hz to 3400 Hz, so $B \\approx 3.1\\kHz$."),
-        ] },
+      { kind: "formulas", part: P8, title: "Key formulas",
+        cols: [[
+          KEY("\\cH{G} = 10\\log_{10}\\dfrac{P_{\\text{out}}}{P_{\\text{in}}} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}"),
+          KEY("\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}"),
+          KEY("\\SNR_{\\text{dB}} = 10\\log_{10}\\dfrac{\\cH{S}}{N} = \\cH{S_{\\text{dBm}}} - N_{\\text{dBm}}"),
+          KEY("\\text{analog link, } k \\text{ equal sections: } N = kN_1"),
+        ], [
+          KEY("\\cT{B} \\ge \\dfrac{\\cT{r}}{2}, \\qquad \\cT{R_b} = \\cT{r}\\log_2 \\cH{M}"),
+          KEY("\\cR{C} = \\cT{B}\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big)"),
+          KEY("\\log_2 x = \\dfrac{\\log_{10}x}{\\log_{10}2}"),
+          KEY("\\cT{\\lambda} = \\dfrac{c}{\\cT{f}}, \\qquad \\text{antenna: } \\dfrac{\\cT{\\lambda}}{4} \\text{ or } \\dfrac{\\cT{\\lambda}}{2}"),
+        ]] },
 
-      { kind: "visual", part: P6, title: "Too little bandwidth: B below r/2",
-        blocks: [
-          T("Dashed: binary pulses at $r = 1000$ symbols per second. Solid: the output of a channel that passes only frequencies below $B = 250$ Hz. The pulses run together."),
-          W("bwPulse", { B: 250, fixed: true }),
-        ] },
+      { kind: "terms", part: P8, title: "Key terms (1)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["transducer", "a device that turns a message into a voltage, or a voltage into a message"],
+          ["channel", "the path between the transmitter and the receiver"],
+          ["attenuation", "the loss of signal power on the way"],
+          ["distortion", "a change of the shape of a signal, mainly by the equipment"],
+          ["interference", "a signal from another source that is added to the wanted signal"],
+          ["noise", "a random signal from the motion of electrons"],
+          ["gain in dB", "the ratio of two powers on a logarithmic scale"],
+          ["dBm", "a power compared with 1 mW, on the same scale"],
+          ["SNR (signal-to-noise ratio)", "the signal power divided by the noise power"],
+        ], { full: true, widths: [400, null] })] },
 
-      { kind: "visual", part: P6, title: "Just enough bandwidth: B equal to r/2",
-        blocks: [
-          T("The same pulses through a channel with $B = 500$ Hz $= r/2$. The edges are round, but each bit can be read."),
-          W("bwPulse", { B: 500, fixed: true }),
-        ] },
+      { kind: "terms", part: P8, title: "Key terms (2)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["regenerative repeater", "a station that reads each bit and sends a new, clean pulse"],
+          ["bandwidth $B$", "the width of a frequency range, in Hz"],
+          ["symbol rate $r$", "the number of symbols per second"],
+          ["channel capacity $C$", "the highest bit rate of a channel without errors"],
+          ["carrier", "the sine wave of high frequency that carries the message"],
+          ["modulation", "a message changes the amplitude, the frequency or the phase of a carrier"],
+          ["wavelength $\\lambda$", "the distance between two peaks of a wave"],
+          ["ground plane", "a metal surface that acts as a mirror for an antenna"],
+          ["line of sight", "a straight path without obstacles between two antennas"],
+        ], { full: true, widths: [400, null] })] },
 
-      { kind: "visual", part: P6, title: "More bandwidth: B above r",
-        blocks: [
-          T("The same pulses through a channel with $B = 1500$ Hz. The pulses keep almost their whole shape."),
-          W("bwPulse", { B: 1500, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P6, title: "Three bandwidths together",
-        blocks: [
-          T("Binary pulses at $r = 1000$ symbols per second through channels with three bandwidths."),
-          W("bwPulse", { all: [250, 500, 1500] }),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: minimum bandwidth",
-        top: [T("A modem sends 9600 symbols per second. Find the minimum bandwidth of the channel.")],
-        blocks: [EX([
-          ["Given", "symbol rate $r = 9600$ symbols/s"],
-          ["Find", "the minimum bandwidth $B$ in Hz"],
-          ["Model", "$B \\ge r/2$ (a channel needs at least half the symbol rate)"],
-          ["Solve", "$B = 9600/2 = 4800\\Hz$"],
-          ["Check", "The unit is hertz. The channel needs a bandwidth of at least 4.8 kHz."],
-        ])] },
-
-      { kind: "example", part: P6, title: "More examples: bandwidth and symbol rate",
-        blocks: [EX([
-          ["(a)", "A modem sends 2400 symbols per second. The minimum bandwidth is $B = r/2 = 2400/2 = 1200$ Hz."],
-          ["(b)", "A telephone channel is 3.1 kHz wide. The highest symbol rate is $r = 2B = 2 \\times 3100 = 6200$ symbols per second."],
-          ["(c)", "A link sends one million symbols per second. The minimum bandwidth is $B = 10^{6}/2 = 500$ kHz."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P6, title: "Practice: is the bandwidth enough?",
-        top: [T("A telemetry link sends 4800 symbols per second over a radio channel 3 kHz wide. Is the bandwidth of the channel enough?")],
-        answer: [EX([
-          ["Given", "$r = 4800$ symbols/s, channel bandwidth 3 kHz = 3000 Hz"],
-          ["Find", "the minimum bandwidth, and compare it with 3000 Hz"],
-          ["Model", "$B \\ge r/2$"],
-          ["Solve", "$B_{\\min} = 4800/2 = 2400$ Hz, and 2400 Hz < 3000 Hz"],
-          ["Check", "The channel is wide enough, with 600 Hz to spare."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: the highest symbol rate",
-        top: [T("A licensed radio channel for SCADA (supervisory control and data acquisition) is 12.5 kHz wide. Find the highest symbol rate. Can the channel carry a modem that sends 19 200 symbols per second?")],
-        answer: [EX([
-          ["Given", "channel bandwidth $B = 12.5$ kHz $= 12\\,500$ Hz, modem $r = 19\\,200$ symbols/s"],
-          ["Find", "the highest symbol rate $r_{\\max}$, and compare it with 19 200"],
-          ["Model", "$B \\ge r/2$, so $r \\le 2B$"],
-          ["Solve", "$r_{\\max} = 2 \\times 12\\,500 = 25\\,000$ symbols/s, and 19 200 < 25 000"],
-          ["Check", "The channel can carry the modem. The modem needs at least $19\\,200/2 = 9.6$ kHz of the 12.5 kHz."],
-        ])] },
-
-      { kind: "concept", part: P6, title: "Noise and the signal-to-noise ratio",
-        blocks: [
-          L([
-            "<b>Thermal noise</b> comes from the random motion of electrons in every conductor and resistor. It is present in every receiver.",
-            "The noise power increases with bandwidth: a wider receiver bandwidth lets in more noise.",
-            "The <b>signal-to-noise ratio</b> (SNR) compares the signal power $S$ with the noise power $N$:",
-          ]),
-          M("\\SNR = \\frac{S}{N}, \\qquad \\SNR_{\\mathrm{dB}} = 10\\log_{10}\\frac{S}{N}"),
-          T("Example: $S = 2$ mW and $N = 2\\,\\mu$W give $S/N = 1000$, which is 30 dB."),
-        ] },
-
-      { kind: "example", part: P6, title: "More examples: signal-to-noise ratio in dB",
-        blocks: [EX([
-          ["(a)", "$S = 1$ W and $N = 1$ mW. $S/N = 1/0.001 = 1000$, and $10\\log_{10}1000 = 30$ dB."],
-          ["(b)", "$S = 10\\,\\mu$W and $N = 0.5\\,\\mu$W. $S/N = 20$, and $10\\log_{10}20 = 13$ dB."],
-          ["(c)", "The signal power is two times the noise power. $10\\log_{10}2 = 3$ dB."],
-          ["(d)", "An SNR of 20 dB is the ratio $S/N = 10^{20/10} = 100$."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P6, title: "Practice: SNR from two powers in dBm",
-        top: [T("A receiver measures a signal power of −70 dBm and a noise power of −95 dBm. Find the SNR in dB and as a ratio.")],
-        answer: [EX([
-          ["Given", "$S = -70$ dBm, $N = -95$ dBm"],
-          ["Find", "the SNR in dB and the ratio $S/N$"],
-          ["Model", "$\\SNR_{\\mathrm{dB}} = S_{\\mathrm{dBm}} - N_{\\mathrm{dBm}}$, then $S/N = 10^{\\SNR_{\\mathrm{dB}}/10}$"],
-          ["Solve", "$\\SNR = -70 - (-95) = 25$ dB, $S/N = 10^{2.5} = 316$"],
-          ["Check", "The difference of two powers in dBm is their ratio in dB. The signal is 316 times stronger than the noise."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: SNR from two voltages",
-        top: [T("A sensor signal of 0.5 V rms carries noise of 5 mV rms, both across the same resistance. Find the SNR in dB.")],
-        answer: [EX([
-          ["Given", "signal $V_s = 0.5$ V rms, noise $V_n = 5$ mV rms $= 0.005$ V rms"],
-          ["Find", "the SNR in dB"],
-          ["Model", "Same resistance, so $\\SNR_{\\mathrm{dB}} = 20\\log_{10}(V_s/V_n)$"],
-          ["Solve", "$V_s/V_n = 0.5/0.005 = 100$, $\\SNR = 20\\log_{10}100 = 40$ dB"],
-          ["Check", "As a power ratio, $S/N = 100^{2} = 10\\,000$, and $10\\log_{10}10\\,000 = 40$ dB."],
-        ])] },
-
-      { kind: "concept", part: P6, title: "Channel capacity",
-        blocks: [
-          T("Shannon showed that every channel has a highest rate for data without errors. This rate is the <b>channel capacity</b> $C$:"),
-          M("C = B\\log_2\\left(1 + \\frac{S}{N}\\right) \\quad \\text{bit/s}"),
-          L([
-            "$B$ is the bandwidth in Hz. $S/N$ is the signal-to-noise ratio as a ratio, not in dB.",
-            "No system can send data without errors faster than $C$.",
-            "The capacity increases with the bandwidth and with the signal-to-noise ratio.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P6, title: "Channel capacity calculator",
-        blocks: [
-          T("The curve shows $\\log_2(1+S/N)$, the capacity for each hertz of bandwidth. The dot marks the chosen SNR."),
-          W("capacity", { B: 3100, snr: 30 }),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: capacity of a telephone line",
-        top: [T("A telephone line has a bandwidth of 3.1 kHz and a signal-to-noise ratio of 30 dB. Find the channel capacity.")],
-        blocks: [EX([
-          ["Given", "$B = 3.1\\kHz = 3100\\Hz$, $\\SNR = 30\\dB$"],
-          ["Find", "the channel capacity $C$ in bit/s"],
-          ["Model", "$C = B\\log_2(1 + S/N)$, with $S/N$ as a ratio"],
-          ["Solve", M(["S/N = 10^{30/10} = 1000", "C = 3100 \\times \\log_2(1001) = 3100 \\times 9.967 = 30\\,900 \\ \\text{bit/s}"])],
-          ["Check", "The unit is bit/s. The capacity of the line is about 30.9 kb/s."],
-        ])] },
-
-      { kind: "example", part: P6, title: "More examples: channel capacity",
-        blocks: [EX([
-          ["(a)", "$B = 4$ kHz and an SNR of 20 dB, so $S/N = 100$. $C = 4000 \\times \\log_2 101 = 26.6$ kb/s."],
-          ["(b)", "A 3 kHz channel must carry 30 kb/s. $\\log_2(1 + S/N) = 30/3 = 10$, so $S/N = 2^{10} - 1 = 1023$, which is 30.1 dB."],
-          ["(c)", "A link must carry 1 Mb/s with $S/N = 15$. $\\log_2 16 = 4$, so $B = 10^{6}/4 = 250$ kHz."],
-        ], { labelw: 60 })] },
-
-      { kind: "concept", part: P6, title: "More bandwidth or more signal power?",
-        blocks: [
-          T("A channel has $B = 1$ MHz and an SNR of 30 dB ($S/N = 1000$), so $C = 9.97$ Mb/s."),
-          TB(["Change", "New capacity", "Gain"], [
-            ["two times the bandwidth", "19.9 Mb/s", "two times the capacity"],
-            ["two times the signal power", "11.0 Mb/s", "only 1 Mb/s more"],
-          ], { widths: [400, 300, null], full: true }),
-          T("The capacity grows in proportion to the bandwidth, but only with the logarithm of the signal power. For a much higher data rate, a system needs more bandwidth. New systems such as 5G therefore use wide bands at high frequencies."),
-        ] },
-
-      { kind: "practice", part: P6, title: "Practice: capacity of a Wi-Fi channel",
-        top: [T("A Wi-Fi channel has a bandwidth of 20 MHz and a signal-to-noise ratio of 25 dB. Find the channel capacity.")],
-        answer: [EX([
-          ["Given", "$B = 20$ MHz $= 20 \\times 10^{6}$ Hz, SNR = 25 dB"],
-          ["Find", "the channel capacity $C$ in bit/s"],
-          ["Model", "$S/N = 10^{\\mathrm{SNR}/10}$, then $C = B\\log_2(1 + S/N)$"],
-          ["Solve", "$S/N = 10^{2.5} = 316$, $C = 20 \\times 10^{6} \\times \\log_2 317 = 166$ Mb/s"],
-          ["Check", "The unit is bit/s. The channel can carry at most about 166 Mb/s without errors."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: the SNR for a data rate",
-        top: [T("The same Wi-Fi channel, 20 MHz wide, must carry 100 Mb/s. Find the smallest signal-to-noise ratio in dB.")],
-        answer: [EX([
-          ["Given", "$B = 20$ MHz, $C = 100$ Mb/s"],
-          ["Find", "the smallest SNR in dB"],
-          ["Model", "$C = B\\log_2(1 + S/N)$, so $\\log_2(1 + S/N) = C/B$"],
-          ["Solve", "$C/B = 100/20 = 5$, $S/N = 2^{5} - 1 = 31$, $10\\log_{10}31 = 14.9$ dB"],
-          ["Check", "The SNR must be at least 14.9 dB, which is less than the 25 dB of the last practice."],
-        ])] },
-
-      /* ---------------- 7. Modulation ---------------- */
-      { kind: "concept", part: P7, title: "Modulation",
-        blocks: [
-          L([
-            "<b>Modulation</b> is the process in which the message signal changes a property of a carrier wave.",
-            "The message is the <b>modulating signal</b>. The <b>carrier</b> is a sine wave with a high frequency:",
-          ]),
-          M("c(t) = A_c\\cos(2\\pi f_c t + \\phi)"),
-          L([
-            "$A_c$ is the amplitude, $f_c$ the carrier frequency in Hz, and $\\phi$ the phase in radians.",
-            "The message can change $A_c$ (AM), $f_c$ (FM) or $\\phi$ (PM).",
-            "<b>Demodulation</b> at the receiver recovers the message from the modulated carrier.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P7, title: "Amplitude modulation (AM)",
-        blocks: [
-          T("Top: the message $m(t)$. Bottom: the AM signal. The amplitude of the carrier follows the message."),
-          W("modTypes", { start: "am", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P7, title: "Frequency modulation (FM)",
-        blocks: [
-          T("The FM signal. The frequency of the carrier is highest where $m(t)$ is largest. The amplitude stays the same."),
-          W("modTypes", { start: "fm", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P7, title: "Phase modulation (PM)",
-        blocks: [
-          T("The PM signal. The phase follows the message, so the frequency is highest where $m(t)$ rises fastest."),
-          W("modTypes", { start: "pm", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P7, title: "AM, FM and PM of one message",
-        blocks: [
-          T("The same message $m(t)$ on the same carrier with the three kinds of modulation."),
-          W("modTypes", { all: true }),
-        ] },
-
-      { kind: "concept", part: P7, title: "Why modulation is needed",
+      { kind: "review", part: P8, title: "Review questions",
         blocks: [L([
-          "<b>Antenna size</b>: an antenna radiates well when its length is about a quarter of the wavelength. A high carrier frequency gives a short antenna.",
-          "<b>Frequency assignment</b>: each station uses its own carrier frequency, so many stations work in the same area.",
-          "<b>Multiplexing</b>: many messages share one channel at different carrier frequencies.",
-          "<b>Noise and interference</b>: wideband methods such as FM use more bandwidth to give a better signal-to-noise ratio.",
-          "<b>Hardware</b>: circuits work best when the bandwidth is a small fraction of the carrier frequency.",
+          "A line without a signal is not quiet. How do you see if it is noise or interference?",
+          "Why can an amplifier in the receiver not improve the SNR?",
+          "A power rises by 3 dB and then by 10 dB. How many times larger is it now?",
+          "Why can a digital link be longer than an analog link of the same quality?",
+          "$B$ doubles, and the SNR stays the same. What happens to the capacity?",
+          "Why does an AM station need a mast, while a Wi-Fi router has a small antenna?",
+        ], { ordered: true })],
+        answer: [L([
+          "Interference is regular, such as a 50 Hz tone. Noise is random.",
+          "It raises the signal and the noise by the same gain, and it adds noise of its own.",
+          "3 dB is $10^{\\,0.3} = 2$ times, and 10 dB is 10 times: $2 \\times 10 = 20$ times.",
+          "Each repeater sends clean pulses, so the noise does not add up.",
+          "It doubles: $C = B\\log_2(1 + S/N)$.",
+          "$\\lambda/4 = c/(4f)$ is 75 m at 1 MHz, but only 3.1 cm at 2.4 GHz.",
         ], { ordered: true })] },
 
-      { kind: "concept", part: P7, title: "Wavelength and antenna length",
-        blocks: [
-          T("A radio wave travels at the speed of light, $c = 3\\times10^{8}$ m/s. The wavelength $\\lambda$ is:"),
-          M("\\lambda = \\frac{c}{f}"),
-          T("A simple monopole antenna is about $\\lambda/4$ long. A dipole antenna is about $\\lambda/2$ long."),
-          TB(["Signal", "$f$", "$\\lambda$", "$\\lambda/4$"], [
-            ["voice, without modulation", "3 kHz", "100 km", "25 km"],
-            ["FM radio carrier", "100 MHz", "3 m", "0.75 m"],
-          ], { center: [1, 2, 3], full: true }),
-        ] },
-
-      { kind: "visual", part: P7, title: "A quarter-wave antenna and its wave",
-        blocks: [
-          T("An FM antenna at 100 MHz and the wave it sends, drawn to scale. One wavelength is four antenna lengths. The person shows the real size."),
-          W("antennaWave", { start: "fm" }),
-        ] },
-
-      { kind: "visual", part: P7, title: "Antenna size at four frequencies",
-        blocks: [
-          T("Each antenna is a quarter wavelength long, so it looks the same in each picture. The object next to it shows the real size."),
-          W("antennaWave", { all: true }),
-        ] },
-
-      { kind: "visual", part: P7, title: "Real antennas at low frequencies",
-        top: [T("Left: an AM mast for 1430 kHz, 61 m high; a quarter wavelength is 52 m. Right: an FM antenna for 94.1 MHz; its elements are shorter than one metre, and a quarter wavelength is 0.8 m.")],
-        cols: [
-          [IMG("img/ch01/ant-am-mast.jpg", { w: 165, h: 350, alt: "AM broadcast mast of station KBRC" })],
-          [IMG("img/ch01/ant-fm.jpg", { w: 525, h: 350, alt: "FM broadcast antenna of station WFHA" })],
-        ], colw: [1, 3],
-        src: [SRC("https://commons.wikimedia.org/wiki/File:KBRC_antenna_tower.jpg", "Chetvorno, public domain", { lab: "Left" }),
-          SRC("https://commons.wikimedia.org/wiki/File:Antenna_94_1_WFHA-LP.jpg", "ajmexico, CC BY 2.0", { lab: "Right" })] },
-
-      { kind: "visual", part: P7, title: "Real antennas at high frequencies",
-        top: [T("Left: base-station panels with a gull on top; each panel holds dipoles 8 cm to 17 cm long. Right: a 2.4 GHz Wi-Fi antenna inside a printer, a few centimetres long.")],
-        cols: [
-          [IMG("img/ch01/ant-basestation.jpg", { w: 257, h: 350, alt: "Mobile base-station panel antennas with a gull on top" })],
-          [IMG("img/ch01/ant-wifi-pcb.jpg", { w: 465, h: 350, alt: "Wi-Fi antenna on a printed circuit board, connected to a Wi-Fi module" })],
-        ], colw: [2, 3],
-        src: [SRC("https://commons.wikimedia.org/wiki/File:Cell_site_antenna_on_a_building_with_a_bird_on_top_in_October_2026_in_the_Netherlands.jpg", "Alexis Jazz, CC BY 4.0", { lab: "Left" }),
-          SRC("https://commons.wikimedia.org/wiki/File:Wi-Fi_network_card_by_Askey_Computers_with_Wi-Fi_Antenna_by_Amphenol-9712.jpg", "Raimond Spekking, CC BY-SA 4.0", { lab: "Right" })] },
-
-      { kind: "example", part: P7, title: "Example: antenna for an FM station",
-        top: [T("An FM station transmits at 97.5 MHz. Find the wavelength and the length of a quarter-wave antenna.")],
-        blocks: [EX([
-          ["Given", "$f = 97.5\\MHz = 97.5\\times10^{6}\\Hz$, $c = 3\\times10^{8}$ m/s"],
-          ["Find", "the wavelength $\\lambda$ and the antenna length $\\lambda/4$"],
-          ["Model", "$\\lambda = c/f$"],
-          ["Solve", M(["\\lambda = \\frac{3\\times10^{8}}{97.5\\times10^{6}} = 3.08\\m, \\qquad \\frac{\\lambda}{4} = 0.77\\m"])],
-          ["Check", "The unit is meters. The quarter-wave antenna is about 77 cm long."],
-        ])] },
-
-      { kind: "example", part: P7, title: "More examples: wavelength and antenna length",
-        blocks: [EX([
-          ["(a)", "AM radio at 1 MHz: $\\lambda = 3\\times10^{8}/10^{6} = 300$ m, so a quarter-wave mast is 75 m high."],
-          ["(b)", "5G at 3.5 GHz: $\\lambda = 3\\times10^{8}/3.5\\times10^{9} = 8.57$ cm, so $\\lambda/4 = 2.14$ cm."],
-          ["(c)", "A dipole for 150 MHz: $\\lambda = 2$ m, so the dipole is $\\lambda/2 = 1$ m long."],
-          ["(d)", "A quarter-wave antenna is 25 cm long, so $\\lambda = 1$ m and $f = c/\\lambda = 300$ MHz."],
-        ], { labelw: 60 })] },
-
-      { kind: "concept", part: P7, title: "Why a quarter wavelength?",
+      { kind: "homework", part: P8, title: "Homework (1)",
         blocks: [L([
-          "A wire radiates well when it is <b>resonant</b>: its inductive and capacitive reactances cancel, as in a series LC circuit, so a large current flows.",
-          "A quarter wavelength is the shortest length at which a wire over a <b>ground plane</b> is resonant.",
-          "The ground plane, such as a car roof, the earth or a few radial wires, acts as a mirror. The monopole and its mirror image work like a half-wave dipole.",
-          "At resonance the antenna is a pure resistance: about 36 Ω for a quarter-wave monopole and 73 Ω for a half-wave dipole. This is close to a 50 Ω or 75 Ω cable, so little power is reflected.",
-        ])] },
-
-      { kind: "concept", part: P7, title: "Antennas of other lengths",
-        blocks: [L([
-          "<b>Shorter than $\\lambda/4$</b>: the antenna acts like a small capacitor with a small resistance. A loading coil cancels the capacitor, but the coil wastes power and the usable bandwidth becomes narrow.",
-          "<b>$5\\lambda/8$</b>: more power goes toward the horizon, so a mobile radio reaches a little farther. A coil at the base matches it to the cable.",
-          "<b>Much longer than $\\lambda/2$</b>: the current changes direction along the wire, so the radiation splits into several beams.",
-          "<b>For reception only</b>, a short antenna is often enough. An AM radio uses a ferrite rod a few centimetres long. At these frequencies the noise from outside is much stronger than the noise of the receiver, so a weak antenna loses signal and noise equally.",
-        ])] },
-
-      { kind: "concept", part: P7, title: "Choosing the antenna length",
-        blocks: [TB(["Antenna", "Strengths", "Limits", "Used in"], [
-          ["$\\lambda/4$ monopole", "short; about 36 Ω, easy to match", "needs a ground plane", "car roofs, walkie-talkies, AM masts"],
-          ["$\\lambda/2$ dipole", "needs no ground plane; about 73 Ω", "twice as long", "FM and TV antennas, base-station panels"],
-          ["$5\\lambda/8$ monopole", "more power toward the horizon", "longer; needs a matching coil", "VHF mobile radios"],
-          ["shorter than $\\lambda/4$", "small; fits inside a device", "low efficiency, narrow bandwidth", "phones, AM receivers, car keys"],
-        ], { widths: [240, 300, 280, null], full: true })] },
-
-      { kind: "example", part: P7, title: "Examples: choose an antenna",
-        blocks: [EX([
-          ["(a)", "A taxi radio at 160 MHz: $\\lambda/4 = 47$ cm fits on the car, and the metal roof is the ground plane. A <b>quarter-wave monopole</b> suits it."],
-          ["(b)", "An AM station at 1 MHz: $\\lambda/4 = 75$ m. A vertical mast on the earth, which is the ground plane, is a <b>quarter-wave monopole</b>. A half-wave dipole would need 150 m of wire high above the ground."],
-          ["(c)", "A citizens band (CB) radio at 27 MHz on a car: $\\lambda/4 = 2.8$ m is too long for the roof. A <b>shorter whip with a loading coil</b> suits it, with a little less range."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P7, title: "Practice: choose an antenna",
-        blocks: [
-          Q("A car roof has room for a 40 cm antenna, but a quarter wavelength at 100 MHz is 75 cm. What can the designer use?", [
-            "a shorter antenna with a loading coil", "a $5\\lambda/8$ antenna", "a carrier frequency of 50 MHz", "no antenna is possible",
-          ], 0),
-          Q("An FM antenna is fixed on a wooden pole, with no metal under it. Which antenna suits it?", [
-            "a quarter-wave monopole", "a half-wave dipole", "a ferrite rod", "a $5\\lambda/8$ monopole",
-          ], 1),
-        ] },
-
-      { kind: "visual", part: P7, title: "Frequency assignment and multiplexing",
-        blocks: [
-          T("Each station modulates its own carrier frequency, so the spectra of the stations sit side by side and do not overlap. The receiver selects one station with a band-pass filter."),
-          W("fdmBands", { start: 2 }),
-        ] },
-
-      { kind: "practice", part: P7, title: "Practice: antenna of a walkie-talkie",
-        top: [T("A walkie-talkie works at 446 MHz. Find the wavelength and the length of a quarter-wave antenna.")],
-        answer: [EX([
-          ["Given", "$f = 446$ MHz $= 446 \\times 10^{6}$ Hz, $c = 3\\times10^{8}$ m/s"],
-          ["Find", "the wavelength $\\lambda$ and the antenna length $\\lambda/4$"],
-          ["Model", "$\\lambda = c/f$"],
-          ["Solve", "$\\lambda = 3\\times10^{8}/446\\times10^{6} = 0.673$ m, $\\lambda/4 = 0.168$ m"],
-          ["Check", "The unit is metres. The antenna is about 17 cm long, a size that fits a hand-held radio."],
-        ])] },
-
-      { kind: "practice", part: P7, title: "Practice: which service suits this antenna?",
-        top: [T("A car radio has a quarter-wave antenna 75 cm long. Find the frequency that suits it best, and name the service.")],
-        answer: [EX([
-          ["Given", "$\\lambda/4 = 0.75$ m, $c = 3\\times10^{8}$ m/s"],
-          ["Find", "the frequency $f$ and the service"],
-          ["Model", "$\\lambda = 4 \\times (\\lambda/4)$, then $f = c/\\lambda$"],
-          ["Solve", "$\\lambda = 3$ m, $f = 3\\times10^{8}/3 = 100$ MHz"],
-          ["Check", "100 MHz is in the FM radio band, 88 MHz to 108 MHz. The antenna suits FM radio."],
-        ])] },
-
-      /* ---------------- 8. Frequency bands ---------------- */
-      { kind: "concept", part: P8, title: "The electromagnetic spectrum",
-        blocks: [L([
-          "Radio waves, microwaves, infrared and visible light are all electromagnetic waves. They differ only in frequency.",
-          "In free space every electromagnetic wave travels at $c = 3\\times10^{8}$ m/s, and $\\lambda = c/f$.",
-          "The <b>radio spectrum</b> covers 3 kHz to 300 GHz. The ITU (International Telecommunication Union) divides it into bands of one decade each.",
-          "Optical fibres use infrared light near 1550 nm, which is a frequency of about 193 THz.",
-        ])] },
-
-      { kind: "concept", part: P8, title: "The names of the radio bands",
-        blocks: [
-          TB(["Band", "Full name", "Frequency"], [
-            ["VLF", "very low frequency", "3–30 kHz"],
-            ["LF", "low frequency", "30–300 kHz"],
-            ["MF", "medium frequency", "0.3–3 MHz"],
-            ["HF", "high frequency", "3–30 MHz"],
-            ["VHF", "very high frequency", "30–300 MHz"],
-            ["UHF", "ultra high frequency", "0.3–3 GHz"],
-            ["SHF", "super high frequency", "3–30 GHz"],
-            ["EHF", "extremely high frequency", "30–300 GHz"],
-          ], { center: [0], widths: [140, 460, null], full: true }),
-          T("The names come from the time when HF was the highest band in use. <b>Microwaves</b> are UHF, SHF and EHF. EHF is also called <b>millimetre waves</b>, because $\\lambda$ is 1 mm to 10 mm."),
-        ] },
-
-      { kind: "concept", part: P8, title: "ITU radio frequency bands",
-        blocks: [TB(["Band", "Frequency", "Wavelength", "Example uses"], [
-          ["VLF", "3\u201330 kHz", "100\u201310 km", "navigation, submarines"],
-          ["LF", "30\u2013300 kHz", "10\u20131 km", "navigation beacons, time signals"],
-          ["MF", "0.3\u20133 MHz", "1 km\u2013100 m", "AM radio"],
-          ["HF", "3\u201330 MHz", "100\u201310 m", "shortwave radio"],
-          ["VHF", "30\u2013300 MHz", "10\u20131 m", "FM radio, aircraft radio"],
-          ["UHF", "0.3\u20133 GHz", "1 m\u201310 cm", "TV, mobile phones, Wi-Fi, GPS"],
-          ["SHF", "3\u201330 GHz", "10\u20131 cm", "microwave links, satellites, radar"],
-          ["EHF", "30\u2013300 GHz", "10\u20131 mm", "5G millimeter wave, radar"],
-        ], { center: [0], widths: [120, 230, 230, null], full: true })] },
-
-      { kind: "visual", part: P8, title: "The radio spectrum",
-        blocks: [
-          T("Each band covers one decade of frequency. The marker shows one frequency, with its wavelength, its band and the main uses of the band."),
-          W("spectrumBar", { f: 1e8 }),
-          N("Low bands travel far along the ground or by reflection from the ionosphere. VHF and higher bands travel in straight lines (line of sight). Chapter 10 explains propagation."),
-        ] },
-
-      { kind: "concept", part: P8, title: "Frequencies in daily use",
-        blocks: [
-          TB(["Service", "Band", "Frequency"], [
-            ["AM radio", "MF", "526.5\u20131606.5 kHz"],
-            ["FM radio", "VHF", "88\u2013108 MHz"],
-            ["Mobile phones (4G, 5G)", "UHF, SHF, EHF", "700 MHz to 2.6 GHz; 26 GHz for 5G"],
-            ["Wi-Fi", "UHF, SHF", "2.4 GHz and 5 GHz"],
-            ["GPS", "UHF", "1575.42 MHz"],
-            ["Satellite TV", "SHF", "C band 3.4\u20134.2 GHz; Ku band 10.7\u201312.75 GHz"],
-          ], { widths: [330, 240, null], full: true }),
-          T("In Thailand, the NBTC (National Broadcasting and Telecommunications Commission) assigns frequencies to services."),
-        ] },
-
-      { kind: "concept", part: P8, title: "Low or high carrier frequency?",
-        blocks: [
-          TB(["", "Low frequency (LF, MF)", "High frequency (UHF, SHF, EHF)"], [
-            ["Antenna", "large: tens of metres", "small: centimetres"],
-            ["Bandwidth", "little: voice and low data rates", "wide: high data rates"],
-            ["Range", "long: the wave follows the ground", "short: line of sight"],
-            ["Obstacles", "passes hills and buildings", "blocked by walls, trees and rain"],
-            ["Example", "AM radio, navigation beacons", "Wi-Fi, 5G, satellite TV, radar"],
-          ], { widths: [190, 440, null], full: true }),
-          T("No frequency is best for every use. A designer chooses the band from the range, the data rate and the size that the system needs."),
-        ] },
-
-      { kind: "concept", part: P8, title: "Who decides which frequency each service uses",
-        blocks: [L([
-          "Two transmitters on the same frequency in the same area interfere. Every country therefore controls the use of the radio spectrum.",
-          "The ITU (International Telecommunication Union) writes the <b>Radio Regulations</b>, an international treaty. It divides the world into three regions. Thailand is in Region 3.",
-          "Each country makes a national <b>table of frequency allocations</b> from the Radio Regulations. It shows which service may use each band.",
-          "In Thailand the NBTC (National Broadcasting and Telecommunications Commission) makes the table, gives licences and auctions bands, for example the 5G bands at 700 MHz, 2.6 GHz and 26 GHz in 2020.",
-        ])] },
-
-      { kind: "visual", part: P8, title: "The three ITU regions",
-        blocks: [
-          T("Blue: Region 2, the Americas. Yellow: Region 1, Europe, Africa, the Middle East and Russia. Pink: Region 3, Asia and Oceania, with Thailand."),
-          IMG("img/ch01/itu-regions.png", { w: 836, h: 424, alt: "World map of the three regions of the International Telecommunication Union" }),
-        ],
-        src: [SRC("https://commons.wikimedia.org/wiki/File:International_Telecommunication_Union_region.svg", "public domain")] },
-
-      { kind: "visual", part: P8, title: "The frequency allocation chart of Thailand",
-        cols: [
-          [IMG("img/ch01/alloc-th-2022.png", { w: 640, h: 453, alt: "Thailand spectrum allocation chart, NBTC, July 2022" })],
-          [L([
-            "The chart of the NBTC (National Broadcasting and Telecommunications Commission), 2022.",
-            "Each row is one band, from VLF at the top to EHF at the bottom.",
-            "Each colour is one radio service, for example mobile, broadcasting or fixed links.",
-            "Most bands are shared by two or more services.",
-          ])],
-        ], colw: [3, 2],
-        src: [SRC("https://www.nbtc.go.th/service/7966/7988/8495/", "National Broadcasting and Telecommunications Commission")] },
-
-      { kind: "visual", part: P8, title: "Who uses the mobile bands in Thailand",
-        cols: [
-          [IMG("img/ch01/alloc-th-2023.png", { w: 600, h: 450, alt: "Thailand spectrum map 2023, 470 MHz to 4200 MHz, NBTC" })],
-          [L([
-            "470 MHz to 4.2 GHz in 2023. Each block shows who holds it: digital TV, a mobile operator, radar or satellites.",
-            "The operators: AWN (Advanced Wireless Network), TUC (True Move H Universal Communication), DTN (DTAC TriNet) and NT (National Telecom).",
-            "GB marks a guard band, a gap that keeps two users apart.",
-          ])],
-        ], colw: [4, 3],
-        src: [SRC("https://www.nbtc.go.th/service/7966/7988/8659/485918/", "National Broadcasting and Telecommunications Commission")] },
-
-      { kind: "visual", part: P8, title: "Paired mobile bands",
-        blocks: [
-          T("A detail of the map. Each operator holds the same block in a lower and in an upper band: 1710–1785 MHz with 1805–1880 MHz, and 1920–1980 MHz with 2110–2170 MHz."),
-          IMG("img/ch01/alloc-th-2023-pairs.png", { w: 1120, h: 188, alt: "Detail of the Thailand spectrum map 2023, 1690 MHz to 2200 MHz" }),
-          T("The phone sends in the lower band and receives in the upper band, so a call is full-duplex. The gap between the two bands keeps the strong transmitted signal out of the receiver."),
-        ],
-        src: [SRC("https://www.nbtc.go.th/service/7966/7988/8659/485918/", "National Broadcasting and Telecommunications Commission")] },
-
-      { kind: "visual", part: P8, title: "The allocation chart of the United States",
-        cols: [
-          [IMG("img/ch01/alloc-us.png", { w: 677, h: 469, alt: "United States frequency allocation chart, NTIA" })],
-          [L([
-            "The chart of the NTIA (National Telecommunications and Information Administration).",
-            "The rows are the same bands as in the Thai chart, but each country uses its own colours.",
-            "The United States is in Region 2. AM stations there are 10 kHz apart, not 9 kHz as in Thailand.",
-          ])],
-        ], colw: [5, 3],
-        src: [SRC("https://www.ntia.gov/page/united-states-frequency-allocation-chart", "National Telecommunications and Information Administration, public domain")] },
-
-      { kind: "visual", part: P8, title: "The allocation chart of Japan",
-        cols: [
-          [IMG("img/ch01/alloc-jp.png", { w: 677, h: 480, alt: "Japan frequency assignment chart, MIC" })],
-          [L([
-            "The chart of the MIC (Ministry of Internal Affairs and Communications).",
-            "Japan is in Region 3, like Thailand, but its FM band is 76 MHz to 95 MHz.",
-            "So a radio made for Japan receives only part of the Thai FM band, 88 MHz to 108 MHz.",
-          ])],
-        ], colw: [5, 3],
-        src: [SRC("https://www.tele.soumu.go.jp/j/adm/freq/search/myuse/index.htm", "Ministry of Internal Affairs and Communications")] },
-
-      { kind: "concept", part: P8, title: "The same service in different countries",
-        blocks: [
-          TB(["Service", "Thailand", "Other countries"], [
-            ["FM radio", "88–108 MHz", "Japan: 76–95 MHz"],
-            ["AM channel spacing", "9 kHz (Regions 1 and 3)", "Americas: 10 kHz (Region 2)"],
-            ["Wi-Fi channels at 2.4 GHz", "channels 1–13", "United States: channels 1–11"],
-          ], { widths: [300, 380, null], full: true }),
-          T("A radio made for one country may not work in another. Equipment is therefore type-approved for each country."),
-        ] },
-
-      { kind: "practice", part: P8, title: "Practice: equipment from another country",
-        blocks: [
-          Q("A radio made for Japan tunes 76 MHz to 95 MHz. Which Thai FM stations can it receive?", [
-            "all, 88 MHz to 108 MHz", "only 88 MHz to 95 MHz", "no station", "only above 95 MHz",
-          ], 1),
-          Q("A Thai Wi-Fi router uses channel 13 at 2.4 GHz. A laptop made for the United States uses only channels 1 to 11. What happens?", [
-            "the laptop connects normally", "the laptop cannot find the network", "the router moves to channel 11", "the laptop sends on channel 13",
-          ], 1),
-        ] },
-
-      { kind: "example", part: P8, title: "Example: wavelength and band of GPS",
-        top: [T("A GPS satellite transmits at 1575.42 MHz. Find the wavelength and the ITU band.")],
-        blocks: [EX([
-          ["Given", "$f = 1575.42\\MHz = 1.57542\\times10^{9}\\Hz$"],
-          ["Find", "the wavelength $\\lambda$ and the band"],
-          ["Model", "$\\lambda = c/f$; the band from the ITU table"],
-          ["Solve", "$\\lambda = 3\\times10^{8} / 1.57542\\times10^{9} = 0.19\\m$. The frequency is between 0.3 GHz and 3 GHz, so the band is UHF."],
-          ["Check", "The GPS signal is in the UHF band, and its wavelength is 19 cm."],
-        ])] },
-
-      { kind: "example", part: P8, title: "More examples: band and wavelength",
-        blocks: [EX([
-          ["(a)", "A car key sends at 433 MHz: $\\lambda = 3\\times10^{8}/433\\times10^{6} = 0.69$ m, band UHF."],
-          ["(b)", "A car radar works at 77 GHz: $\\lambda = 3.9$ mm, band EHF."],
-          ["(c)", "An RFID (radio-frequency identification) card reader works at 125 kHz: $\\lambda = 2.4$ km, band LF."],
-          ["(d)", "A wave has $\\lambda = 20$ m: $f = 3\\times10^{8}/20 = 15$ MHz, band HF."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P8, title: "Practice: frequency bands",
-        top: [T("For each signal, find the wavelength and the ITU band.")],
-        cols: [
-          [TB(["Signal", "Frequency"], [
-            ["AM radio", "1 MHz"],
-            ["satellite TV", "12 GHz"],
-            ["5G millimetre wave", "28 GHz"],
-            ["time signal", "60 kHz"],
-          ], { center: [1], full: true })],
-          [],
-        ], colw: [1, 1], answerCol: 1,
-        answer: [TB(["$\\lambda = c/f$", "Band"], [
-          ["$3\\times10^{8}/10^{6} = 300$ m", "MF"],
-          ["$3\\times10^{8}/12\\times10^{9} = 2.5$ cm", "SHF"],
-          ["$3\\times10^{8}/28\\times10^{9} = 1.07$ cm", "EHF"],
-          ["$3\\times10^{8}/60\\times10^{3} = 5$ km", "LF"],
-        ], { center: [1], full: true })] },
-
-      { kind: "example", part: P8, title: "Examples: choose a band",
-        blocks: [EX([
-          ["(a)", "A ship 2000 km from the coast needs voice contact. HF waves reflect from the ionosphere and reach beyond the horizon, so an <b>HF</b> band suits it."],
-          ["(b)", "A TV station covers a city. UHF gives roof antennas of a handy size and channels wide enough for several programmes, and it passes buildings fairly well: <b>UHF</b>."],
-          ["(c)", "A microwave link carries 1 Gb/s between two towers 30 km apart with a clear line of sight. An <b>SHF</b> band has room for such wide channels; EHF waves would lose too much in rain over 30 km."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P8, title: "Practice: choose a band",
-        blocks: [
-          Q("A farm sensor sends a few readings each hour to a gateway 10 km away. Which band suits it best?", [
-            "a UHF band near 920 MHz", "an EHF band at 60 GHz", "visible light", "an SHF band at 28 GHz",
-          ], 0),
-          Q("A video link must carry 1 Gb/s over 5 m inside one room. Which band suits it best?", [
-            "an LF band at 125 kHz", "an MF band at 1 MHz", "an HF band at 15 MHz", "an EHF band at 60 GHz",
-          ], 3),
-        ] },
-
-      /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P9, title: "Summary (1)",
-        blocks: [L([
-          "A communication system has a transmitter, a channel and a receiver. Transducers convert the message to and from an electrical signal.",
-          "A message is analog (a continuous quantity) or digital (a sequence of symbols).",
-          "A signal meets four impairments: attenuation, distortion, interference and noise. Distortion comes mainly from the equipment.",
-          "A digital repeater decides each symbol and sends a new pulse, so the quality stays the same over long links.",
-          "Simplex works in one direction, half-duplex in both directions in turn, full-duplex in both directions at once.",
-        ])] },
-
-      { kind: "summary", part: P9, title: "Summary (2)",
-        blocks: [L([
-          "Bandwidth and noise are the two fundamental limits of communication.",
-          "The channel capacity $C = B\\log_2(1+S/N)$ is the highest data rate without errors.",
-          "Modulation puts the message on a carrier by changing its amplitude (AM), frequency (FM) or phase (PM).",
-          "Modulation gives short antennas, frequency assignment and multiplexing.",
-          "The radio spectrum, 3 kHz to 300 GHz, is divided into the ITU bands VLF to EHF.",
-        ])] },
-
-      { kind: "summary", part: P9, title: "Summary (3)",
-        blocks: [L([
-          "Gains and losses in decibels add along a link. A gain of 20 dB multiplies the power by 100 and the voltage by 10.",
-          "More bandwidth raises the capacity much more than more signal power.",
-          "An antenna is resonant at $\\lambda/4$ over a ground plane or at $\\lambda/2$ as a dipole. A shorter antenna needs a loading coil and radiates less.",
-          "Low frequencies reach far and pass obstacles, but need large antennas and carry little data. High frequencies give small antennas and wide bandwidth, but need line of sight.",
-          "Each country allocates the bands from the Radio Regulations of the International Telecommunication Union (ITU). In Thailand the National Broadcasting and Telecommunications Commission (NBTC) does this.",
-        ])] },
-
-      { kind: "formulas", part: P9, title: "Key formulas",
-        blocks: [TB(["Quantity", "Formula", "Units"], [
-          ["Wavelength", "$\\lambda = c/f$", "m; $c = 3\\times10^{8}$ m/s"],
-          ["Quarter-wave antenna", "$L \\approx \\lambda/4$", "m"],
-          ["Minimum bandwidth", "$B \\ge r/2$", "Hz; $r$ in symbols/s"],
-          ["Gain", "$G = 10\\log_{10}(P_2/P_1) = 20\\log_{10}(V_2/V_1)$", "dB; same resistance"],
-          ["Power in dBm", "$P_{\\mathrm{dBm}} = 10\\log_{10}(P/1\\,\\text{mW})$", "dBm"],
-          ["Signal-to-noise ratio", "$\\SNR_{\\mathrm{dB}} = 10\\log_{10}(S/N)$", "dB"],
-          ["Channel capacity", "$C = B\\log_2(1 + S/N)$", "bit/s; $S/N$ as a ratio"],
-        ], { widths: [330, 470, null], full: true })] },
-
-      { kind: "terms", part: P9, title: "Key terms (1)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Message", "the physical form of the information from the source"],
-          ["Signal", "a voltage or a current that carries the message"],
-          ["Transducer", "a device that converts a message into an electrical signal, or back"],
-          ["Channel", "the medium between the transmitter and the receiver"],
-          ["Attenuation", "the decrease of the signal power in the channel"],
-          ["Distortion", "a change of the waveform shape, caused mainly by the equipment"],
-          ["Interference", "an unwanted signal from another source"],
-          ["Noise", "a random electrical signal that adds to the wanted signal"],
-        ], { widths: [250, null], full: true })] },
-
-      { kind: "terms", part: P9, title: "Key terms (2)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Simplex", "communication in one direction only"],
-          ["Half-duplex", "two-way communication, one direction at a time"],
-          ["Full-duplex", "two-way communication in both directions at the same time"],
-          ["Bandwidth", "the width of the frequency range of a signal or a channel, in Hz"],
-          ["SNR (signal-to-noise ratio)", "the signal power divided by the noise power"],
-          ["Channel capacity", "the highest data rate of a channel without errors"],
-          ["Carrier", "the high-frequency sine wave that the message modulates"],
-          ["Modulation", "changing the amplitude, frequency or phase of a carrier with the message"],
-        ], { widths: [250, null], full: true })] },
-
-      { kind: "review", part: P9, title: "Review questions (1)",
-        blocks: [
-          Q("1. Which impairment cannot be removed completely by filtering?", ["Attenuation", "Distortion", "Noise", "Modulation"], 2),
-          Q("2. A walkie-talkie lets two people talk, but only one at a time. Which mode is this?", ["Simplex", "Half-duplex", "Full-duplex", "Multiplexing"], 1),
-        ] },
-
-      { kind: "review", part: P9, title: "Review questions (2)",
-        blocks: [
-          Q("3. An FM carrier has a frequency of 100 MHz. In which ITU band is it?", ["MF", "HF", "VHF", "UHF"], 2),
-          Q("4. The bandwidth of a channel is doubled and $S/N$ stays the same. The capacity becomes:", ["half as large", "the same", "two times as large", "four times as large"], 2),
-        ] },
-
-      { kind: "review", part: P9, title: "Review questions (3)",
-        blocks: [L([
-          "Name the three main parts of a communication system and give one task of each part.",
-          "Explain why a digital link can be longer than an analog link of the same quality.",
-          "A channel has $B = 1\\MHz$ and an SNR of 15 dB. Find the channel capacity.",
-        ], { ordered: true, start: 5 })],
+          "Choose one communication system in your home, such as a TV or a doorbell with a camera. Draw its block diagram with the transducers, the transmitter, the channel and the receiver. Is it simplex, half-duplex or full-duplex? Is it analog or digital?",
+          "A data cable passes a row of motors. The pulses arrive small, and a regular wave of 150 Hz lies on them. Name the two impairments. An engineer adds only an amplifier at the end of the cable. Which problem stays, and what removes it?",
+        ], { ordered: true, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "Transmitter: modulation and amplification. Channel: carries the signal. Receiver: amplification, filtering and demodulation.",
-          "Each digital repeater decides the symbols and sends new clean pulses, so the noise does not add up from hop to hop.",
-          "$S/N = 10^{15/10} = 31.6$. $C = B\\log_2(1 + S/N) = 10^{6} \\times \\log_2 32.6 = 5.03$ Mb/s.",
+          "Example: a TV with a satellite dish. Camera and microphone, satellite transmitter, the air, the receiver box, screen and loudspeaker. Simplex, digital.",
+          "Attenuation and interference. The amplifier also raises the 150 Hz wave, so the interference stays. A shield, a twisted pair or a filter removes it.",
+        ], { ordered: true })] },
+
+      { kind: "homework", part: P8, title: "Homework (2)",
+        blocks: [L([
+          "A transmitter sends 5 W into 2 km of cable, which loses 7 dB per kilometre. An amplifier of 25 dB follows, and then 5 km of the same cable. Find the power at the end in dBm and in mW. Where on the link is the signal weakest?",
+          "A receiver has an input of 50 Ω. The signal is 20 µV RMS, and the noise is 1 µV RMS. Find the signal power in dBm and the SNR in dB.",
+        ], { ordered: true, start: 3, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "$10\\log_{10}5000 = 37$ dBm. The cables lose $2 \\times 7 = 14$ and $5 \\times 7 = 35$ dB. $37 - 14 + 25 - 35 = 13$ dBm, or $10^{1.3} = 20$ mW. It is weakest at the end: before the amplifier it is $37 - 14 = 23$ dBm.",
+          "$P = V^2/R = (20 \\times 10^{-6})^2/50 = 8 \\times 10^{-12}$ W $= 8 \\times 10^{-9}$ mW. $10\\log_{10}(8 \\times 10^{-9}) = -81$ dBm. SNR $= 20\\log_{10}(20/1) = 26$ dB.",
+        ], { ordered: true, start: 3 })] },
+
+      { kind: "homework", part: P8, title: "Homework (3)",
+        blocks: [L([
+          "A channel of 4 kHz must carry 40 kb/s without errors. Find the smallest SNR in dB. How many levels does each symbol need when the link sends $r = 2B$ symbols per second?",
+          "A link has $B = 1$ MHz and an SNR of 20 dB. It must become two times faster. Plan A raises only the signal power. Find the new SNR. Plan B doubles only the bandwidth. Find the new capacity. Does plan B reach the goal?",
+        ], { ordered: true, start: 5, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "From $C = B\\log_2(1 + S/N)$: $S/N = 2^{C/B} - 1 = 2^{40/4} - 1 = 1023$, and $10\\log_{10}1023 = 30.1$ dB. $r = 2 \\times 4000 = 8000$ per second, so $40\\,000/8000 = 5$ bits per symbol and $2^5 = 32$ levels.",
+          "$S/N = 10^{20/10} = 100$, so $C = \\log_2 101 = 6.66$ Mb/s, and the goal is $2 \\times 6.66 = 13.3$ Mb/s. A: $2\\log_2 101 = \\log_2 101^2$, so $S/N = 101^2 - 1 = 10\\,200$, or 40.1 dB: 100 times the power. B: the noise doubles, so $S/N = 100/2 = 50$, and $C = 2\\log_2 51 = 11.3$ Mb/s: not quite.",
         ], { ordered: true, start: 5 })] },
 
-      { kind: "review", part: P9, title: "Review questions (4)",
-        blocks: [
-          Q("8. Which is NOT an advantage of digital communication over analog communication?", ["regeneration in repeaters", "error detection and correction", "less bandwidth for the same message", "easy processing by computers"], 2),
-          Q("9. The Shannon capacity of a channel does NOT depend on:", ["the bandwidth", "the signal power", "the noise power", "the type of modulation"], 3),
-        ] },
-
-      { kind: "review", part: P9, title: "Review questions (5)",
-        blocks: [
-          Q("10. An amplifier has a gain of 20 dB, with the same resistance at its input and output. An input of 5 V gives an output of:", ["25 V", "50 V", "100 V", "500 V"], 1),
-          Q("11. Which is NOT a cause of bit errors in a digital receiver?", ["noise", "interference from another station", "distortion of the pulses", "error-correcting coding"], 3),
-        ] },
-
-      { kind: "homework", part: P9, title: "Homework (1)",
+      { kind: "homework", part: P8, title: "Homework (4)",
         blocks: [L([
-          "Draw the block diagram of a communication system. Write the task of each block in one sentence.",
-          "Give one example each of a simplex, a half-duplex and a full-duplex system that you use.",
-          "A channel has a bandwidth of 5 kHz and a signal-to-noise ratio of 20 dB. Find the channel capacity.",
-        ], { ordered: true })],
-        answer: [T("3: $S/N = 10^{20/10} = 100$. $C = B\\log_2(1 + S/N) = 5000 \\times \\log_2 101 = 33.3$ kb/s.")] },
-      { kind: "homework", part: P9, title: "Homework (2)",
-        blocks: [L([
-          "A channel has a bandwidth of 4 kHz. Find the signal-to-noise ratio, in dB, needed for a capacity of 40 kb/s.",
-          "A radio link uses 315 MHz. Find the wavelength, the length of a quarter-wave antenna, and the ITU band.",
-          "Explain why 5G uses a band at 26 GHz for its highest data rates, and why each 26 GHz cell covers only a small area.",
-        ], { ordered: true, start: 4 })],
+          "A phone sends at 1750 MHz, and it receives 95 MHz higher. Find the two quarter wavelengths. How large is the difference in percent? Can one antenna serve both directions?",
+          "A car key sends at 315 MHz. Find the wavelength, a quarter wavelength and the band. The key is only 6 cm long. Which antenna does it have, and what does this cost?",
+        ], { ordered: true, start: 7, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "$\\log_2(1 + S/N) = C/B = 40/4 = 10$, so $S/N = 2^{10} - 1 = 1023$, which is 30.1 dB.",
-          "$\\lambda = c/f = 3\\times10^{8}/315\\times10^{6} = 0.952$ m, $\\lambda/4 = 23.8$ cm, band UHF.",
-          "A high band has room for very wide channels, and the capacity grows with the bandwidth. The wave travels only by line of sight and is blocked by walls and rain, so the range is short.",
-        ], { ordered: true, start: 4 })] },
-      { kind: "homework", part: P9, title: "Homework (3)",
-        blocks: [L([
-          "A transmitter sends 5 W into a cable with a loss of 4 dB, followed by an amplifier with a gain of 13 dB. Find the output power in dBm and in watts.",
-          "A link must carry 2 Mb/s, and its SNR is 20 dB. Find the smallest bandwidth of the channel.",
-        ], { ordered: true, start: 7 })],
-        answer: [L([
-          "$P = 10\\log_{10}5000 = 37.0$ dBm. The net gain is $-4 + 13 = 9$ dB, a ratio of $10^{0.9} = 7.94$. Output $= 37.0 + 9 = 46.0$ dBm, or $5 \\times 7.94 = 39.7$ W.",
-          "$S/N = 10^{20/10} = 100$. $B = C/\\log_2(1 + S/N) = 2\\times10^{6}/\\log_2 101 = 2\\times10^{6}/6.66 = 300$ kHz.",
+          "$\\lambda/4 = c/(4f)$: 4.29 cm at 1750 MHz, and 4.07 cm at $1750 + 95 = 1845$ MHz. $(4.29 - 4.07)/4.29 = 5$%, so one antenna is enough.",
+          "$\\lambda = 3 \\times 10^8/(315 \\times 10^6) = 0.952$ m, and $\\lambda/4 = 23.8$ cm. UHF is 300 MHz to 3 GHz. 23.8 cm does not fit into 6 cm, so it has a shorter antenna with a coil. It wastes power, so the range is short. This is enough for a car key.",
         ], { ordered: true, start: 7 })] },
     ],
   });

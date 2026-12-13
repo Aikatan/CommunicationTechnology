@@ -10,7 +10,7 @@
   App.KINDS = {
     concept: "Concept", visual: "Illustration", example: "Example", practice: "Practice",
     summary: "Summary", formulas: "Key formulas", terms: "Key terms", review: "Review questions",
-    homework: "Homework", info: "Course guide",
+    homework: "Homework", divider: "Part", info: "Course guide",
   };
 
   /* ---- the slide list of a chapter: the cover, then the authored slides ---- */
@@ -44,7 +44,7 @@
   /* ---- one slide -> { el, frags, widgets, hasAnswer, setFrag(n), setAnswer(on) } ---- */
   App.renderSlide = function (s, ch, idx) {
     const ctx = { slide: s, widgets: [] };
-    const el = h("div", { class: "slide" + (s.cover ? " cover" : "") + (s.kind ? " kind-" + s.kind : ""), "data-n": idx + 1 });
+    const el = h("div", { class: "slide" + (s.cover ? " cover" : "") + (s.kind ? " kind-" + s.kind : "") + (ch.pt && !s.cover ? " pt" + ch.pt : ""), "data-n": idx + 1 });
     const kick = s.kicker || ((App.KINDS[s.kind] || "") + (s.part ? " · " + s.part : ""));
     el.appendChild(h("div", { class: "s-head" },
       h("div", { class: "s-kicker", "data-x": "kicker" }, kick),
@@ -101,7 +101,7 @@
     const frags = fragEls.reduce((m, e) => Math.max(m, +e.dataset.frag), 0);
     const stepEls = [...el.querySelectorAll("[data-astep]")];
     const asteps = stepEls.reduce((m, e) => Math.max(m, +e.dataset.astep), 0);
-    const hasAnswer = !!(s.answer || el.querySelector(".mcq-opt[data-right]"));
+    const hasAnswer = !!(s.answer || asteps || el.querySelector(".mcq-opt[data-right]"));
     return {
       el, frags, asteps, widgets: ctx.widgets, hasAnswer, frag: 0, astep: 0, answer: false,
       setFrag(n) {

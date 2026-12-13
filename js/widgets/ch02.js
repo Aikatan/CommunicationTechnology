@@ -892,4 +892,31 @@
     draw();
     return null;
   };
+
+  /* 16. a cosine as two arrows of length A/2 that turn in opposite directions; the sum stays on the
+     real axis. On the web the arrows turn while the slide is open. cfg: { w } */
+  W.turningPair = function (host, cfg) {
+    const S = cfg.w, c = S / 2, R = S / 2 - 46;
+    const C = App.canvas(host, S, S);
+    C.add(sv("circle", { cx: c, cy: c, r: R / 2, class: "pl-line pl-thin sd", "stroke-dasharray": "6 6" }));
+    C.add(sv("line", { x1: 8, y1: c, x2: S - 8, y2: c, class: "pl-axis" }));
+    C.add(sv("line", { x1: c, y1: S - 8, x2: c, y2: 8, class: "pl-axis" }));
+    C.label(S - 6, c + 4, "Re", "tr", "dim");
+    C.label(c + 10, 4, "Im", "tl", "dim");
+    const join = [0, 1].map(() => C.add(sv("line", { class: "pl-line pl-thin sd pl-dash" })));
+    const sum = arrow(C.svg, "s2"), up = arrow(C.svg, "s1"), dn = arrow(C.svg, "s4");
+    const lu = C.label(0, 0, "$+f$", "c", "c1"), ld = C.label(0, 0, "$-f$", "c", "c4"), ls = C.label(0, 0, "sum", "bl", "c2");
+    const put = (n, x, y) => { n.style.left = x + "px"; n.style.top = y + "px"; };
+    function draw(u) {
+      const th = TAU * u, re = Math.cos(th) / 2, im = Math.sin(th) / 2, x = c + R * re, y = R * im, sx = c + 2 * R * re;
+      up.set(c, c, x, c - y); dn.set(c, c, x, c + y); sum.set(c, c, sx, c);
+      [[c - y], [c + y]].forEach(([yy], i) => { join[i].setAttribute("x1", x); join[i].setAttribute("y1", yy); join[i].setAttribute("x2", sx); join[i].setAttribute("y2", c); });
+      put(lu, c + (R / 2 + 28) * Math.cos(th), c - (R / 2 + 28) * Math.sin(th));
+      put(ld, c + (R / 2 + 28) * Math.cos(th), c + (R / 2 + 28) * Math.sin(th));
+      put(ls, Math.max(10, Math.min(S - 70, sx + 4)), c - 6);
+    }
+    const loop = App.anim.loop((t) => draw(0.14 + t * 0.12));
+    draw(0.14);
+    return { onShow: () => loop.start(), onHide: () => loop.stop() };
+  };
 })();

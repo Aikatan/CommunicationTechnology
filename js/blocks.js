@@ -132,6 +132,73 @@
     return el;
   };
 
+  /* ---- the compact problem layout ----
+     PB(given, find)       the problem: the statement in a light band, what to find in a dark one
+     FL(rows, {labelw, start, guide, rowh, gap})   the working: numbered circles on a line, a short label, the equations;
+                           a row ["ans", ...] is the green answer
+     DRAW(blank, done)     empty axes for the student, the finished graph in the answer
+     PARTS(names, now)     the list of parts on a divider slide (kind: "divider")
+     KEY(tex)              the equation of a lesson in a frame
+     DEF(rows)             [symbol, colour, name, meaning or a block, value]: one coloured tab per quantity */
+  B.PB = (given, find, o) => Object.assign({ type: "prob", given, find }, o);
+  B.FL = (rows, o) => Object.assign({ type: "flow", rows }, o);
+  B.KEY = (tex, o) => Object.assign({ type: "keyeq", tex }, o);
+  B.DEF = (rows, o) => Object.assign({ type: "defs", rows }, o);
+
+  R.prob = (b) => h("div", { class: "b-prob" },
+    h("div", { class: "pb-given", "data-x": "box", html: App.rich(b.given) }),
+    b.find ? h("div", { class: "pb-find", "data-x": "fill" }, h("p", { "data-x": "text", html: "<b>Find</b> " + App.rich(b.find) })) : null);
+
+  // the circle of a step, and the line to the step before it and after it
+  const mark = (k, n) => h("div", { class: "fl-mark", "data-x": "box" }, k === "ans" ? "\u2713" : String(n));
+  const rule = (c) => h("div", { class: "fl-line " + c, "data-x": "rule" });
+  const TAG = { ans: "Answer" };
+
+  // guide: a practice. Students see an empty space; the rows are answer steps (instructor mode only)
+  R.flow = (b, ctx) => {
+    const el = h("div", { class: "b-flow" + (b.labelw ? "" : " nolab") });
+    if (b.labelw) el.style.setProperty("--lw", b.labelw + "px");
+    if (b.gap != null) { el.style.gap = b.gap + "px"; el.style.paddingTop = "0"; }
+    b.rows.forEach((row, i) => {
+      const [label, ...items] = row, k = TAG[label] ? label : "step", name = TAG[label] || label;
+      const body = h("div", { class: "fl-body", "data-x": k === "ans" ? "fill" : "group" });
+      items.forEach((it) => body.appendChild(render(typeof it === "string" ? { type: "math", tex: it } : it, ctx)));
+      const lab = name ? h("div", { class: "fl-lab", "data-x": "text", html: App.rich(name) }) : null;
+      if (lab && !b.labelw) body.prepend(lab);
+      const r = h("div", { class: "fl-row k-" + k }, i ? rule("up") : null, i < b.rows.length - 1 ? rule("dn") : null, mark(k, b.letters ? "abcdefg"[i] : i + 1), b.labelw ? lab || h("div") : null, body);
+      if (b.rowh) { r.style.height = b.rowh + "px"; r.classList.add("tall"); }
+      if (b.guide) r.dataset.astep = i + 1;
+      else if (b.frag !== false) r.dataset.frag = i + (b.start || 1);
+      el.appendChild(r);
+    });
+    return el;
+  };
+
+  // DRAW: empty axes for the student; the finished graph lies over them and is answer step o.step
+  B.DRAW = (blank, done, o) => Object.assign({ type: "draw", blank, done, step: 1 }, o);
+  R.draw = (b, ctx) => {
+    const el = h("div", { class: "b-draw" }), top = render(b.done, ctx);
+    top.dataset.astep = b.step;
+    el.append(render(b.blank, ctx), top);
+    return el;
+  };
+
+  // PARTS: the parts of the chapter on a divider slide; the part that starts now is marked
+  B.PARTS = (names, now, o) => Object.assign({ type: "parts", names, now }, o);
+  R.parts = (b) => h("div", { class: "b-flow b-parts" }, b.names.map((name, i) => h("div", { class: "fl-row " + (i < b.now ? "p-done" : i === b.now ? "p-now" : "p-next") },
+    i ? rule("up") : null, i < b.names.length - 1 ? rule("dn") : null, mark("step", i + 1), h("div", { class: "fl-lab", "data-x": "text" }, name))));
+
+  R.keyeq = (b) => h("div", { class: "b-key" + (b.tone ? " " + b.tone : "") }, h("div", { class: "b-math", "data-x": "math" }, [].concat(b.tex).map((s) => h("div", { class: "eq-line", html: App.tex(s, true) }))));
+
+  R.defs = (b, ctx) => {
+    const el = h("div", { class: "b-defs" }, b.rows.map(([sym, c, name, txt, val]) => h("div", { class: "df-row d" + c, style: b.rowh ? { height: b.rowh + "px" } : null },
+      h("div", { class: "df-sym", "data-x": "fill" }, h("p", { "data-x": "text", html: App.rich(sym) })),
+      h("div", { class: "df-txt", "data-x": "fill" }, typeof txt === "object" ? h("div", { "data-x": "group" }, h("p", { "data-x": "text", html: "<b>" + App.rich(name) + "</b>" }), render(txt, ctx)) : h("p", { "data-x": "text", html: "<b>" + App.rich(name) + "</b><br>" + App.rich(txt) })),
+      val ? h("div", { class: "df-val", "data-x": "fill" }, h("p", { "data-x": "text", html: App.rich(val) })) : null)));
+    if (b.gap != null) el.style.gap = b.gap + "px";
+    return el;
+  };
+
   R.space = (b) => h("div", { style: { height: b.px + "px", flex: "none" } });
 
   function render(b, ctx) {

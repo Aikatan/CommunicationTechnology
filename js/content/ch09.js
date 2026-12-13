@@ -153,7 +153,7 @@
 
       { kind: "concept", part: PN3, title: "Noise through a filter",
         blocks: [
-          T("A filter with the frequency response $H(f)$ (Chapter 2) changes the PSD of the noise to"),
+          T("A filter with the frequency response $H(f)$ (Chapter 3) changes the PSD of the noise to"),
           M("S_{\\text{out}}(f) = |H(f)|^2\\, S_{\\text{in}}(f)"),
           L([
             "The <b>noise bandwidth</b> $B_N$ is the bandwidth of an ideal filter with the same gain that passes the same white-noise power.",

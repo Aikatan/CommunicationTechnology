@@ -28,6 +28,30 @@ measurable ones; read the others before writing a slide.
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
 
+## Compact layout (Ch02 and Ch03, 2026-12-12)
+`pt: 18` in `registerChapter` sets the content of a chapter to 18 pt (25.2 px); the title stays 28 pt.
+Chapters 1, 2 and 3 use it with the blocks below. The other chapters still use 20 pt and `EX`.
+- Text 60 : figure 40 on every slide with a figure: `colw: [652, 434]`, 24 pt between them, figures 434 px wide.
+- `PB(given, find)`: the problem band. An example has a Find box. A practice has full sentences only:
+  no Find box and no coloured values, so that students learn to read a problem.
+- `FL(rows, o)`: numbered steps on a line, 18 px apart (14 px at least), the name level with the first line of its step; `["ans", ...]` is the green answer. No "Check" step.
+  With `guide: true` (practice) students see an empty space; the steps are instructor answer steps and
+  start with "Variables", or with "Read" when there are no values to list.
+- A calculation has the steps "Variables", "Equation" (symbols only), "Substitute" (numbers) and "Calculate", and then the answer.
+  Do not skip the equation. A step before them may rewrite the signal, for example "Cosine". If one problem needs several
+  small formulas, name the steps after the quantities and write equation = numbers = result on each line.
+  Slides that only rewrite or draw a signal keep their own step names.
+- `DRAW(blank, done)`: empty axes for the student, the finished graph in the answer.
+- A `divider` slide (dark ground, `PARTS`) stands before each part, with "Part n of N" in the kicker.
+- A step that uses a ready-made formula shows the formula in the step itself: `rule(tex)` in Ch02 and Ch03 writes "Rule: ..." as the first
+  line of the step. Never only a code that sends the reader to another slide (instructor, 2026-12-13). When the slide becomes too
+  full, split it into two slides. The formulas of mathematics are collected on a "Key formulas" slide in the chapter review.
+  The same holds for a number in a figure: the slide itself shows where it comes from.
+  A formula that students have not seen needs its own derivation slide.
+- `KEY(tex)`: the equation of a lesson. `DEF(rows)`: one coloured tab per quantity.
+- One colour per meaning in text, equation and graph: orange `\\cH` / `.c2` = height, blue `\\cT` / `.c1` = time and
+  frequency, purple `\\cS` / `.c4` = shift and phase, green `\\cR` / `.c3` = result.
+
 ## Writing
 - Write so that the instructor can read the slide aloud to teach: short, complete, plain
   sentences. State the definition, how it works, the formula with every symbol named, and

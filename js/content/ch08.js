@@ -381,7 +381,7 @@
 
       { kind: "concept", part: P7, title: "The cyclic prefix",
         blocks: [L([
-          "Multipath (Chapter 2) makes delayed copies of each symbol. A delayed copy runs into the next symbol: <b>intersymbol interference</b>.",
+          "In <b>multipath</b>, the signal reaches the receiver by several paths of different lengths, so the receiver gets delayed copies of each symbol. A delayed copy runs into the next symbol: <b>intersymbol interference</b>.",
           "Long OFDM symbols suffer less, because the delays are small compared with $T_u$.",
           "Each symbol starts with a <b>cyclic prefix</b>: a copy of its last part, of the duration $T_{\\text{cp}}$. If the delays are shorter than $T_{\\text{cp}}$, the receiver removes the prefix and the interference with it.",
           "The symbol duration becomes $T_{\\text{sym}} = T_u + T_{\\text{cp}}$. The prefix carries no new data.",
