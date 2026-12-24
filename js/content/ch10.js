@@ -1,641 +1,827 @@
-/* Chapter 10 - Radio Wave Propagation */
+/* Chapter 10 - Radio Wave Propagation
+   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   Colours: orange = power and gain, blue = distance, height above ground, wavelength and frequency (and the direct wave),
+   purple = phase and shift (and the reflected wave), green = result (and the sum of the waves).
+   One letter, one meaning: S = power density, P_min = sensitivity of the receiver, M = link margin, L = a loss in dB,
+   R = radius of the earth or of a planet, h = height of an antenna, d = distance between the stations,
+   d_1 and d_2 = the two parts of this distance, l_1 and l_2 = lengths of two paths, a_1 and a_2 = their gains, r_1 = radius of the first Fresnel zone,
+   f_crit = critical frequency of the ionosphere (f_c is not used).
+   Example: the problem band with a Find box, then numbered steps. Practice: a word problem only; the steps are the instructor's answer.
+   A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Antennas and radiated power", P2 = "Free-space propagation", P3 = "The link budget",
-    P4 = "Ground wave and sky wave", P5 = "Line-of-sight propagation", P6 = "Fresnel zones", P7 = "Chapter review";
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const P1 = "Antennas and radiated power", P2 = "Free space", P3 = "The link budget", P4 = "Ground wave and sky wave",
+    P5 = "Line of sight", P6 = "Several paths", P7 = "Fresnel zone", P8 = "Chapter review";
+  const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, log10 = Math.log10, sqrt = Math.sqrt;
+
+  /* ---- slides: text on the left, figure on the right ---- */
+  const FW = 434, COLW = [652, FW];
+  const two = (kind, part, title, left, fig, o) => Object.assign({ kind, part, title, colw: COLW, cols: [[].concat(left), [].concat(fig)] }, o);
+  const concept = (part, title, left, fig, o) => two("concept", part, title, left, fig, o);
+  // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
+  const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
+  const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
+  // a rule that a step uses, in grey (never only a code)
+  const rule = (tex) => M("\\text{Rule: }" + tex, { style: { color: "var(--dim)" } });
+  // a slide that the students read at home: the kicker says so
+  const selfStudy = (x) => Object.assign(x, { kicker: "Self-study · " + (App.KINDS[x.kind] || x.kind) + " · " + x.part });
+
+  /* ---- figures ---- */
+  const plot = (o) => W("fnplot", Object.assign({ w: FW, h: 320, xlabelAnchor: "bl", xaxis: "zero", pad: { l: 58, r: 88, t: 34, b: 42 } }, o));
+  // a small graph without numbers
+  const mini = (h, o) => W("fnplot", Object.assign({ w: FW, h, x: [0, 4], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: 18, b: 4 } }, o));
+  const scene = (kind, h) => W("propScene", { kind, w: FW, h });
+  // the rows of a link budget; min = sensitivity; blank = only the names and the given values
+  const budget = (rows, o) => W("budgetRows", Object.assign({ w: FW, rows }, o));
+  const flat = (y, a, b, cls) => ({ f: () => y, x: [a, b], n: 2, cls });
+  // a vertical line at x from y0 to y1
+  const pole = (x, y0, y1, cls) => ({ f: (u) => (u > x ? y1 : y0), x: [x, x + 1e-6], n: 2, cls });
+  const minus = (v) => String(v).replace("-", "−");
+  // the free-space path loss in dB, f in MHz and d in km
+  const fspl = (f, d) => 32.44 + 20 * log10(f) + 20 * log10(d);
+
+  // the slide before each part
+  const ALL = [P1, P2, P3, P4, P5, P6, P7, P8];
+  const divider = (part, body) => two("divider", part, part, PARTS(ALL, ALL.indexOf(part)), W("fnplot", Object.assign({ w: FW, h: 360, x: [0, 4], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", pad: { l: 14, r: 30, t: 24, b: 10 } }, body)),
+    { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "10", week: 11, title: "Radio Wave Propagation",
+    id: "10", week: 11, title: "Radio Wave Propagation", pt: 18,
     slides: [
+
       /* ---------------- 1. Antennas and radiated power ---------------- */
-      { kind: "concept", part: P1, title: "Radio links",
-        blocks: [L([
-          "A <b>radio link</b> sends a modulated carrier through space, from a transmitting antenna to a receiving antenna.",
-          "The wave travels at $c = 3\\times10^8$ m/s and has the wavelength $\\lambda = c/f$ (Chapter 1).",
-          "On the way, the power spreads over a larger and larger area. The received power is very small, often below 1 nW.",
-          "The ground, the air, the ionosphere and obstacles also reflect, bend, scatter or absorb the wave.",
-          "The received power sets the SNR, and the SNR sets the bit error rate (Chapter 9).",
-        ])] },
+      divider(P1, { x: [0, 6], y: [-1.15, 1.15], curves: [{ f: (x) => exp(-x / 2.2) * cos(TAU * 1.5 * x), cls: "s1", n: 900 }, { f: (x) => exp(-x / 2.2), cls: "s2 pl-dash" }, { f: (x) => -exp(-x / 2.2), cls: "s2 pl-dash" }] }),
 
-      { kind: "concept", part: P1, title: "Antennas",
-        blocks: [L([
-          "An <b>antenna</b> changes a current in a conductor into an electromagnetic wave, and a wave back into a current.",
-          "An antenna has the same pattern and gain when it transmits and when it receives. This property is called <b>reciprocity</b>.",
-          "A <b>half-wave dipole</b> is two wires, each $\\lambda/4$ long, fed at the centre. A <b>monopole</b> is one wire $\\lambda/4$ long above a metal ground plane.",
-          "The <b>radiation pattern</b> shows the power that the antenna sends in each direction.",
-          "The <b>polarization</b> is the direction of the electric field of the wave. A vertical dipole antenna sends a vertically polarized wave.",
-        ])] },
+      concept(P1, "From the transmitter to the receiver", DEF([
+        ["1", 2, "Transmitter", "It puts the message on a strong carrier."],
+        ["2", 1, "Cable", "It loses a part of the power as heat."],
+        ["3", 2, "Transmitting antenna", "It turns the current into a radio wave."],
+        ["4", 1, "The path through the air", "The wave spreads and becomes weaker."],
+        ["5", 3, "Receiving antenna and receiver", "It collects a very small part of the wave."],
+      ], { gap: 11, rowh: 80 }), [scene("link", 330), T("Calculated for 10 km of clear path at 450 MHz with two directional antennas: 5 W are sent, 6 nW arrive.")],
+      { top: [T("A <b>radio link</b> carries a message through the air, without a wire.")] }),
 
-      { kind: "concept", part: P1, title: "The isotropic antenna and antenna gain",
+      concept(P1, "Three conditions for a radio link", DEF([
+        ["1", 2, "Enough power arrives", "The receiver needs a smallest power. Distance, frequency and antennas decide how much arrives."],
+        ["2", 1, "The path is free", "The curve of the earth, a hill or a building can stand in the way."],
+        ["3", 4, "No reflection cancels the wave", "The wave also arrives by way of the ground and the walls. The waves add, or they cancel."],
+      ], { rowh: 148, gap: 14 }), [scene("enough", 150), scene("free", 150), scene("reflect", 150)],
+      { top: [T("<b>Propagation</b> is the way of a wave from one antenna to the other. Three conditions must be true:")] }),
+
+      concept(P1, "Radio links of a power company", DEF([
+        ["1", 0, "Remote switches on a 22 kV line", "The control centre opens and closes them by radio, often near 450 MHz."],
+        ["2", 0, "Smart meters", "One gateway on a pole collects the readings of many houses, for example at 920 MHz."],
+        ["3", 0, "Repair teams", "Their radios also work when a blackout stops the mobile network."],
+      ], { rowh: 146, gap: 14 }), [scene("switch", 148), scene("meters", 148), scene("team", 148)],
+      { top: [T("Mobile phones, Wi-Fi, FM radio and TV use radio links. A power company uses them where it has no cable or fibre, for example in SCADA (supervisory control and data acquisition).")] }),
+
+      concept(P1, "An isotropic antenna", [
+        T("An <b>isotropic antenna</b> sends the same power in every direction. Nobody can build it, but all real antennas are compared with it."),
+        FL([
+          ["Sphere", T("At the distance $d$, the power is spread over a sphere. Its area is $4\\pi d^2$.")],
+          ["Divide", T("Each square metre gets the same part:")],
+        ], { labelw: 100, frag: false, gap: 14 }),
+        KEY("\\cH{S} = \\dfrac{\\cH{P}}{4\\pi \\cT{d}^2}", { tone: "ans" }),
+        DEF([
+          ["$S$", 2, "Power density, in W/m²", "The power that passes through one square metre"],
+          ["$P$", 2, "Power of the antenna, in W", "All of it passes through the sphere."],
+        ], { gap: 12 }),
+      ], [W("isoSphere", { w: FW, h: 290 }), T("1 W at 100 m: the area is"), M("4\\pi \\times 100^2 = 125\\,700\\ \\text{m}^2", { style: { paddingLeft: "0" } }), T("and each square metre gets"), M("\\cH{S} = \\dfrac{1}{125\\,700} = \\cH{8.0}\\ \\text{µW/m}^2", { style: { paddingLeft: "0" } })]),
+
+      concept(P1, "Antenna gain", [
+        T("A real antenna sends more power in one direction and less in the others. It adds no power."),
+        KEY("\\cH{G} = \\dfrac{\\cH{S}\\ \\text{in the strongest direction}}{\\cH{S}\\ \\text{of an isotropic antenna}}"),
+        DEF([
+          ["$G$", 2, "Gain, a ratio", "For the same power and the same distance"],
+          ["dBi", 2, "Gain in decibels: $10\\log_{10}G$", "i: compared with an isotropic antenna"],
+          ["dBd", 2, "Gain compared with a $\\lambda/2$ dipole", "The best direction of a dipole gets 1.64 times the average over the sphere, and $10\\log_{10}1.64 = 2.15$ dBi. So dBi = dBd + 2.15."],
+        ], { gap: 12 }),
+              ], [
+        W("gainBeam", { w: FW, h: 206, g: 1, lines: ["the whole sphere", "$G = 1$", "$10\\log_{10}1 = 0$ dBi"] }),
+        W("gainBeam", { w: FW, h: 206, g: 10, lines: ["1/10 of the sphere", "$G = 10$", "$10\\log_{10}10 = 10$ dBi"] }),
+        T("The same power on a smaller area gives a stronger wave."),
+      ]),
+
+      { kind: "visual", part: P1, title: "More gain, a narrower beam",
         blocks: [
-          T("An <b>isotropic antenna</b> sends the same power in every direction. It cannot be built, but it is the reference for all antennas. At the distance $d$, its power $P$ spreads over a sphere of area $4\\pi d^2$:"),
-          M("S = \\frac{P}{4\\pi d^2} \\quad (\\text{W/m}^2), \\qquad G = \\frac{S \\text{ in the strongest direction}}{S \\text{ of an isotropic antenna}}, \\qquad G_{\\text{dBi}} = 10\\log_{10}G"),
-          L([
-            "$S$ is the <b>power density</b>. The <b>gain</b> $G$ compares an antenna with an isotropic antenna that has the same input power. Its unit in decibels is dBi.",
-            "An antenna does not add power. A gain above 1 means that the antenna sends more power in some directions and less in others.",
-          ]),
+          T("The orange curve shows how much power the antenna sends in each direction. The <b>beamwidth</b> is the angle between the two directions with half of the largest power. On the website, the buttons choose the antenna, and the slider changes the gain."),
+          W("pattern", { mode: "dir", g: 10 }),
         ] },
 
-      { kind: "visual", part: P1, title: "Radiation patterns",
+      concept(P1, "Polarization", DEF([
+        ["0°", 2, "Same direction: all of the power", "A vertical antenna sends a vertical field. The receiving antenna must stand in the same direction."],
+        ["45°", 2, "Turned by $\\psi$: a part of the power", "Only $E\\cos\\psi$ acts along the rod. Power goes with the square: $\\cos^2 45^\\circ = 0.5$, or −3 dB."],
+        ["90°", 2, "Crossed: almost no power", "$\\cos^2 90^\\circ = 0$. In practice, 20 to 30 dB are lost, because no antenna is perfect."],
+      ], { rowh: 144, gap: 14 }), [[0, "all"], [45, "half"], [90, "almost 0"]].map(([deg, text]) => W("polarRod", { w: FW, h: 146, deg, text })),
+      { top: [T("The <b>polarization</b> of a wave is the direction of its electric field $E$. The rod is the receiving antenna.")] }),
+
+      { kind: "concept", part: P1, title: "Choose the antenna for a link",
+        blocks: [TB(["Antenna", "Gain", "Strengths", "Limits", "Typical use"], [
+          ["Vertical rod (dipole)", "2 to 9 dBi", "It serves all sides, and nobody has to point it.", "Little gain. It also receives disturbances from all sides.", "Base station, vehicle, smart meter"],
+          ["Flat panel", "6 to 18 dBi", "It is flat and fits on a wall.", "It serves only the side in front of it.", "Mobile base station, Wi-Fi"],
+          ["Yagi: rods on one bar", "7 to 15 dBi", "High gain at low cost, light", "It must point at the other station.", "Remote switch, TV on a roof"],
+          ["Dish", "20 to 45 dBi", "Very high gain, few disturbances", "Heavy, catches the wind, exact pointing", "Microwave and satellite links"],
+        ], { full: true, widths: [200, 140, 270, 280, 230] }),
+        T("Choose a rod when the other stations stand on all sides or move. Choose a panel for one side. Choose a Yagi for one fixed station below about 3 GHz, and a dish for one fixed station at higher frequencies.")] },
+
+      concept(P1, "Effective isotropic radiated power", [
+        T("The <b>effective isotropic radiated power</b> (EIRP) is the power that an isotropic antenna would need for the same wave in the main direction."),
+        KEY(["\\text{EIRP} = \\dfrac{\\cH{P_t}\\,\\cH{G_t}}{\\cH{L_t}}", "\\text{EIRP}_{\\text{dBm}} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t}"]),
+        DEF([
+          ["$P_t$", 2, "Transmitter power, in dBm", "0 dBm is 1 mW."],
+          ["$L_t$", 2, "Loss of the cable and its plugs, in dB", "Also the loss of a filter behind the transmitter"],
+          ["$G_t$", 2, "Gain of the transmitting antenna, in dBi", "In the direction of the receiver"],
+        ], { gap: 12 }),
+      ], [budget([["$P_t$", 30], ["$L_t$", -2], ["$G_t$", 10]], { x: [0, 45], ticks: [0, 10, 20, 30, 40], end: { name: "EIRP" }, d: 0, rowh: 44, lw: 84, rw: 78 }),
+        T("1 W is 30 dBm. In watts, the EIRP is"), M("10^{\\,38/10}\\ \\text{mW} = 6310\\ \\text{mW} = \\cR{6.3}\\ \\text{W}", { style: { paddingLeft: "0" } }),
+        T("Each country limits the EIRP, because it decides how much a transmitter disturbs others.")]),
+
+      example(P1, "Example: the EIRP of a substation radio", "A radio gives <b class='c2'>5 W</b> to <b class='c1'>30 m</b> of cable with <b>0.1 dB per metre</b>. The data sheet of the antenna says <b class='c2'>6 dBd</b>.", "the EIRP in dBm and in W", [
+        ["Variables", "\\cH{P_t} = 10\\log_{10}5000 = \\cH{37.0}\\ \\text{dBm}", "\\cH{L_t} = 30 \\times 0.1 = \\cH{3.0}\\ \\text{dB}", "\\cH{G_t} = 6 + 2.15 = \\cH{8.15}\\ \\text{dBi}"],
+        ["Equation", "\\text{EIRP} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t}"],
+        ["Substitute", "\\text{EIRP} = 37.0 - 3.0 + 8.15"],
+        ["Calculate", "\\text{EIRP} = \\cR{42.1}\\ \\text{dBm}", "10^{\\,42.1/10}\\ \\text{mW} = 16\\,200\\ \\text{mW} = \\cR{16}\\ \\text{W}"],
+        ["ans", T("42.1 dBm, or 16 W: the antenna gives more than the cable loses.")],
+      ], [budget([["$P_t$", 37], ["$L_t$", -3], ["$G_t$", 8.15, "+8.15"]], { x: [0, 45], ticks: [0, 20, 40], end: { name: "EIRP" }, rowh: 48, lw: 84, rw: 84 })], { gap: 9, show: [[0, 4]] }),
+
+      practice(P1, "Practice: a better antenna for a Wi-Fi link", "A Wi-Fi link at 2.4 GHz connects two workshops. An engineer replaces both antennas of 2 dBi by antennas of 9 dBi. Each cable loses 1.5 dB. The transmitters have steps of 1 dB, and the EIRP must not be above 100 mW. Which setting was allowed before, and which one is allowed now? Does the link still become better?", [
+        ["Limit", "10\\log_{10}100 = \\cH{20}\\ \\text{dBm}"],
+        ["Equation", "\\cH{P_t} - \\cH{L_t} + \\cH{G_t} \\le 20 \\;\\Rightarrow\\; \\cH{P_t} \\le 20 + \\cH{L_t} - \\cH{G_t}"],
+        ["Before", "20 + 1.5 - 2 = \\cH{19.5}: \\quad 19\\ \\text{dBm}"],
+        ["Now", "20 + 1.5 - 9 = \\cH{12.5}: \\quad 12\\ \\text{dBm}"],
+        ["Receiver", T("$9 - 2 = 7$ dB more, at the same EIRP")],
+        ["ans", T("19 dBm before, 12 dBm now. Each receiver gets about 7 dB more.")],
+      ], W("twoRoofs", { w: FW, h: 210, a: "workshop A", b: "workshop B" }), { gap: 9 }),
+
+      practice(P1, "Practice: antennas for three radio stations", "Choose an antenna for each station, and give two reasons. (a) The radio of a substation talks to 40 switches around it. (b) One of these switches stands 25 km away, and its signal is weak. (c) A camera on a roof sends video at 5.8 GHz to a tower 9 km away. The antenna in (a) is a vertical rod. In which direction must the rods of antenna (b) stand?", [
+        ["", T("<b>A vertical rod.</b> The switches stand on all sides, and no antenna must be pointed.")],
+        ["", T("<b>A Yagi.</b> It has a high gain for the weak signal and points at one fixed station. Its rods must be vertical: a horizontal antenna loses 20 to 30 dB.")],
+        ["", T("<b>A dish.</b> At 5.8 GHz a small dish has a high gain, and it receives few disturbances from other sides.")],
+      ], [W("site", { kind: "province", w: FW, h: 110 }), W("twoRoofs", { w: FW, h: 110, kind: "far", d: "25 km" }), W("twoRoofs", { w: FW, h: 110, kind: "tower", d: "9 km" })], { labelw: 0, letters: true, rowh: 110, gap: 8 }),
+
+      /* ---------------- 2. Free space ---------------- */
+      divider(P2, { x: [0, 4], y: [0, 1.15], xaxis: "bottom", curves: [{ f: (x) => 1 / Math.pow(1 + 0.9 * x, 2), cls: "s2", fill: "f2", n: 500 }], dots: [0, 1, 2, 3].map((x) => [x, 1 / Math.pow(1 + 0.9 * x, 2), "f1 s1"]) }),
+
+      concept(P2, "The power density falls quickly", [
+        T("In <b>free space</b>, nothing absorbs the wave. The same power only passes through a larger and larger area:"),
+        KEY("\\cH{S} = \\dfrac{\\text{EIRP}}{4\\pi\\cT{d}^2}"),
+        DEF([
+          ["$2d$", 1, "$2 \\times 2 = 4$ squares", "Each gets 1/4: $10\\log_{10}(1/4) = -6$ dB."],
+          ["$3d$", 1, "$3 \\times 3 = 9$ squares", "Each gets 1/9: $10\\log_{10}(1/9) = -9.5$ dB."],
+          ["$10d$", 1, "$10 \\times 10 = 100$ squares", "Each gets 1/100: $10\\log_{10}(1/100) = -20$ dB."],
+        ], { gap: 12 }),
+        T("Two times the distance always costs 6 dB, and ten times the distance always costs 20 dB."),
+      ], [W("spreadSquares", { w: FW, h: 300 }), T("The four lines are the edges of one part of the wave. The orange numbers count equal squares.")]),
+
+      example(P2, "Example: a safe distance from an antenna", "A mobile base station at <b class='c1'>900 MHz</b> has an EIRP of <b class='c2'>1000 W</b>. The limit for the public is <b class='c2'>4.5 W/m²</b> (ICNIRP).", "$S$ at 10 m, limit distance", [
+        ["Variables", T("EIRP = 1000 W, limit 4.5 W/m²")],
+        ["Equation", "\\cH{S} = \\dfrac{\\text{EIRP}}{4\\pi\\cT{d}^2} \\;\\;\\Rightarrow\\;\\; \\cT{d} = \\sqrt{\\dfrac{\\text{EIRP}}{4\\pi\\cH{S}}}"],
+        ["At 10 m", "\\cH{S} = \\dfrac{1000}{4\\pi \\times 10^2} = \\cH{0.80}\\ \\text{W/m}^2"],
+        ["Limit", "\\cT{d} = \\sqrt{\\dfrac{1000}{4\\pi \\times 4.5}} = \\cT{4.2}\\ \\text{m}"],
+        ["ans", T("0.80 W/m² at 10 m. People must stay 4.2 m away.")],
+      ], [plot({ h: 290, x: [2, 12], y: [0, 10], xaxis: "bottom", xticks: [[4.205, "4.2"], [10, "10"]], yticks: [[4.5, "4.5"]], xlabel: "$d$ (m)", ylabel: "$S$ (W/m²)", pad: { l: 58, r: 80, t: 34, b: 42 }, curves: [{ f: (x) => 1000 / (4 * PI * x * x), x: [3.2, 12], cls: "s2" }], hlines: [[4.5, "s5 pl-dash"]], dots: [[4.205, 4.5, "f3 s3"], [10, 0.796, "f2 s2"]], labels: [[7.2, 4.7, "limit", "bl", "c5"]] }),
+        T("ICNIRP: International Commission on Non-Ionizing Radiation Protection")], { gap: 10, show: [[0, 3]] }),
+
+      concept(P2, "The receiving antenna collects a small area", [
+        KEY("\\cH{P_r} = \\cH{S}\\,\\cT{A_e}, \\qquad \\cT{A_e} = \\cH{G_r}\\,\\dfrac{\\cT{\\lambda}^2}{4\\pi}"),
+        DEF([
+          ["$P_r$", 2, "Received power, in W", "The power density times the area"],
+          ["$A_e$", 1, "Effective area, in m²", "The area of the wave that the antenna collects"],
+          ["$G_r$", 2, "Gain of the receiving antenna, a ratio", "It is the same for sending and for receiving."],
+        ], { gap: 12 }),
+        T("The value $\\lambda^2/(4\\pi)$ comes from antenna theory. It is the area of a circle whose circumference is one wavelength."),
+        T("A higher frequency has a shorter wave, so an antenna with the same gain is smaller and collects less."),
+      ], [W("effAreas", { w: FW, h: 270, items: [[450e6, "450 MHz"], [900e6, "900 MHz"], [2.4e9, "2.4 GHz"]] }), T("$A_e$ of an isotropic antenna, to scale. With the speed of light $c$, for 900 MHz:"), M(["\\cT{\\lambda} = \\dfrac{c}{\\cT{f}} = \\dfrac{3 \\times 10^8}{9 \\times 10^8} = 0.333\\ \\text{m}", "\\dfrac{33.3^2}{4\\pi} = \\cT{88}\\ \\text{cm}^2"], { style: { paddingLeft: "0" } })]),
+
+      concept(P2, "The received power in four steps", [
+        FL([
+          ["Spread", "\\cH{S} = \\dfrac{\\text{EIRP}}{4\\pi\\cT{d}^2} = \\dfrac{\\cH{P_tG_t}}{4\\pi\\cT{d}^2}"],
+          ["Collect", "\\cH{P_r} = \\cH{S}\\,\\cT{A_e}"],
+          ["Area", "\\cT{A_e} = \\cH{G_r}\\,\\dfrac{\\cT{\\lambda}^2}{4\\pi}"],
+          ["Join", "\\cH{P_r} = \\dfrac{\\cH{P_tG_t}}{4\\pi\\cT{d}^2} \\times \\cH{G_r}\\,\\dfrac{\\cT{\\lambda}^2}{4\\pi}"],
+        ], { labelw: 100, frag: false, gap: 7 }),
+        KEY("\\cR{P_r} = \\cH{P_t\\,G_t\\,G_r}\\left(\\dfrac{\\cT{\\lambda}}{4\\pi\\cT{d}}\\right)^2", { tone: "ans" }),
+        T("This is the <b>Friis equation</b>. The <b>free-space path loss</b> is"),
+        M("L_{fs} = \\left(\\dfrac{4\\pi\\cT{d}}{\\cT{\\lambda}}\\right)^2", { style: { paddingBottom: "6px" } }),
+      ], [scene("enough", 150),
+        T("1 W at 900 MHz over 1 km, with isotropic antennas ($G_t = G_r = 1$):"),
+        M(["\\cH{S} = \\dfrac{1}{4\\pi \\times 1000^2} = 8.0 \\times 10^{-8}\\ \\text{W/m}^2", "\\cT{A_e} = 88\\ \\text{cm}^2 = 8.8 \\times 10^{-3}\\ \\text{m}^2", "\\cR{P_r} = \\cH{S}\\,\\cT{A_e} = \\cR{7.0 \\times 10^{-10}}\\ \\text{W}"], { style: { paddingLeft: "0" } }),
+        T("The rest is not lost as heat. It passes the receiving antenna."),
+      ]),
+
+      concept(P2, "The path loss in decibels", [
+        FL([
+          ["Frequency", T("Put $\\lambda = c/f$ into $L_{fs} = (4\\pi d/\\lambda)^2$:"), "L_{fs} = \\left(\\dfrac{4\\pi\\cT{d}\\cT{f}}{c}\\right)^2"],
+          ["Decibels", T("A square gives $10 \\times 2 = 20$:"), "L_{fs} = 20\\log_{10}\\dfrac{4\\pi\\cT{d}\\cT{f}}{c}"],
+          ["Units", T("$d$ in km gives $10^3$, $f$ in MHz gives $10^6$:"), "20\\log_{10}\\dfrac{4\\pi \\times 10^3 \\times 10^6}{3 \\times 10^8} = 32.44"],
+        ], { labelw: 128, frag: false, gap: 12 }),
+        T("The logarithm of a product is a sum:"),
+        KEY("L_{fs} = 32.44 + 20\\log_{10}\\cT{f_{\\text{MHz}}} + 20\\log_{10}\\cT{d_{\\text{km}}}", { tone: "ans" }),
+      ], [plot({ h: 300, x: [0, 2.15], y: [60, 145], xaxis: "bottom", xticks: [[0, "1"], [1, "10"], [2, "100"]], yticks: [80, 100, 120, 140], xlabel: "$d$ (km)", ylabel: "$L_{fs}$ (dB), 920 MHz", pad: { l: 62, r: 90, t: 34, b: 42 }, curves: [{ f: (x) => fspl(920, Math.pow(10, x)), cls: "s2" }, flat(fspl(920, 1), 0, 1, "sd pl-dash pl-thin")], dots: [0, 1, 2].map((x) => [x, fspl(920, Math.pow(10, x)), "f2 s2"]), rises: [[1, fspl(920, 1), fspl(920, 10), "x", "+20 dB", "l"]] }),
+        DEF([
+          ["× 2", 1, "in $d$ or in $f$", "$20\\log_{10}2 = +6$ dB"],
+          ["× 10", 1, "in $d$ or in $f$", "$20\\log_{10}10 = +20$ dB"],
+        ], { gap: 10 })]),
+
+      { kind: "visual", part: P2, title: "Path loss against distance",
         blocks: [
-          T("The power sent in each direction, on a linear scale. The dashed circle is an isotropic antenna with the same input power. A higher gain gives a narrower beam."),
-          W("pattern", { mode: "dipole", g: 15 }),
+          T("Each line rises by 20 dB when the distance becomes ten times as long. The full dot is the chosen distance, and the empty dot is two times this distance. On the website, choose the frequency and move the distance."),
+          W("fspl", { f: 2400, d: 10 }),
         ] },
 
-      { kind: "concept", part: P1, title: "Common antennas",
-        blocks: [
-          TB(["Antenna", "Gain", "Typical use"], [
-            ["Half-wave dipole", "2.15 dBi", "FM and TV, the reference antenna"],
-            ["Quarter-wave monopole", "about 5 dBi", "vehicles and handheld radios"],
-            ["Patch", "6 to 9 dBi", "Wi-Fi access points, GNSS receivers"],
-            ["Yagi-Uda", "7 to 15 dBi", "TV reception, point-to-point links"],
-            ["Horn", "10 to 25 dBi", "feeds of dishes, measurements"],
-            ["Parabolic dish", "25 to 45 dBi", "microwave and satellite links (Chapters 11 and 12)"],
-          ], { widths: [340, 220, null], full: true }),
-          L(["A higher gain gives a narrower beam, so a high-gain antenna must be pointed at the other station."]),
-        ] },
+      example(P2, "Example: the signal of a smart meter", "A smart meter sends <b class='c2'>25 mW</b> at <b class='c1'>920 MHz</b> with a <b class='c2'>2 dBi</b> antenna. The gateway has <b class='c2'>5 dBi</b> and is <b class='c1'>1.5 km</b> away. The path is clear.", "$L_{fs}$ and $P_r$", [
+        ["Variables", "\\cH{P_t} = 10\\log_{10}25 = \\cH{14.0}\\ \\text{dBm}, \\;\\; \\cT{d} = 1.5\\ \\text{km}"],
+        ["Equation", "L_{fs} = 32.44 + 20\\log_{10}\\cT{f} + 20\\log_{10}\\cT{d}", "\\cR{P_r} = \\cH{P_t} + \\cH{G_t} - L_{fs} + \\cH{G_r}"],
+        ["Path loss", "20\\log_{10}\\cT{920} = 59.28, \\;\\; 20\\log_{10}\\cT{1.5} = 3.52", "L_{fs} = 32.44 + 59.28 + 3.52 = 95.2\\ \\text{dB}"],
+        ["Power", "\\cR{P_r} = 14.0 + 2 - 95.2 + 5 = \\cR{-74.2}\\ \\text{dBm}", "10^{-7.42}\\ \\text{mW} = 3.8 \\times 10^{-8}\\ \\text{mW} = 38\\ \\text{pW}"],
+        ["ans", T("95.2 dB, and −74.2 dBm or 38 pW")],
+      ], [budget([["$P_t$", 14], ["$G_t$", 2], ["$L_{fs}$", -95.2], ["$G_r$", 5]], { x: [-110, 30], ticks: [-100, -50, 0], rowh: 48, lw: 64, rw: 84, minRow: 0 })], { gap: 13, show: [[0, 4]] }),
 
-      { kind: "concept", part: P1, title: "Polarization",
-        blocks: [L([
-          "A <b>linearly polarized</b> wave has its electric field in one direction: vertical or horizontal.",
-          "A <b>circularly polarized</b> wave has a field that turns once in every cycle. Satellites and GNSS use circular polarization, because the orientation of the receiver is not known.",
-          "The receiving antenna must match the polarization of the wave. With an angle $\\psi$ between them, the received power falls by the factor $\\cos^2\\psi$.",
-          "At $\\psi = 90^\\circ$ (<b>cross polarization</b>) almost no power is received: in practice 20 dB to 30 dB less.",
-          "So a link can send two signals on the same frequency, one with vertical and one with horizontal polarization.",
-        ])] },
+      practice(P2, "Practice: a drone near a power station", "The pilot of a drone near a power station sends 100 mW at 2.4 GHz with an antenna of 0 dBi. A security receiver with an antenna of 12 dBi points at the pilot and measures −70 dBm. The path is clear. How far away is the pilot? What would the receiver measure from 5 km?", [
+        ["Variables", "\\cH{P_t} = 10\\log_{10}100 = 20\\ \\text{dBm}"],
+        ["Path loss", "L_{fs} = \\cH{P_t} + \\cH{G_t} + \\cH{G_r} - \\cH{P_r}", "L_{fs} = 20 + 0 + 12 - (-70) = 102\\ \\text{dB}"],
+        ["Distance", "20\\log_{10}\\cT{d} = L_{fs} - 32.44 - 20\\log_{10}\\cT{f}", "20\\log_{10}\\cT{d} = 102 - 32.44 - 67.60 = 1.96", "\\cT{d} = 10^{\\,1.96/20} = \\cT{1.25}\\ \\text{km}"],
+        ["At 5 km", "5 = 2 \\times 2 \\times 1.25: \\; -70 - 6 - 6 = -82"],
+        ["ans", T("1.25 km. From 5 km: −82 dBm")],
+      ], W("twoRoofs", { w: FW, h: 180, kind: "far", d: "?", n1: "receiver", n2: "pilot", note: "−70 dBm" }), { gap: 6 }),
 
-      { kind: "concept", part: P1, title: "Effective isotropic radiated power",
-        blocks: [
-          T("The <b>effective isotropic radiated power</b> (EIRP) is the power that an isotropic antenna would need to give the same power density as the real antenna in its strongest direction:"),
-          M("\\text{EIRP} = \\frac{P_tG_t}{L_t}, \\qquad \\text{EIRP (dBm)} = P_t\\ (\\text{dBm}) - L_t\\ (\\text{dB}) + G_t\\ (\\text{dBi})"),
-          L([
-            "$P_t$ is the transmitter power, $L_t$ the loss of the cable and connectors between the transmitter and the antenna, and $G_t$ the gain of the transmitting antenna.",
-            "Regulators limit the EIRP of each service. A common limit for 2.4 GHz Wi-Fi is 100 mW, that is, 20 dBm.",
-          ]),
-        ] },
+      practice(P2, "Practice: the gateway moves", "A sensor at a dam sends at 433 MHz. The gateway is 3 km away and receives −88 dBm. The company moves the gateway to a place 12 km from the dam and changes to 920 MHz. The power of the transmitter and the gains stay the same, but nobody knows their values. Which power arrives now? The gateway needs −110 dBm. Does the link still work?", [
+        ["Variables", T("Only the path loss changes, by $\\Delta L$.")],
+        ["Equation", "\\Delta L = 20\\log_{10}\\dfrac{\\cT{d_{\\text{new}}}}{\\cT{d_{\\text{old}}}} + 20\\log_{10}\\dfrac{\\cT{f_{\\text{new}}}}{\\cT{f_{\\text{old}}}}"],
+        ["Substitute", "\\Delta L = 20\\log_{10}\\dfrac{12}{3} + 20\\log_{10}\\dfrac{920}{433}"],
+        ["Calculate", "\\Delta L = 12.04 + 6.55 = 18.6\\ \\text{dB}", "\\cR{P_r} = -88 - 18.6 = \\cR{-106.6}\\ \\text{dBm}"],
+        ["ans", T("−106.6 dBm > −110 dBm: it works.")],
+      ], plot({ h: 250, x: [-0.4, 13], y: [0, 2.4], xaxis: "bottom", xticks: [[0, "0"], [3, "3"], [12, "12"]], yticks: [], grid: false, yaxisLine: false, xlabel: "", pad: { l: 20, r: 26, t: 20, b: 42 }, dots: [[0, 1.2, "f0 s0"], [3, 1.2, "f2 s2"], [12, 1.2, "f1 s1"]], labels: [[0, 1.4, "dam", "b"], [3, 1.4, "−88 dBm", "b", "c2"], [12.6, 1.4, "new place", "br", "c1"], [13, 0.12, "km", "br", "dim"]] }), { gap: 8 }),
 
-      { kind: "example", part: P1, title: "Example: EIRP of an access point",
-        top: [T("A Wi-Fi access point gives 17 dBm to a cable with a loss of 1.5 dB and an 8 dBi antenna. Find the EIRP. If it is above a limit of 20 dBm, find the largest allowed transmitter power.")],
-        blocks: [EX([
-          ["Given", "$P_t = 17$ dBm, $L_t = 1.5$ dB, $G_t = 8$ dBi; the limit is 20 dBm"],
-          ["Find", "the EIRP, and the largest $P_t$ for an EIRP of 20 dBm"],
-          ["Model", "$\\text{EIRP} = P_t - L_t + G_t$ in dBm; the same equation solved for $P_t$"],
-          ["Solve", M(["\\text{EIRP} = 17 - 1.5 + 8 = 23.5\\dBm = 224\\ \\text{mW} > 20\\dBm",
-            "P_{t,\\max} = 20 + 1.5 - 8 = 13.5\\dBm = 22.4\\ \\text{mW}"])],
-          ["Check", "The antenna and the cable together add 6.5 dB, so the transmitter must be set 6.5 dB below the limit."],
-        ])] },
-
-      { kind: "practice", part: P1, title: "Practice: antennas and EIRP",
-        blocks: [L([
-          "A transmitter gives 5 W to a cable with a loss of 2 dB and a 12 dBi Yagi antenna. Find the EIRP in dBm and in watts.",
-          "An antenna has a gain of 15 dBi. Find the ratio of its power density in the strongest direction to that of an isotropic antenna.",
-          "A vertical antenna receives a wave whose electric field is tilted by 45°. Find the polarization loss in dB.",
-        ], { ordered: true })],
-        answer: [L([
-          "5 W = 37.0 dBm; $\\text{EIRP} = 37.0 - 2 + 12 = 47.0$ dBm = 50 W",
-          "$10^{1.5} = 31.6$",
-          "$\\cos^2 45^\\circ = 0.5$, a loss of 3.0 dB",
-        ], { ordered: true })] },
-
-      /* ---------------- 2. Free-space propagation ---------------- */
-      { kind: "concept", part: P2, title: "Spreading of power in free space",
-        blocks: [
-          T("In free space nothing absorbs the wave. The power only spreads. At the distance $d$ from a transmitter, the power density is:"),
-          M("S = \\frac{\\text{EIRP}}{4\\pi d^2} \\quad (\\text{W/m}^2)"),
-          L([
-            "This is the <b>inverse square law</b>: $S$ falls with $1/d^2$.",
-            "Twice the distance gives a quarter of the power density, 6 dB less. Ten times the distance gives 20 dB less.",
-            "The same law holds for light and sound from a small source.",
-          ]),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: power density near a base station",
-        top: [T("A base station antenna has an EIRP of 1000 W. Find the power density in its main beam at 100 m and at 1 km.")],
-        blocks: [EX([
-          ["Given", "EIRP = 1000 W; $d = 100$ m and $d = 1000$ m"],
-          ["Find", "the power density $S$ at each distance"],
-          ["Model", "$S = \\text{EIRP}/(4\\pi d^2)$, with $d$ in metres"],
-          ["Solve", M(["S_{100\\,\\text{m}} = \\frac{1000}{4\\pi\\,(100)^2} = 7.96\\times10^{-3}\\ \\text{W/m}^2",
-            "S_{1\\,\\text{km}} = \\frac{1000}{4\\pi\\,(1000)^2} = 7.96\\times10^{-5}\\ \\text{W/m}^2"])],
-          ["Check", "Ten times the distance gives one hundredth of the power density, which is 20 dB less."],
-        ])] },
-
-      { kind: "concept", part: P2, title: "Effective area of a receiving antenna",
-        blocks: [
-          T("A receiving antenna collects the power that falls on its <b>effective area</b> $A_e$:"),
-          M("P_r = S\\,A_e, \\qquad A_e = \\frac{G\\lambda^2}{4\\pi} \\quad (\\text{m}^2)"),
-          L([
-            "$G$ is the gain of the receiving antenna and $\\lambda$ the wavelength.",
-            "An isotropic antenna has $A_e = \\lambda^2/(4\\pi)$: 88 cm² at 900 MHz, but only 12 cm² at 2.4 GHz.",
-            "So an antenna with a given gain collects less power at a higher frequency. A large dish has both a large area and a high gain.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "The Friis transmission equation",
-        blocks: [
-          T("With $S = P_tG_t/(4\\pi d^2)$ and $A_e = G_r\\lambda^2/(4\\pi)$, the received power is:"),
-          M("P_r = P_tG_tG_r\\left(\\frac{\\lambda}{4\\pi d}\\right)^2, \\qquad L_{fs} = \\left(\\frac{4\\pi d}{\\lambda}\\right)^2"),
-          L([
-            "This is the <b>Friis transmission equation</b>. $G_t$ and $G_r$ are the gains of the two antennas.",
-            "$L_{fs}$ is the <b>free-space path loss</b>: the ratio $P_t/P_r$ between two isotropic antennas.",
-            "The equation holds for a clear path in free space, with the antennas many wavelengths apart.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "Free-space path loss in decibels",
-        blocks: [
-          T("In decibels, with $f$ in MHz and $d$ in km:"),
-          M("L_{fs} = 20\\log_{10}\\frac{4\\pi d f}{c} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}} \\quad (\\text{dB})"),
-          L([
-            "The constant is $20\\log_{10}(4\\pi\\times10^9/c) = 32.44$ dB, because 1 MHz × 1 km is $10^9$ Hz·m.",
-            "Twice the distance or twice the frequency adds 6 dB. Ten times the distance or the frequency adds 20 dB.",
-            "The received power in dBm is $P_r = \\text{EIRP} - L_{fs} + G_r - L_r$, where $L_r$ is the cable loss at the receiver.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P2, title: "Free-space path loss",
-        blocks: [
-          T("The free-space path loss against the distance, on a logarithmic distance scale. Each line rises by 20 dB for ten times the distance."),
-          W("fspl", { f: 2400, d: 5 }),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: free-space path loss",
-        top: [T("An 1800 MHz base station serves a phone 2 km away. Find the free-space path loss.")],
-        blocks: [EX([
-          ["Given", "$f = 1800$ MHz, $d = 2$ km"],
-          ["Find", "$L_{fs}$ in dB"],
-          ["Model", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
-          ["Solve", M(["20\\log_{10}1800 = 65.11\\dB, \\qquad 20\\log_{10}2 = 6.02\\dB",
-            "L_{fs} = 32.44 + 65.11 + 6.02 = 103.6\\dB"])],
-          ["Check", "Between isotropic antennas $P_r/P_t = 10^{-10.36}$. A real path between buildings has a larger loss."],
-        ])] },
-
-      { kind: "example", part: P2, title: "Example: received power",
-        top: [T("A 2.4 GHz link is 400 m long. The transmitter gives 20 dBm, each cable loses 1 dB, and the antennas have 6 dBi and 3 dBi. Find the received power in dBm and in watts.")],
-        blocks: [EX([
-          ["Given", "$f = 2400$ MHz, $d = 0.4$ km, $P_t = 20$ dBm, $L_t = L_r = 1$ dB, $G_t = 6$ dBi, $G_r = 3$ dBi"],
-          ["Find", "$P_r$ in dBm and in W"],
-          ["Model", "$P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$, with $L_{fs}$ in dB"],
-          ["Solve", M(["L_{fs} = 32.44 + 67.60 - 7.96 = 92.09\\dB",
-            "P_r = 20 - 1 + 6 - 92.09 + 3 - 1 = -65.1\\dBm = 3.1\\times10^{-10}\\W"])],
-          ["Check", "The Friis equation with linear values gives the same result, $P_r = 0.31$ nW."],
-        ])] },
-
-      { kind: "practice", part: P2, title: "Practice: free-space propagation",
-        blocks: [L([
-          "Find the free-space path loss over 1 km at 2.4 GHz and at 5.8 GHz, and the difference between them.",
-          "A receiver measures −60 dBm at 2 km from a transmitter in free space. Find the received power at 8 km.",
-          "Find the effective area of a 20 dBi antenna at 10 GHz.",
-        ], { ordered: true })],
-        answer: [L([
-          "100.0 dB and 107.7 dB; the difference is $20\\log_{10}(5.8/2.4) = 7.7$ dB",
-          "Four times the distance adds 12 dB: $P_r = -72$ dBm",
-          "$\\lambda = 0.03$ m; $A_e = 100 \\times 0.03^2/(4\\pi) = 7.16\\times10^{-3}$ m² = 71.6 cm²",
-        ], { ordered: true })] },
+      selfStudy(practice(P2, "Practice: a sensor without a battery", "An engineer wants to feed a temperature sensor with the radio waves of a mobile base station. The station has an EIRP of 1000 W at 900 MHz and stands 200 m away. The antenna of the sensor has a gain of 6 dBi, and its rectifier turns 40% of the received power into DC. The sensor needs 50 µW. Is this enough? If not, how near must the sensor be?", [
+        ["Variables", "\\cH{G_r} = 10^{\\,6/10} = 3.98, \\qquad \\cT{\\lambda} = \\tfrac{1}{3}\\ \\text{m}"],
+        ["Density", "\\cH{S} = \\dfrac{\\text{EIRP}}{4\\pi\\cT{d}^2} = \\dfrac{1000}{4\\pi \\times 200^2} = 1.99\\ \\text{mW/m}^2"],
+        ["Area", "\\cT{A_e} = \\cH{G_r}\\,\\dfrac{\\cT{\\lambda}^2}{4\\pi} = \\dfrac{3.98}{4\\pi \\times 9} = 0.0352\\ \\text{m}^2"],
+        ["DC power", "\\cH{S}\\cT{A_e} = 70\\ \\text{µW}, \\quad 0.4 \\times 70 = 28\\ \\text{µW}"],
+        ["Distance", "\\text{power} \\sim \\dfrac{1}{\\cT{d}^2}: \\;\\; \\cT{d} = 200\\sqrt{\\dfrac{28}{50}} = \\cT{150}\\ \\text{m}"],
+        ["ans", T("No. It must stand within 150 m.")],
+      ], W("twoRoofs", { w: FW, h: 200, kind: "tower", d: "200 m", name: "sensor" }), { gap: 6 })),
 
       /* ---------------- 3. The link budget ---------------- */
-      { kind: "concept", part: P3, title: "The link budget",
+      divider(P3, { x: [0, 7], y: [0, 10], xaxis: "bottom", curves: [flat(8, 0, 1, "s2"), flat(7.4, 1, 2, "s2"), flat(9.4, 2, 3, "s2"), { f: (x) => 9.4 - 7.4 * (x - 3), x: [3, 4], n: 2, cls: "s2" }, flat(2, 4, 5, "s2"), flat(4, 5, 6, "s2"), flat(3.6, 6, 7, "s3")], hlines: [[1.2, "s5 pl-dash"]] }),
+
+      concept(P3, "One sum from the transmitter to the receiver", [
+        T("A <b>link budget</b> adds the gains and subtracts the losses:"),
+        KEY("\\cR{P_r} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}"),
+        DEF([
+          ["+", 2, "What makes the signal stronger", "The transmitter power $P_t$ in dBm, the antenna gains $G_t$ and $G_r$ in dBi"],
+          ["−", 0, "What makes it weaker", "The cables $L_t$ and $L_r$, the free-space path loss $L_{fs}$, and other losses $L_o$: trees, walls, rain, a wrong polarization"],
+          ["=", 3, "The received power $P_r$ in dBm", "When one term changes by 3 dB, the result changes by 3 dB."],
+        ], { gap: 12 }),
+      ], [budget([["$P_t$", 37], ["$L_t$", -2], ["$G_t$", 10], ["$L_{fs}$", -105.5], ["$L_o$", -12], ["$G_r$", 10], ["$L_r$", -2]], { x: [-90, 50], ticks: [-80, -40, 0, 40], rowh: 40, lw: 64, rw: 96 }), T("10 km at 450 MHz, with trees:"), M("L_{fs} = 32.44 + 53.06 + 20 = 105.5\\ \\text{dB}", { style: { paddingLeft: "0" } })]),
+
+      concept(P3, "Sensitivity and link margin", [
+        KEY("\\cR{M} = \\cH{P_r} - \\cH{P_{\\min}}"),
+        DEF([
+          ["$P_{\\min}$", 2, "Sensitivity of the receiver, in dBm", "The smallest power that gives a good signal. The data sheet gives it, for example −107 dBm."],
+          ["$M$", 3, "Link margin, in dB", "The link works while $M$ is above 0."],
+          ["why", 0, "The received power changes all the time", "Rain, wet leaves and moving vehicles cost some decibels for seconds or hours."],
+        ], { gap: 14 }),
+        T("Engineers plan a <b>fade margin</b> for these changes. An important link needs a larger one."),
+      ], [plot({ h: 330, x: [0, 24], y: [-112, -58], xaxis: "bottom", xticks: [0, 12, 24], yticks: [[-107, "−107"], [-75, "−75"]], grid: false, xlabel: "hour", ylabel: "$P_r$ (dBm)", pad: { l: 74, r: 76, t: 34, b: 42 },
+        curves: [{ f: (t) => -75 + 1.6 * sin(1.1 * t) + 1.1 * sin(2.7 * t + 1) - 19 * exp(-Math.pow((t - 16) / 1.5, 2)), cls: "s2", n: 700 }], hlines: [[-107, "s5 pl-dash"]], rises: [[4, -107, -75.5, 3, "$M$"]], labels: [[17.3, -90, "heavy rain", "l", "dim"], [21.6, -106.4, "$P_{\\min}$", "b", "c5"]] }), T("One day of a link:"), M("\\cR{M} = -75 - (-107) = \\cR{32}\\ \\text{dB}", { style: { paddingLeft: "0" } })]),
+
+      { kind: "visual", part: P3, title: "Change one term of the budget",
         blocks: [
-          T("A <b>link budget</b> adds all gains and subtracts all losses from the transmitter to the receiver, in dB:"),
-          M("P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r \\quad (\\text{dBm})"),
-          L([
-            "$L_p$ is the path loss: $L_{fs}$ for a clear path, or a larger value from a model of the terrain.",
-            "$L_o$ collects the other losses: walls, trees, rain, the body of the user and a polarization mismatch.",
-            "Each line of the budget can be checked on its own, and the effect of a change is easy to see.",
-          ]),
+          T("The dashed line is the sensitivity, −90 dBm. The dark green bar is the margin. On the website, change the distance, the gain of both antennas and the frequency until the link fails."),
+          W("linkBudget", { d: 20, g: 10, f: 450 }),
         ] },
 
-      { kind: "concept", part: P3, title: "Link margin",
-        blocks: [
-          T("The receiver needs at least its sensitivity $S_{\\min}$ (Chapter 9). The <b>link margin</b> is the amount by which the received power is above it:"),
-          M("M = P_r - S_{\\min} \\quad (\\text{dB})"),
-          L([
-            "A positive margin means that the link works. A negative margin means that the SNR is too low and the bit error rate too high.",
-            "The received power changes with fading, rain and moving obstacles. The <b>fade margin</b> is the margin kept for these changes.",
-            "A link that may fail for only a few minutes per year needs a larger margin than a link that may fail for a few hours.",
-          ]),
-        ] },
+      example(P3, "Example: the radio of a remote switch", "A substation sends <b class='c2'>5 W</b> at <b class='c1'>450 MHz</b> to a switch <b class='c1'>18 km</b> away. Substation: cable <b>3 dB</b>, antenna <b class='c2'>8 dBi</b>. Switch: antenna <b class='c2'>10 dBi</b>, cable <b>1 dB</b>. Trees cost <b>12 dB</b>, and $P_{\\min}$ = <b>−107 dBm</b>.", "$P_r$ and $M$", [
+        ["Variables", "\\cH{P_t} = 10\\log_{10}5000 = \\cH{37}\\ \\text{dBm}"],
+        ["Path loss", "L_{fs} = 32.44 + 20\\log_{10}\\cT{f} + 20\\log_{10}\\cT{d}", "L_{fs} = 32.44 + 53.06 + 25.11 = 110.6\\ \\text{dB}"],
+        ["Equation", "\\cR{P_r} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}"],
+        ["Substitute", "\\cR{P_r} = 37 - 3 + 8 - 110.6 - 12 + 10 - 1"],
+        ["Calculate", "\\cR{P_r} = \\cR{-71.6}\\ \\text{dBm}", "\\cR{M} = -71.6 - (-107) = \\cR{35.4}\\ \\text{dB}"],
+        ["ans", T("−71.6 dBm, with 35.4 dB of margin")],
+      ], [budget([["$P_t$", 37], ["$L_t$", -3], ["$G_t$", 8], ["$L_{fs}$", -110.6], ["$L_o$", -12], ["$G_r$", 10], ["$L_r$", -1]], { x: [-125, 50], ticks: [-100, -50, 0], rowh: 41, lw: 64, rw: 96, min: -107, minAt: "r", minRow: 2 })], { gap: 6, show: [[0, 5]] }),
 
-      { kind: "visual", part: P3, title: "A link budget",
-        blocks: [
-          T("The bars add the gains and subtract the losses of a 5.8 GHz point-to-point link. The link works while $P_r$ stays above the sensitivity line."),
-          W("linkBudget", { d: 12 }),
-        ] },
+      example(P3, "Example: the longest distance of a camera link", "A camera of a solar farm sends at <b class='c1'>5.8 GHz</b> with <b class='c2'>15 dBm</b>. Both antennas have <b class='c2'>16 dBi</b>, and each cable loses <b>1 dB</b>. $P_{\\min}$ = <b>−85 dBm</b>, and the margin must be <b>20 dB</b>.", "the longest $d$", [
+        ["Variables", "\\cH{P_r} \\ge -85 + 20 = \\cH{-65}\\ \\text{dBm}"],
+        ["Equation", T("The largest path loss is"), "L_{\\max} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} + \\cH{G_r} - \\cH{L_r} - \\cH{P_r}"],
+        ["Loss", "L_{\\max} = 15 - 1 + 16 + 16 - 1 + 65 = 110"],
+        ["Distance", "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}", "20\\log_{10}\\cT{d} = 110 - 32.44 - 75.27 = 2.29"],
+        ["Calculate", "\\cT{d} = 10^{\\,2.29/20} = \\cT{1.30}\\ \\text{km}"],
+        ["ans", T("1.30 km with these antennas")],
+      ], [plot({ h: 300, x: [0, 2], y: [90, 116], xaxis: "bottom", xticks: [[1.3, "1.3"], [2, "2"]], yticks: [[110, "110"]], xlabel: "$d$ (km)", ylabel: "$L_{fs}$ (dB), 5.8 GHz", pad: { l: 62, r: 92, t: 34, b: 42 }, curves: [{ f: (x) => fspl(5800, x), x: [0.14, 2], cls: "s2" }], hlines: [[110, "s5 pl-dash"]], dots: [[1.302, 110, "f3 s3"]] })], { gap: 4, show: [[0, 5]] }),
 
-      { kind: "example", part: P3, title: "Example: link budget and margin",
-        top: [T("A 5.8 GHz link is 12 km long: $P_t = 20$ dBm, a cable loss of 2 dB at each end, two 25 dBi antennas, and a receiver sensitivity of −80 dBm. Find the path loss, the received power and the link margin.")],
-        blocks: [EX([
-          ["Given", "$f = 5800$ MHz, $d = 12$ km, $P_t = 20$ dBm, $L_t = L_r = 2$ dB, $G_t = G_r = 25$ dBi, $S_{\\min} = -80$ dBm"],
-          ["Find", "$L_{fs}$, $P_r$ and $M$"],
-          ["Model", "$L_{fs}$ in dB; $P_r = P_t - L_t + G_t - L_{fs} + G_r - L_r$; $M = P_r - S_{\\min}$"],
-          ["Solve", M(["L_{fs} = 32.44 + 75.27 + 21.58 = 129.3\\dB",
-            "P_r = 20 - 2 + 25 - 129.3 + 25 - 2 = -63.3\\dBm", "M = -63.3 - (-80) = 16.7\\dB"])],
-          ["Check", "The EIRP is 43 dBm. Without the 50 dB of antenna gain, the margin would be negative."],
-        ])] },
+      { kind: "concept", part: P3, title: "Choose a way to improve a weak link",
+        blocks: [TB(["Change", "Effect", "Strengths", "Limits"], [
+          ["Double power", "$10\\log_{10}2$ = +3 dB", "Only one setting changes.", "One direction only, more energy"],
+          ["Antenna with more gain", "12 dBi for 2 dBi: +10 dB", "Both directions, no energy", "It must point at one station, and the EIRP limit still holds."],
+          ["Shorter or better cable", "A few decibels", "Both directions, no energy", "Small effect"],
+          ["Half the frequency", "$20\\log_{10}2$ = +6 dB", "Trees also cost less.", "Larger antennas, less bandwidth, a new licence"],
+          ["Repeater in the middle", "$20\\log_{10}2$ = +6 dB", "It also goes around a hill.", "One more station needs power and repair."],
+        ], { full: true, widths: [250, 250, 280, 340] }),
+        T("Choose a better antenna when the stations are fixed. Choose more power when an antenna must serve all sides and has mains power. Choose a repeater when an obstacle blocks the path.")] },
 
-      { kind: "example", part: P3, title: "Example: maximum range",
-        top: [T("The link of the last example must keep a margin of 15 dB. Find the longest distance in free space.")],
-        blocks: [EX([
-          ["Given", "the same link, with $M = 15$ dB"],
-          ["Find", "the largest distance $d$"],
-          ["Model", "The largest path loss is $L_{\\max} = P_t - L_t + G_t + G_r - L_r - S_{\\min} - M$. Then solve the $L_{fs}$ formula for $d$."],
-          ["Solve", M(["L_{\\max} = 20 - 2 + 25 + 25 - 2 + 80 - 15 = 131\\dB",
-            "20\\log_{10}d_{\\text{km}} = 131 - 32.44 - 75.27 = 23.29, \\qquad d = 10^{23.29/20} = 14.6\\km"])],
-          ["Check", "The margin was 16.7 dB at 12 km. 1.7 dB less margin allows $10^{1.7/20} = 1.22$ times the distance, 14.6 km."],
-        ])] },
+      practice(P3, "Practice: the water level of a dam", "A sensor measures the water level of a dam. It sends 20 mW at 433 MHz with an antenna of 2 dBi. The control room is 7 km away and has an antenna of 8 dBi, a cable with 2 dB of loss and a receiver that needs −118 dBm. The concrete wall around the sensor costs 15 dB. Find the received power and the margin. Is the margin still 15 dB at a control room 28 km away?", [
+        ["Variables", "\\cH{P_t} = 10\\log_{10}20 = \\cH{13.0}\\ \\text{dBm}"],
+        ["Path loss", "L_{fs} = 32.44 + 52.73 + 16.90 = 102.1\\ \\text{dB}"],
+        ["Equation", "\\cR{P_r} = \\cH{P_t} + \\cH{G_t} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}"],
+        ["Calculate", "13 + 2 - 102.1 - 15 + 8 - 2 = \\cR{-96.1}"],
+        ["Margin", "\\cR{M} = -96.1 - (-118) = \\cR{21.9}\\ \\text{dB}"],
+        ["28 km", "\\cR{M} = 21.9 - 20\\log_{10}\\tfrac{28}{7} = \\cR{9.9}\\ \\text{dB}"],
+        ["ans", T("−96.1 dBm, 21.9 dB. At 28 km: no.")],
+      ], DRAW(W("twoRoofs", { w: FW, h: 341, kind: "far", d: "7 km", n1: "dam", n2: "control room" }),
+        budget([["$P_t$", 13], ["$G_t$", 2], ["$L_{fs}$", -102.1], ["$L_o$", -15], ["$G_r$", 8], ["$L_r$", -2]], { x: [-130, 40], ticks: [-100, -50, 0], rowh: 43, lw: 64, rw: 96, min: -118, minAt: "r", minRow: 1 }), { step: 4 }), { gap: 5 }),
 
-      { kind: "practice", part: P3, title: "Practice: link budget",
-        blocks: [L([
-          "A 900 MHz link is 10 km long: $P_t = 30$ dBm, $L_t = 2$ dB, $G_t = 10$ dBi, $G_r = 2$ dBi, and no receiver cable. The sensitivity is −100 dBm. Find $P_r$ and the margin.",
-          "A 433 MHz sensor sends 10 dBm over 2 km. Both antennas have 2 dBi, and a wall adds 10 dB of loss. The sensitivity is −110 dBm. Find the margin.",
-          "By how many dB does the margin of a free-space link change when the distance doubles?",
-        ], { ordered: true })],
-        answer: [L([
-          "$L_{fs} = 111.5$ dB; $P_r = 30 - 2 + 10 - 111.5 + 2 = -71.5$ dBm; $M = 28.5$ dB",
-          "$L_{fs} = 91.2$ dB; $P_r = 10 + 2 - 91.2 - 10 + 2 = -87.2$ dBm; $M = 22.8$ dB",
-          "It falls by 6 dB.",
-        ], { ordered: true })] },
+      practice(P3, "Practice: the smallest antenna for a mine", "A mine and a substation are 11 km apart. Both radios can send up to 1 W at 900 MHz, and each cable loses 1.5 dB. The receivers need −92 dBm, and the company wants a margin of 25 dB. Equal antennas with 3, 6, 9 or 12 dBi are for sale. Which is the smallest one that is good enough? The licence allows an EIRP of 36 dBm. Which power may the radios use?", [
+        ["Path loss", "L_{fs} = 32.44 + 59.08 + 20.83 = 112.4\\ \\text{dB}"],
+        ["Needed", "\\cH{P_r} = -92 + 25 = -67\\ \\text{dBm}"],
+        ["Gain", "2\\cH{G} = \\cH{P_r} - \\cH{P_t} + \\cH{L_t} + L_{fs} + \\cH{L_r}", "2\\cH{G} = -67 - 27 + 112.4 = 18.4: \\; \\cH{G} = \\cH{9.2}"],
+        ["EIRP", "\\cH{P_t} - 1.5 + 12 \\le 36: \\;\\; \\cH{P_t} \\le \\cH{25.5}\\ \\text{dBm}"],
+        ["Result", "\\cR{P_r} = 25.5 - 3 + 2 \\times 12 - 112.4 = \\cR{-65.9}"],
+        ["ans", T("12 dBi, with at most 25.5 dBm")],
+      ], W("twoRoofs", { w: FW, h: 180, kind: "far", d: "11 km", n1: "mine", n2: "substation" }), { gap: 7 }),
+
+      practice(P3, "Practice: a remote switch that fails in the rain", "The radio of a remote switch has a margin of only 4 dB, but it needs 15 dB. The switch runs on a battery and has a rod antenna with 2 dBi. The substation serves 12 switches. An engineer can (a) send four times the power, (b) put a Yagi with 12 dBi on the switch, or (c) mount the radio beside its antenna and remove 3 dB of cable. Choose, and give reasons.", [
+        ["Needed", "15 - 4 = 11\\ \\text{dB more}"],
+        ["(a)", T("$10\\log_{10}4 = 6$ dB, in one direction, and it empties the battery")],
+        ["(b)", T("$12 - 2 = 10$ dB, in both directions")],
+        ["(c)", T("3 dB, in both directions")],
+        ["Margin", "4 + 10 + 3 = \\cR{17}\\ \\text{dB} > 15\\ \\text{dB}"],
+        ["ans", T("(b) and (c): 17 dB, no extra energy")],
+      ], W("propScene", { kind: "switch", w: FW, h: 170, rod: true }), { gap: 6 }),
+
+      practice(P3, "Practice: two radios for a farm", "Radio A works at 433 MHz with 10 dBm, antennas of 0 dBi and a sensitivity of −120 dBm. It is slow. Radio B works at 2.4 GHz with 20 dBm, antennas of 8 dBi and a sensitivity of −95 dBm. It can carry video. Both need a margin of 15 dB. How far does each radio reach in free space? Choose a radio for a soil sensor 12 km away and for a camera 4 km away.", [
+        ["Equation", "L_{\\max} = \\cH{P_t} + \\cH{G_t} + \\cH{G_r} - \\cH{P_{\\min}} - \\cR{M}", "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}"],
+        ["Radio A", "L_{\\max} = 10 + 0 + 0 + 120 - 15 = 115\\ \\text{dB}", "115 - 32.44 - 52.73 = 29.83: \\; \\cT{d} = \\cT{31}\\ \\text{km}"],
+        ["Radio B", "L_{\\max} = 20 + 8 + 8 + 95 - 15 = 116\\ \\text{dB}", "116 - 32.44 - 67.60 = 15.96: \\, \\cT{d} = \\cT{6.3}\\ \\text{km}"],
+        ["ans", T("Sensor: A. Camera: B (video).")],
+      ], plot({ h: 230, x: [-1, 14], y: [0, 2.6], xaxis: "bottom", xticks: [[0, "0"], [4, "4"], [12, "12"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 14, r: 56, t: 20, b: 42 }, dots: [[0, 1.2, "f2 s2"], [4, 1.2, "f1 s1"], [12, 1.2, "f1 s1"]], labels: [[0, 1.5, "farm", "b"], [4, 1.5, "camera", "b"], [12, 1.5, "sensor", "b"]] }), { gap: 9 }),
 
       /* ---------------- 4. Ground wave and sky wave ---------------- */
-      { kind: "concept", part: P4, title: "Three propagation modes",
-        blocks: [L([
-          "The <b>ground wave</b> travels along the surface of the earth. It is the main mode below about 3 MHz.",
-          "The <b>sky wave</b> goes up to the ionosphere, a layer of charged gas 60 km to 500 km high, which bends it back to the earth. It is the main mode from 3 MHz to 30 MHz.",
-          "The <b>space wave</b> travels in a straight line from antenna to antenna, often with a reflection from the ground. It is the main mode above 30 MHz.",
-          "The frequency decides which modes are possible, so each band suits different services.",
-        ])] },
+      divider(P4, { x: [0, 10], y: [0, 6.4], xaxis: "bottom", yaxisLine: false, curves: [{ f: (x) => 1.3 - 0.052 * (x - 5) ** 2, cls: "sd", fill: "fd", n: 200 }, { f: () => 6, cls: "s4 pl-thin", fill: "f4", base: 5.2, n: 2 }, { f: (x) => 5.2 - 1.09 * abs(x - 5), x: [1, 9], cls: "s2", n: 401 }, { f: (x) => 1.65 - 0.052 * (x - 5) ** 2 + 0.1 * sin(9 * x), x: [1.2, 4.6], cls: "s1 pl-thin", n: 400 }] }),
 
-      { kind: "visual", part: P4, title: "Ground wave, sky wave and space wave",
+      concept(P4, "The ground wave", DEF([
+        ["1", 0, "The ground guides the wave", "The wave makes currents in the ground. They hold it near the surface, so it follows the curve of the earth."],
+        ["2", 1, "Low frequencies reach farthest", "At a higher frequency, the ground takes more of the power. Above about 3 MHz, the wave fades after a short distance."],
+        ["3", 1, "The sea is better than dry land", "Salt water conducts well and takes little power. The antenna is vertical, because the ground short-circuits a horizontal field."],
+      ], { rowh: 142, gap: 12 }), [W("wavePath", { kind: "ground", w: FW, h: 142 }),
+        mini(142, { x: [0, 4], y: [0, 1.25], xaxis: "bottom", xlabel: "$d$", curves: [{ f: (x) => exp(-0.13 * x), cls: "s1" }, { f: (x) => exp(-1.5 * x), cls: "s1 pl-dash" }], labels: [[2, 0.82, "low frequency", "bl", "c1"], [1.15, 0.22, "high frequency", "bl", "c1"]] }),
+        mini(142, { x: [0, 4], y: [0, 1.25], xaxis: "bottom", xlabel: "$d$", curves: [{ f: (x) => exp(-0.2 * x), cls: "s1" }, { f: (x) => exp(-1.2 * x), cls: "s1 pl-dash" }], labels: [[2.6, 0.7, "sea", "bl", "c1"], [1.2, 0.3, "dry land", "bl", "c1"]] })],
+      { top: [T("An AM station near 1 MHz covers some hundred kilometres. The German time signal DCF77 at 77.5 kHz reaches about 2000 km. The graphs show the strength of the wave against the distance.")] }),
+
+      concept(P4, "The ionosphere by day and by night", DEF([
+        ["D", 2, "60 to 90 km high, only by day", "It takes the power of medium waves."],
+        ["E", 4, "90 to 150 km high", "It is weak at night."],
+        ["F", 4, "150 to 500 km high, by day and by night", "It sends waves of about 3 to 30 MHz back to the earth."],
+        ["AM", 0, "Medium waves at night", "The D layer is gone. The wave returns from the F layer, and a station 1000 km away can be heard."],
+      ], { gap: 14 }), [T("<b>By day</b>"), W("iono", { kind: "day", w: FW, h: 188 }), T("<b>By night</b>"), W("iono", { kind: "night", w: FW, h: 188 })],
+      { top: [T("The <b>ionosphere</b> is a gas high above the earth. The light of the sun frees electrons from it.")] }),
+
+      concept(P4, "Steep rays pass, flat rays return", [
+        T("The electrons turn the wave a little on every kilometre. A flat ray needs a small turn to come back, a steep ray a large one."),
+        DEF([
+          ["$f_{\\text{crit}}$", 1, "Critical frequency", "The highest frequency that returns when it is sent straight up. It is measured with pulses."],
+          ["1", 0, "Steep ray, with $f$ above $f_{\\text{crit}}$", "It passes into space."],
+          ["2", 2, "The steepest ray that returns", "It lands at the <b>skip distance</b>."],
+          ["3", 1, "Flat rays", "They return and land farther away."],
+        ], { gap: 12 }),
+        T("A higher frequency turns less, so fewer rays return."),
+      ], [W("skipRays", { w: FW, h: 330 }), T("Green: the ground wave. Between its end and the skip distance, nothing arrives. This is the <b>skip zone</b>.")]),
+
+      { kind: "visual", part: P4, title: "The skip distance grows with the frequency",
         blocks: [
-          T("The three ways in which a radio wave reaches a receiver: along the surface of the earth, by the ionosphere, or in a straight line."),
-          W("modes", {}),
-        ] },
-
-      { kind: "concept", part: P4, title: "The ground wave",
-        blocks: [L([
-          "The ground wave follows the curve of the earth. The wave induces currents in the ground, which guide it.",
-          "The ground absorbs part of the wave. The loss rises with frequency and is smallest over sea water, which conducts well.",
-          "The ground short-circuits a horizontal electric field. So ground wave stations use vertical polarization and tall vertical masts.",
-          "Medium-wave AM stations (531 kHz to 1602 kHz) cover a few hundred kilometres by ground wave.",
-          "VLF waves reach thousands of kilometres and enter sea water a few metres deep, so navies use them to reach submarines.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "The ionosphere",
-        blocks: [L([
-          "Ultraviolet light and X-rays from the sun remove electrons from gas molecules in the upper atmosphere. The free electrons form the <b>ionosphere</b>.",
-          "The <b>D layer</b> (60 km to 90 km) exists only in the daytime. It absorbs MF and low HF waves.",
-          "The <b>E layer</b> (90 km to 150 km) is weak at night. The <b>F layer</b> (150 km to 500 km) has the most electrons and returns HF waves to the earth.",
-          "At night the D layer disappears, and an MF wave can reach the F layer and return. So distant AM stations can be heard at night.",
-          "The number of electrons changes with the time of day, the season and the 11-year cycle of the sun.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "Critical frequency and maximum usable frequency",
-        blocks: [
-          T("The free electrons bend a wave back to the earth only up to a certain frequency. For a wave sent straight up, this is the <b>critical frequency</b>:"),
-          M("f_c = 9\\sqrt{N_{\\max}} \\quad (\\text{Hz}), \\qquad \\text{MUF} = \\frac{f_c}{\\cos\\theta_i}"),
-          L([
-            "$N_{\\max}$ is the largest electron density of the layer, in electrons per m³. A wave above $f_c$ passes through the layer into space.",
-            "A wave that meets the layer at the angle of incidence $\\theta_i$ (from the vertical) returns up to the <b>maximum usable frequency</b> (MUF). This is the <b>secant law</b>.",
-            "Operators use about 85 % of the MUF, the <b>optimum working frequency</b>, because the MUF changes from hour to hour.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P4, title: "Sky wave and the skip distance",
-        blocks: [
-          T("Rays leave the transmitter at different angles and meet a layer 300 km high. Steep rays pass through it. The orange arc is the skip distance."),
+          T("Rays leave the transmitter at many angles, over the true curve of the earth. The dashed rays pass into space. On the website, raise $f$ step by step: first all rays return, then a skip zone opens, and in the end no ray returns."),
           W("skyWave", { f: 14, fc: 7 }),
         ] },
 
-      { kind: "concept", part: P4, title: "Skip distance",
+      { kind: "concept", part: P4, title: "Choose the path of the wave",
+        blocks: [TB(["", "Ground wave", "Sky wave", "Line of sight"], [
+          ["Frequency", "Below about 3 MHz", "About 3 to 30 MHz", "Above about 30 MHz"],
+          ["Distance", "Hundreds of kilometres", "Thousands of kilometres", "To the horizon, tens of kilometres"],
+          ["Strengths", "Steady day and night, passes hills", "It needs no station on the way.", "Much bandwidth, small antennas, a steady signal"],
+          ["Limits", "Tall masts, high power, little bandwidth", "It changes with the hour, the season and the sun. It has a skip zone.", "Hills, buildings and the curve of the earth stop it."],
+          ["Use", "AM radio, time signals", "Ships, aircraft over the sea, shortwave radio", "Mobile phones, Wi-Fi, TV, SCADA, satellites"],
+        ], { full: true, widths: [130, 310, 340, 340] }),
+        T("Choose line of sight whenever a clear path or a repeater is possible. Choose the ground wave for one station that covers a whole region with speech. Choose the sky wave for a far station when no satellite and no cable can be used.")] },
+
+      practice(P4, "Practice: an AM station in the night", "An AM station at 1 MHz is heard well at a farm 60 km away, at any hour. A listener 900 km away hears it only at night. In the same nights, a village 250 km away hears a voice that becomes strong and weak every few minutes. Explain each of the three cases.", [
+        ["60 km", T("The ground wave arrives at any hour.")],
+        ["900 km", T("The ground wave is too weak. By day, the D layer takes the sky wave. At night, it returns from the F layer.")],
+        ["250 km", T("At night, both waves arrive. The F layer moves, so they sometimes add and sometimes cancel.")],
+        ["ans", T("Ground wave, sky wave, and both at once")],
+      ], plot({ h: 220, x: [-60, 1000], y: [0, 2.6], xaxis: "bottom", xticks: [[60, "60"], [250, "250"], [900, "900"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 14, r: 56, t: 20, b: 42 }, dots: [[0, 0.45, "f2 s2"], [60, 0.45, "f1 s1"], [250, 0.45, "f1 s1"], [900, 0.45, "f1 s1"]], labels: [[-30, 0.75, "station", "bl", "c2"]] }), { gap: 12 }),
+
+      practice(P4, "Practice: a radio channel for two ships", "A coast station measures the ionosphere. It sends a pulse of 5 MHz straight up, and the echo comes back after 2 ms. A pulse of 7 MHz does not come back. How high is the layer? The station has channels at 4 MHz and at 12 MHz. Which channel suits a ship 100 km away, and which one suits a ship 2000 km away? The ground wave reaches neither ship.", [
+        ["Height", "h = \\dfrac{c\\,t}{2} = \\dfrac{3 \\times 10^8 \\times 0.002}{2} = \\cT{300}\\ \\text{km}"],
+        ["Limit", T("$f_{\\text{crit}}$ lies between 5 and 7 MHz.")],
+        ["100 km", T("A steep ray: 12 MHz passes into space, but 4 MHz returns.")],
+        ["2000 km", T("A flat ray: 12 MHz returns. The D layer takes less of it than of 4 MHz.")],
+        ["ans", T("300 km. Near: 4 MHz. Far: 12 MHz.")],
+      ], plot({ h: 250, x: [0, 2200], y: [0, 420], xaxis: "bottom", xticks: [[100, "100"], [2000, "2000"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 20, r: 56, t: 20, b: 42 }, curves: [{ f: () => 400, cls: "s4 pl-thin", fill: "f4", base: 330, n: 2 }], dots: [[0, 14, "f2 s2"], [100, 14, "f1 s1"], [2000, 14, "f1 s1"]], labels: [[1100, 365, "layer at ? km", "c", "c4"], [2060, 40, "ship", "br", "c1"], [150, 40, "ship", "bl", "c1"]] }), { gap: 8 }),
+
+      /* ---------------- 5. Line of sight ---------------- */
+      divider(P5, { x: [0, 10], y: [0, 6], xaxis: "bottom", yaxisLine: false, curves: [{ f: (x) => 3 - 0.11 * (x - 6.2) ** 2, cls: "sd", fill: "fd", n: 300 }, { f: () => 3, x: [0.8, 9.2], cls: "s1", n: 2 }].concat([pole(0.8, 0.05, 3, "s2"), pole(9.2, 2.01, 3, "s2")]), dots: [[0.8, 3, "f2 s2"], [9.2, 3, "f2 s2"]] }),
+
+      concept(P5, "The distance to the horizon", [
+        T("Above about 30 MHz, a wave travels almost in a straight line. The curve of the earth ends the path at the <b>horizon</b>."),
+        FL([
+          ["Triangle", T("The line touches the earth, so the angle there is 90°.")],
+          ["Pythagoras", "(R + \\cT{h})^2 = R^2 + \\cT{d}^2"],
+          ["Expand", "\\cT{d}^2 = 2R\\cT{h} + \\cT{h}^2"],
+          ["Leave out", T("For $h = 50$ m, $2Rh = 6 \\times 10^8$ m², but $h^2$ is only 2500 m²: leave it out.")],
+        ], { labelw: 136, frag: false, gap: 12 }),
+        KEY("\\cT{d} = \\sqrt{2R\\cT{h}}", { tone: "ans" }),
+        T("The radius $R$ of the earth is 6370 km. With $R$ and $h$ in metres, $d$ is in metres. Another planet has another $R$."),
+      ], W("sightTriangle", { w: FW, h: 430 })),
+
+      concept(P5, "The air bends the wave", [
+        FL([
+          ["The eye", T("$d = \\surd(2Rh)$ in km, but with $h$ in metres:"), "\\cT{d} = \\sqrt{2 \\times 6370 \\times \\cT{h}/1000} = 3.57\\sqrt{\\cT{h}}\\ \\text{km}"],
+          ["Radio", T("Waves are slower in the dense air near the ground. So the ray bends down, on average with 1/4 of the curve of the earth.")],
+          ["Difference", T("Only the difference of the curves counts:"), "\\dfrac{1}{R} - \\dfrac{1}{4R} = \\dfrac{3}{4R}"],
+          ["Radius", T("A straight ray over an earth of $\\tfrac{4}{3}R = 8493$ km")],
+        ], { labelw: 126, frag: false, gap: 9 }),
+        KEY("\\cT{d} = \\sqrt{2 \\times 8493 \\times \\cT{h}/1000} = 4.12\\sqrt{\\cT{h}}\\ \\text{km}, \\quad \\cT{h}\\ \\text{in m}", { tone: "ans" }),
+      ], [W("bend", { kind: "real", w: FW, h: 196 }), W("bend", { kind: "model", w: FW, h: 172 }), T("The height of the ray above the ground is the same in both figures.")]),
+
+      { kind: "visual", part: P5, title: "Two antennas see farther",
         blocks: [
-          T("The steepest ray that still returns lands at the <b>skip distance</b>. For a layer at the height $h$ above a flat earth:"),
-          M("d_{\\text{skip}} = 2h\\sqrt{\\left(\\frac{f}{f_c}\\right)^2 - 1}"),
-          L([
-            "Closer than $d_{\\text{skip}}$, no sky wave arrives. Where the ground wave also does not reach, there is no signal: this region is the <b>skip zone</b>.",
-            "A higher frequency gives a longer skip distance. Below $f_c$ every ray returns, and there is no skip zone.",
-            "On the curved earth the skip distance is a little longer: 1127 km instead of 1039 km for $f = 2f_c$ and $h = 300$ km.",
-          ]),
+          T("Each antenna has its own horizon. Two antennas can just see each other when the line between them touches the ground. The heights are drawn much larger than the distances. On the website, change both heights."),
+          KEY("\\cT{d} = \\cT{d_1} + \\cT{d_2} = 4.12\\left(\\sqrt{\\cT{h_1}} + \\sqrt{\\cT{h_2}}\\right)\\ \\text{km}, \\qquad \\cT{h}\\ \\text{in m}"),
+          W("horizon", { h1: 100, h2: 25, h: 230 }),
         ] },
 
-      { kind: "example", part: P4, title: "Example: MUF and skip distance",
-        top: [T("The F layer has $N_{\\max} = 1.0\\times10^{12}$ electrons per m³ at a height of 300 km. Find $f_c$, the MUF for $\\theta_i = 60^\\circ$, and the skip distance at that frequency.")],
-        blocks: [EX([
-          ["Given", "$N_{\\max} = 1.0\\times10^{12}$ m⁻³, $h = 300$ km, $\\theta_i = 60^\\circ$"],
-          ["Find", "$f_c$, the MUF and $d_{\\text{skip}}$"],
-          ["Model", "$f_c = 9\\surd N_{\\max}$, $\\text{MUF} = f_c/\\cos\\theta_i$ and the flat-earth formula for $d_{\\text{skip}}$"],
-          ["Solve", M(["f_c = 9\\sqrt{10^{12}} = 9\\times10^6\\Hz = 9\\MHz, \\qquad \\text{MUF} = \\frac{9}{\\cos60^\\circ} = 18\\MHz",
-            "d_{\\text{skip}} = 2(300)\\sqrt{(18/9)^2 - 1} = 600\\sqrt{3} = 1039\\km"])],
-          ["Check", "At the MUF the skip ray meets the layer at 60°: half of the skip distance divided by the height is $519.6/300 = \\tan60^\\circ$."],
-        ])] },
+      example(P5, "Example: the range of a TV station", "The antenna of a TV station stands <b class='c1'>320 m</b> above flat land. The antennas on the houses are <b class='c1'>8 m</b> high.", "the longest distance $d$", [
+        ["Variables", "\\cT{h_1} = 320\\ \\text{m}, \\qquad \\cT{h_2} = 8\\ \\text{m}"],
+        ["Equation", "\\cT{d} = 4.12\\left(\\sqrt{\\cT{h_1}} + \\sqrt{\\cT{h_2}}\\right)"],
+        ["Substitute", "\\cT{d} = 4.12\\left(\\sqrt{320} + \\sqrt{8}\\right)"],
+        ["Calculate", "\\cT{d} = 4.12\\,(17.89 + 2.83)", "\\cT{d} = 73.7 + 11.7 = \\cT{85.4}\\ \\text{km}"],
+        ["ans", T("85.4 km. The small antenna on the house adds 11.7 km.")],
+      ], W("horizonTowers", { w: FW, h: 230, ha: 120, hb: 34, x0: 88, x1: 60, top: 60, a: "320 m", b: "8 m", d1: "73.7 km", d2: "11.7 km" })),
 
-      { kind: "concept", part: P4, title: "Propagation in each frequency band",
-        blocks: [TB(["Band", "Main propagation", "Typical use"], [
-          ["VLF, LF: below 300 kHz", "ground wave over thousands of km", "navigation, time signals, submarines"],
-          ["MF: 0.3 MHz to 3 MHz", "ground wave, and sky wave at night", "AM broadcasting"],
-          ["HF: 3 MHz to 30 MHz", "sky wave, around the world", "shortwave radio, ships and aircraft"],
-          ["VHF, UHF: 30 MHz to 3 GHz", "space wave; diffraction over hills", "Wi-Fi, phones, FM, TV"],
-          ["SHF, EHF: above 3 GHz", "space wave; rain loss", "satellites, radar and microwave links"],
-        ], { widths: [410, 340, null], full: true })] },
+      example(P5, "Example: a radio on the moon", "A base on the moon has an antenna <b class='c1'>30 m</b> high. An astronaut carries one at <b class='c1'>2 m</b>. The moon has the radius <b class='c1'>1737 km</b> and no air.", "the longest distance $d$", [
+        ["Variables", T("$R = 1.737 \\times 10^6$ m. Without air, the ray is straight: use $R$, not $\\tfrac{4}{3}R$.")],
+        ["Equation", "\\cT{d} = \\cT{d_1} + \\cT{d_2} = \\sqrt{2R\\cT{h_1}} + \\sqrt{2R\\cT{h_2}}"],
+        ["Substitute", "\\cT{d_1} = \\sqrt{2 \\times 1.737 \\times 10^6 \\times 30} = 10\\,210\\ \\text{m}", "\\cT{d_2} = \\sqrt{2 \\times 1.737 \\times 10^6 \\times 2} = 2640\\ \\text{m}"],
+        ["Calculate", "\\cT{d} = 10\\,210 + 2640 = 12\\,850\\ \\text{m}"],
+        ["ans", T("12.8 km. On the earth: 28.4 km")],
+      ], [W("horizonTowers", { w: FW, h: 240, ha: 110, hb: 40, x0: 70, x1: 60, top: 60, a: "30 m", b: "2 m", note: "$R$ = 1737 km" }), T("On the earth, with the air:"), M("4.12\\left(\\sqrt{30} + \\sqrt{2}\\right) = 28.4\\ \\text{km}", { style: { paddingLeft: "0" } })], { gap: 13 }),
 
-      { kind: "practice", part: P4, title: "Practice: ground wave and sky wave",
-        blocks: [L([
-          "The F layer has $N_{\\max} = 2.0\\times10^{12}$ electrons per m³. Find the critical frequency.",
-          "A layer has $f_c = 6$ MHz. Find the MUF for an angle of incidence of 70°.",
-          "Explain why an AM station 1000 km away can be heard at night but not in the daytime.",
-        ], { ordered: true })],
-        answer: [L([
-          "$f_c = 9 \\times 1.414\\times10^6 = 12.7$ MHz",
-          "$\\text{MUF} = 6/\\cos70^\\circ = 6/0.342 = 17.5$ MHz",
-          "In the daytime the D layer absorbs MF waves. At night it disappears, and the sky wave returns from the F layer.",
-        ], { ordered: true })] },
+      example(P5, "Example: is the mast high enough?", "The mast of a substation is <b class='c1'>36 m</b> high. A remote switch <b class='c1'>42 km</b> away has its antenna at <b class='c1'>10 m</b>. The land is flat.", "is it enough? If not, $h_1$", [
+        ["Equation", "\\cT{d} = 4.12\\left(\\sqrt{\\cT{h_1}} + \\sqrt{\\cT{h_2}}\\right)"],
+        ["Distance", "\\cT{d} = 4.12\\,(6 + 3.16) = 37.7\\ \\text{km} < 42\\ \\text{km}"],
+        ["Turn", "\\sqrt{\\cT{h_1}} = \\dfrac{\\cT{d}}{4.12} - \\sqrt{\\cT{h_2}} = \\dfrac{42}{4.12} - 3.16 = 7.03"],
+        ["Calculate", "\\cT{h_1} = 7.03^2 = \\cT{49.4}\\ \\text{m}"],
+        ["ans", T("36 m is too low. The mast must be at least 49.4 m high.")],
+      ], [plot({ h: 310, x: [0, 70], y: [20, 52], xaxis: "bottom", xticks: [[36, "36"], [49.4, "49.4"]], yticks: [[37.7, "37.7"], [42, "42"]], xlabel: "$h_1$ (m)", ylabel: "$d$ (km)", pad: { l: 66, r: 92, t: 34, b: 42 }, curves: [{ f: (x) => 4.12 * (sqrt(x) + sqrt(10)), x: [3, 70], cls: "s1" }], dots: [[36, 37.75, "f1 s1"], [49.4, 42, "f3 s3"]] })], { show: [[0, 3]] }),
 
-      /* ---------------- 5. Line-of-sight propagation ---------------- */
-      { kind: "concept", part: P5, title: "The space wave and the radio horizon",
+      practice(P5, "Practice: a vehicle on Mars", "A lander stands on a wide, flat plain of Mars. Its antenna is 4 m high. A small vehicle has an antenna at 1.5 m. Mars has a radius of 3390 km, and its air is so thin that it does not bend the wave. How far can the vehicle drive before it loses the lander? The next vehicle must work up to 12 km away. How high must the antenna of the lander be?", [
+        ["Variables", "2R = 2 \\times 3.39 \\times 10^6 = 6.78 \\times 10^6\\ \\text{m}"],
+        ["Equation", "\\cT{d} = \\sqrt{2R\\cT{h_1}} + \\sqrt{2R\\cT{h_2}}"],
+        ["Distance", "\\sqrt{2R \\times 4} = 5208\\ \\text{m}, \\; \\sqrt{2R \\times 1.5} = 3189", "\\cT{d} = 5208 + 3189 = 8397\\ \\text{m} = \\cT{8.4}\\ \\text{km}"],
+        ["12 km", "\\sqrt{2R\\cT{h_1}} = 12\\,000 - 3189 = 8811\\ \\text{m}"],
+        ["Height", "\\cT{h_1} = \\dfrac{8811^2}{6.78 \\times 10^6} = \\cT{11.5}\\ \\text{m}"],
+        ["ans", T("8.4 km. For 12 km: 11.5 m high")],
+      ], W("horizonTowers", { w: FW, h: 220, ha: 84, hb: 40, x0: 64, x1: 76, top: 56, a: "4 m", b: "1.5 m" }), { gap: 6 }),
+
+      practice(P5, "Practice: a repeater on a hill", "Two substations are 95 km apart on flat land. Each one has a mast of 25 m. Can they see each other? A company wants to put a repeater on a hill exactly in the middle. The hill is 30 m higher than the land. How high must the mast on the hill be?", [
+        ["Equation", "\\cT{d} = 4.12\\left(\\sqrt{\\cT{h_1}} + \\sqrt{\\cT{h_2}}\\right)"],
+        ["Direct", "\\cT{d} = 4.12\\,(5 + 5) = 41.2\\ \\text{km} < 95\\ \\text{km}"],
+        ["One half", "95/2 = 47.5: \\;\\; \\sqrt{\\cT{h_2}} = \\dfrac{47.5}{4.12} - 5 = 6.53"],
+        ["Height", "\\cT{h_2} = 6.53^2 = 42.6\\ \\text{m above the land}"],
+        ["Mast", "42.6 - 30 = \\cT{12.6}\\ \\text{m}"],
+        ["ans", T("No. The mast on the hill needs at least 12.6 m.")],
+      ], plot({ h: 230, x: [0, 95], y: [0, 70], xaxis: "bottom", xticks: [[0, "0"], [95, "95"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 26, r: 56, t: 20, b: 42 }, curves: [{ f: (x) => 30 * exp(-Math.pow((x - 47.5) / 9, 2)), cls: "s3 pl-thin", fill: "f3", n: 300 }], stems: [{ x: [0, 95], y: [25, 25], cls: "2" }], labels: [[2, 27, "25 m", "bl", "c1"], [94, 27, "25 m", "br", "c1"], [47.5, 33, "30 m", "b", "c1"]] }), { gap: 10 }),
+
+      practice(P5, "Practice: the power or the horizon?", "A drone at a height of 120 m sends video to a pilot at 2 m. The path loss may be 102 dB at 2.4 GHz. In another system, a substation with an antenna at 40 m talks to a remote switch with an antenna at 10 m, and the path loss may be 134 dB at 450 MHz. What ends the range of each system, the power or the horizon? What should the company improve in each case?", [
+        ["Equation", "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}"],
+        ["Drone", "102 - 32.44 - 67.60 = 1.96: \\;\\; \\cT{1.25}\\ \\text{km}", "\\text{horizon: } 4.12\\,(\\surd120 + \\surd2) = 51\\ \\text{km}"],
+        ["Switch", "134 - 32.44 - 53.06 = 48.5: \\;\\; 266\\ \\text{km}", "\\text{horizon: } 4.12\\,(\\surd40 + \\surd10) = \\cT{39}\\ \\text{km}"],
+        ["ans", T("Drone: the power, so more gain. Switch: the horizon, so a higher mast.")],
+      ], [W("horizonTowers", { w: FW, h: 150, ha: 90, hb: 14, x0: 84, x1: 60, top: 40, a: "120 m", b: "2 m" }), W("horizonTowers", { w: FW, h: 150, ha: 70, hb: 30, x0: 84, x1: 70, top: 40, a: "40 m", b: "10 m" })], { gap: 8 }),
+
+      /* ---------------- 6. Several paths ---------------- */
+      divider(P6, { x: [0, 3], y: [-4.4, 1.6], xaxis: "bottom", yaxisLine: false, curves: [{ f: (t) => cos(TAU * t), cls: "s1" }, { f: (t) => 0.8 * cos(TAU * (t - 0.42)), cls: "s4" }, { f: (t) => -3 + cos(TAU * t) + 0.8 * cos(TAU * (t - 0.42)), cls: "s3" }] }),
+
+      concept(P6, "Four effects of obstacles", DEF([
+        ["1", 0, "Reflection", "A large surface, such as the ground, a wall or water, sends the wave back at the same angle."],
+        ["2", 0, "Diffraction", "The wave bends around the edge of a hill or a roof. A low frequency bends more."],
+        ["3", 0, "Scattering", "Leaves, rain drops and rough surfaces send small parts of the wave in all directions."],
+        ["4", 0, "Absorption", "Walls, trees and rain turn a part of the wave into heat. They take more at a high frequency."],
+      ], { rowh: 114, gap: 12 }), ["reflect", "diffract", "scatter", "absorb"].map((kind) => W("waveEffects", { kind, w: FW, h: 116 }))),
+
+      concept(P6, "Each path has its own delay", [
+        FL([
+          ["Delay", T("A path of the length $\\ell$ takes $\\tau = \\ell/v$. The speed $v$ is $3 \\times 10^8$ m/s for radio, 340 m/s for sound.")],
+          ["Gain", T("The path multiplies the amplitude by $a$.")],
+          ["Sum", T("The receiver gets both copies of $x(t)$:")],
+        ], { labelw: 90, frag: false, gap: 12 }),
+        KEY("\\cR{y(t)} = \\cT{a_1}\\,x(t - \\cT{\\tau_1}) + \\cS{a_2}\\,x(t - \\cS{\\tau_2})"),
+        T("For a cosine, a delay is a phase:"),
+        M(["\\cos\\big(2\\pi\\cT{f}(t - \\tau)\\big) = \\cos(2\\pi\\cT{f}t - \\cS{\\phi})", "\\cS{\\phi} = 2\\pi\\cT{f}\\tau = 2\\pi\\,\\dfrac{\\cT{f}\\ell}{v} = 2\\pi\\,\\dfrac{\\ell}{\\cT{\\lambda}}"]),
+        T("Each wavelength in the path is one full turn, 360°."),
+      ], [W("twoPaths", { w: FW, h: 220, tx: "", rx: "" }),
+        T("Seen from above: the direct path and a path over a wall."),
+        T("A wave that is reflected by metal, by water or, at a small angle, by the ground comes back upside down. Add half a turn, 180°.")]),
+
+      (() => {
+        const row = (x, name) => mini(144, { x: [0, 2.4], y: [-2.1, 2.9], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => 0.8 * cos(TAU * (t - x)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) + 0.8 * cos(TAU * (t - x)), cls: "s3" }], labels: name ? [[0.05, 3.05, name, "tl"]] : [] });
+        return concept(P6, "The waves add or cancel", DEF([
+          ["$\\lambda$", 4, "One wavelength longer: they add", "The delay is one full turn. The peaks meet: $1 + 0.8 = 1.8$. This is constructive interference."],
+          ["$\\lambda/4$", 4, "A quarter longer: in between", "The phase is 90°. The sum has the amplitude $\\surd(1^2 + 0.8^2) = 1.28$."],
+          ["$\\lambda/2$", 4, "Half a wavelength longer: they cancel", "The delay is half a turn. A peak meets a valley: $1 - 0.8 = 0.2$. This is destructive interference."],
+        ], { rowh: 130, gap: 14 }), [row(1, "<span class='c1'>direct</span>, <span class='c4'>delayed</span>, <span class='c3'>sum</span>"), row(0.25), row(0.5)],
+        { top: [T("The path difference is $\\Delta\\ell = \\ell_2 - \\ell_1$. The delayed wave arrives with the phase difference $\\Delta\\phi = 360^\\circ \\times \\Delta\\ell/\\lambda$. Here $a_1 = 1$ and $a_2 = 0.8$.")] });
+      })(),
+
+      concept(P6, "The amplitude of the sum", [
+        T("Draw each wave as an arrow. The angle between the arrows is the phase difference $\\Delta\\phi$."),
+        FL([
+          ["Along", "\\cT{a_1} + \\cS{a_2}\\cos\\Delta\\phi"],
+          ["Across", "\\cS{a_2}\\sin\\Delta\\phi"],
+          ["Pythagoras", "\\cR{A}^2 = (\\cT{a_1} + \\cS{a_2}\\cos\\Delta\\phi)^2 + (\\cS{a_2}\\sin\\Delta\\phi)^2"],
+          ["Simplify", T("With $\\cos^2\\Delta\\phi + \\sin^2\\Delta\\phi = 1$:")],
+        ], { labelw: 136, frag: false, gap: 12 }),
+        KEY("\\cR{A}^2 = \\cT{a_1}^2 + \\cS{a_2}^2 + 2\\,\\cT{a_1}\\cS{a_2}\\cos\\cS{\\Delta\\phi}", { tone: "ans" }),
+        T("The largest sum is $a_1 + a_2$, the smallest is $|a_1 - a_2|$. Compared with the direct wave alone, this is $20\\log_{10}(A/a_1)$ decibels.", { style: { paddingBottom: "6px" } }),
+      ], [W("arrowSum", { w: FW, h: 240, a1: 1, a2: 0.8, deg: 60 }), T("$a_1 = 1$, $a_2 = 0.8$ and $\\Delta\\phi = 60^\\circ$:"), M(["\\cR{A}^2 = 1 + 0.64 + 1.6 \\times 0.5 = 2.44", "\\cR{A} = \\cR{1.56}, \\qquad 20\\log_{10}1.56 = +3.9\\ \\text{dB}"], { style: { paddingLeft: "0", paddingBottom: "6px" } })]),
+
+      { kind: "visual", part: P6, title: "The sum against the path difference",
         blocks: [
-          T("Above 30 MHz the ionosphere does not return the wave, and the wave travels in nearly straight lines. The curve of the earth limits the range to the <b>radio horizon</b>:"),
-          M("d = \\sqrt{2kRh}, \\qquad d_{\\text{km}} = 4.12\\left(\\sqrt{h_1} + \\sqrt{h_2}\\right) \\quad (h \\text{ in m})"),
-          L([
-            "$R = 6370$ km is the radius of the earth, and $h_1$ and $h_2$ are the heights of the two antennas.",
-            "The air bends radio waves slightly downward. This is modelled by an earth with a larger radius $kR$, where $k = 4/3$.",
-            "So the radio horizon is about 15 % farther than the visible horizon $3.57\\surd h$ km.",
-          ]),
+          T("Left: the direct wave has the amplitude $a_1 = 1$. Right: the amplitude of the sum for every path difference. It is largest at whole wavelengths and smallest halfway between them. On the website, change $\\Delta\\ell$ and $a_2$."),
+          W("twoPath", { x: 0.4, a: 0.8 }),
         ] },
 
-      { kind: "visual", part: P5, title: "The radio horizon",
+      example(P6, "Example: sound on two paths", "A loudspeaker sends $x(t) = 8\\cos(300t)$. Path 1: <b class='c1'>85 m</b>, gain <b class='c1'>0.5</b>. Path 2, over a wall: <b class='c4'>153 m</b>, gain <b class='c4'>0.3</b>. The speed of sound is 340 m/s.", "$y(t)$ and $A$", [
+        ["Delays", "\\cT{\\tau_1} = \\ell_1/v = 85/340 = \\cT{0.25}\\ \\text{s}", "\\cS{\\tau_2} = \\ell_2/v = 153/340 = \\cS{0.45}\\ \\text{s}"],
+        ["Equation", "\\cR{y(t)} = \\cT{a_1}\\,x(t - \\cT{\\tau_1}) + \\cS{a_2}\\,x(t - \\cS{\\tau_2})"],
+        ["Substitute", "4\\cos(300t - 75) + 2.4\\cos(300t - 135)"],
+        ["Phase", "\\cS{\\Delta\\phi} = 135 - 75 = 60\\ \\text{rad} = 9.549\\ \\text{turns}", "0.549 \\times 360^\\circ = \\cS{198^\\circ}"],
+        ["Amplitude", "\\cR{A}^2 = 4^2 + 2.4^2 + 2(4)(2.4)\\cos 198^\\circ = 3.5"],
+        ["ans", T("$A = \\surd3.5 = 1.9$: they cancel in part.")],
+      ], [mini(230, { x: [0, 0.05], y: [-4.8, 8.4], curves: [{ f: (t) => 4 * cos(300 * t - 75), cls: "s1 pl-thin" }, { f: (t) => 2.4 * cos(300 * t - 135), cls: "s4 pl-thin" }, { f: (t) => 4 * cos(300 * t - 75) + 2.4 * cos(300 * t - 135), cls: "s3" }], labels: [[0.0008, 8.7, "<span class='c1'>path 1</span>, <span class='c4'>path 2</span>, <span class='c3'>sum</span>", "tl"]] }), T("$0.5 \\times 8 = 4$ and $300 \\times 0.25 = 75$. One turn is $2\\pi$ rad: $60/(2\\pi) = 9.549$. The 9 full turns change nothing.")], { gap: 5, show: [[0, 4]] }),
+
+      example(P6, "Example: a smart meter beside a metal wall", "A gateway gets the wave of a meter at <b class='c1'>900 MHz</b> directly over <b class='c1'>40.0 m</b>, and over a metal wall after <b class='c4'>41.5 m</b>. The second wave has <b class='c4'>70%</b> of the amplitude.", "do they add?", [
+        ["Variables", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{9 \\times 10^8} = \\cT{0.333}\\ \\text{m}, \\quad \\Delta\\ell = 1.5\\ \\text{m}"],
+        ["Equation", T("The metal wall adds half a turn:"), "\\text{turns} = \\dfrac{\\Delta\\ell}{\\cT{\\lambda}} + 0.5"],
+        ["Calculate", "\\text{turns} = \\dfrac{1.5}{0.333} + 0.5 = 4.5 + 0.5 = \\cS{5.0}"],
+        ["Amplitude", T("Five full turns: the waves add."), "\\cR{A} = 1 + 0.7 = 1.7, \\;\\; 20\\log_{10}1.7 = \\cR{4.6}\\ \\text{dB}"],
+        ["ans", T("They add: +4.6 dB")],
+      ], [W("twoPaths", { w: FW, h: 210, wall: "metal wall", l1: "40.0 m", l2: "41.5 m", dx: 78 }), T("When $\\Delta\\ell$ changes by $\\lambda/2 = 17$ cm, the waves cancel: $20\\log_{10}(1 - 0.7) = -10.5$ dB.")], { gap: 9 }),
+
+      { kind: "visual", part: P6, title: "Fading: the power changes with the place",
         blocks: [
-          T("Two antennas can just see each other when the straight line between them touches the earth. The heights are drawn much larger than the distances."),
-          W("horizon", { h1: 100, h2: 10 }),
-        ] },
-
-      { kind: "example", part: P5, title: "Example: range of a TV transmitter",
-        top: [T("A TV transmitting antenna is 250 m above the ground. Find the range to receiving antennas on roofs 10 m high.")],
-        blocks: [EX([
-          ["Given", "$h_1 = 250$ m, $h_2 = 10$ m"],
-          ["Find", "the radio horizon distance $d$"],
-          ["Model", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$, with the heights in metres"],
-          ["Solve", M("d = 4.12\\left(\\sqrt{250} + \\sqrt{10}\\right) = 4.12\\,(15.81 + 3.16) = 65.1 + 13.0 = 78.2\\km")],
-          ["Check", "The tall tower gives 65 km of the range. A higher antenna on the roof adds only a little."],
-        ])] },
-
-      { kind: "example", part: P5, title: "Example: antenna heights for a link",
-        top: [T("A 50 km link over flat ground uses two towers of the same height. Find the smallest height that gives a line of sight.")],
-        blocks: [EX([
-          ["Given", "$d = 50$ km, $h_1 = h_2 = h$"],
-          ["Find", "the height $h$"],
-          ["Model", "$d = 4.12 \\times 2\\surd h$, so $\\surd h = d/8.24$"],
-          ["Solve", M("\\sqrt{h} = \\frac{50}{8.24} = 6.07, \\qquad h = 6.07^2 = 36.8\\m")],
-          ["Check", "Each tower sees 25 km to the horizon point in the middle: $4.12\\surd36.8 = 25.0$ km. Real towers must be higher, to clear the Fresnel zone (Section 6)."],
-        ])] },
-
-      { kind: "concept", part: P5, title: "Reflection, diffraction and scattering",
-        blocks: [L([
-          "<b>Reflection</b>: a wave meets a surface much larger than $\\lambda$, such as the ground, a wall or the sea, and bounces off it.",
-          "<b>Diffraction</b>: a wave bends around the edge of an obstacle such as a hill or a roof. It gives a weaker signal behind the obstacle. Low frequencies diffract more.",
-          "<b>Scattering</b>: a wave meets objects about as small as $\\lambda$ or smaller, such as leaves, rain drops or a rough surface, and spreads in many directions.",
-          "<b>Absorption</b>: walls, trees, rain and the human body turn part of the wave into heat. The loss rises with frequency.",
-          "In a city a phone often has no line of sight. It receives the sum of many reflected, diffracted and scattered waves.",
-        ])] },
-
-      { kind: "concept", part: P5, title: "Ground reflection: the two-ray model",
-        blocks: [
-          T("Over flat ground the receiver gets a direct wave and a wave reflected from the ground. At a small angle the ground reflects with the factor −1, so the two waves nearly cancel when their paths are almost equal:"),
-          M("\\Delta d \\approx \\frac{2h_1h_2}{d}, \\qquad P_r \\approx P_tG_tG_r\\frac{h_1^2h_2^2}{d^4} \\quad \\text{for } d > d_b = \\frac{4h_1h_2}{\\lambda}"),
-          L([
-            "$\\Delta d$ is the path difference. Beyond the <b>breakpoint distance</b> $d_b$, the power falls with $1/d^4$: 40 dB for ten times the distance instead of 20 dB.",
-            "In this region the power does not depend on the frequency, and higher antennas give more power.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P5, title: "The two-ray model",
-        blocks: [
-          T("A 900 MHz link with an EIRP of 30 dBm and a receiving antenna 1.5 m high. The arrows add the direct and the reflected wave at the chosen distance."),
-          W("twoRay", { d: 2, h1: 30 }),
-        ] },
-
-      { kind: "example", part: P5, title: "Example: the two-ray model",
-        top: [T("A 900 MHz base station antenna is 30 m high. A phone 1.5 m high is 5 km away over flat ground. Find the breakpoint distance and the path loss, and compare the loss with free space.")],
-        blocks: [EX([
-          ["Given", "$f = 900$ MHz, $\\lambda = 0.333$ m, $h_1 = 30$ m, $h_2 = 1.5$ m, $d = 5$ km"],
-          ["Find", "$d_b$, the two-ray path loss $L$, and $L_{fs}$"],
-          ["Model", "$d_b = 4h_1h_2/\\lambda$; between isotropic antennas $P_t/P_r = d^4/(h_1h_2)^2$"],
-          ["Solve", M(["d_b = \\frac{4(30)(1.5)}{0.333} = 540\\m, \\qquad L_{fs} = 105.5\\dB",
-            "L = 40\\log_{10}5000 - 20\\log_{10}(30\\times1.5) = 147.96 - 33.06 = 114.9\\dB"])],
-          ["Check", "5 km is far beyond 540 m, so the formula holds. The ground reflection adds 9.4 dB of loss compared with free space."],
-        ])] },
-
-      { kind: "concept", part: P5, title: "Multipath fading",
-        blocks: [L([
-          "A mobile receiver gets many waves with different path lengths. Their phases change as the receiver moves.",
-          "The waves add or cancel. The level falls by 20 dB to 30 dB in deep <b>fades</b>, which come about every half wavelength.",
-          "Each wave is shifted in frequency by the <b>Doppler shift</b> $f_D = (v/\\lambda)\\cos\\alpha$, where $v$ is the speed of the receiver and $\\alpha$ the angle between its motion and the wave. The largest shift is $v/\\lambda$.",
-          "The different delays also spread each symbol in time. This <b>delay spread</b> causes ISI at high symbol rates.",
-        ])] },
-
-      { kind: "visual", part: P5, title: "Multipath fading",
-        blocks: [
-          T("The received level relative to its average, as a receiver moves through the sum of many waves. Two antennas half a wavelength apart rarely fade at the same place."),
+          T("In a city or a building, waves arrive from all sides, and a receiver moves through strong and weak places. This is <b>fading</b>. A step $s$ towards a wall makes one path shorter and the other one longer, so $\\Delta\\ell$ changes by $2s$. From a strong to a weak place it changes by $\\lambda/2$, so the step is only $\\lambda/4$: 8 cm at 900 MHz. On the website, choose the waves and a second antenna."),
           W("fading", { mode: "many", div: false }),
         ] },
 
-      { kind: "concept", part: P5, title: "Countering multipath fading",
-        blocks: [L([
-          "<b>Fade margin</b>: send enough power that most fades stay above the sensitivity.",
-          "<b>Diversity</b>: receive with two antennas at least $\\lambda/2$ apart, or on two frequencies, and use the stronger signal.",
-          "<b>OFDM</b> with a cyclic prefix (Chapter 8) makes each symbol longer than the delay spread, so the ISI stays small.",
-          "<b>Error-correcting codes</b> with interleaving spread the bits of one block over time, so a fade damages only a few bits of each block.",
-          "<b>MIMO</b> uses several antennas at both ends and sends several data streams over the different paths.",
-        ])] },
+      concept(P6, "The margin that fading needs", [
+        T("Many reflected waves arrive with random phases, without a direct wave. Statistics give the part $p$ of the time in which the power is more than $M$ decibels below its average:"),
+        KEY("p \\approx \\dfrac{1}{10^{\\,\\cR{M}/10}}"),
+        DEF([
+          ["10", 3, "10 dB: the link fails 10% of the time", "$1/10^{\\,10/10} = 1/10$, or 144 minutes per day"],
+          ["20", 3, "20 dB: the link fails 1% of the time", "$1/10^{\\,20/10} = 1/100$, or 14 minutes per day"],
+          ["30", 3, "30 dB: the link fails 0.1% of the time", "$1/10^{\\,30/10} = 1/1000$, or 1.4 minutes per day"],
+        ], { gap: 10 }),
+        T("A link with a clear direct path fades much less."),
+      ], [plot({ h: 330, x: [0, 34], y: [-3.4, 0.2], xaxis: "bottom", xticks: [0, 10, 20, 30], yticks: [[0, "100%"], [-1, "10%"], [-2, "1%"], [-3, "0.1%"]], xlabel: "$M$ (dB)", ylabel: "time below $P_{\\min}$", pad: { l: 80, r: 104, t: 40, b: 42 }, curves: [{ f: (x) => log10(1 - exp(-Math.pow(10, -x / 10))), cls: "s3" }], dots: [10, 20, 30].map((x) => [x, log10(1 - exp(-Math.pow(10, -x / 10))), "f3 s3"]) }), T("One day has $24 \\times 60 = 1440$ minutes.")]),
 
-      { kind: "example", part: P5, title: "Example: Doppler shift and fades",
-        top: [T("A car drives at 108 km/h and receives a 2.1 GHz signal. Find the largest Doppler shift and the time between fades.")],
-        blocks: [EX([
-          ["Given", "$v = 108$ km/h = 30 m/s, $f = 2.1$ GHz"],
-          ["Find", "$f_D$ and the time between fades"],
-          ["Model", "$\\lambda = c/f$ and $f_D = v/\\lambda$; fades are about $\\lambda/2$ apart, so the time between fades is $\\lambda/(2v)$."],
-          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{2.1\\times10^9} = 0.143\\m, \\qquad f_D = \\frac{30}{0.143} = 210\\Hz",
-            "\\frac{\\lambda}{2} = 7.1\\ \\text{cm}, \\qquad \\frac{\\lambda}{2v} = \\frac{0.0714}{30} = 2.4\\ms"])],
-          ["Check", "This is about 420 fades per second. A symbol much shorter than 2.4 ms sees an almost constant channel."],
-        ])] },
+      { kind: "concept", part: P6, title: "Choose a remedy against fading",
+        blocks: [TB(["Remedy", "Strengths", "Limits", "Typical use"], [
+          ["More margin: gain or power", "Simple. It also helps in rain.", "20 to 30 dB more are expensive.", "Fixed SCADA links"],
+          ["Two antennas, $\\lambda/2$ apart: the receiver takes the stronger signal", "They are rarely weak at the same time.", "Space, a second receiver", "Base stations, cars, Wi-Fi"],
+          ["Another frequency: another $\\lambda$ moves the weak place", "No second antenna", "A second channel must be free.", "Bluetooth, microwave links"],
+          ["OFDM: many narrow carriers, and only a few of them are weak", "High bit rates over many paths", "A complex receiver", "Wi-Fi, 4G and 5G, digital TV"],
+        ], { full: true, widths: [400, 270, 230, 220] }),
+        T("OFDM is orthogonal frequency-division multiplexing. Choose more margin for two fixed stations with a low bit rate. Choose two antennas or another frequency when a station moves. Choose OFDM for a high bit rate over many paths.")] },
 
-      { kind: "practice", part: P5, title: "Practice: line-of-sight propagation",
-        blocks: [L([
-          "A base station antenna is 40 m high, and a phone is held at 1.5 m. Find the radio horizon distance.",
-          "Find the breakpoint distance for $h_1 = 20$ m and $h_2 = 2$ m at 2.4 GHz. Beyond it, by how many dB does $P_r$ fall from 2 km to 4 km?",
-          "A train at 300 km/h uses a 2.6 GHz LTE band. Find the largest Doppler shift.",
-        ], { ordered: true })],
-        answer: [L([
-          "$d = 4.12(6.32 + 1.22) = 31.1$ km",
-          "$d_b = 4(20)(2)/0.125 = 1280$ m; $40\\log_{10}2 = 12$ dB",
-          "$\\lambda = 0.115$ m, $v = 83.3$ m/s, $f_D = 722$ Hz",
-        ], { ordered: true })] },
+      practice(P6, "Practice: the siren of a power plant", "The siren of a power plant sends $x(t) = 20\\cos(1500t)$ Pa. A worker hears it directly over 102 m and also over the wall of a hall after 136 m. The gains are 0.02 and 0.015, sound travels at 340 m/s, and this wall does not turn the wave. Write the sound at the place of the worker. Do the two waves add or cancel, and which amplitude results?", [
+        ["Delays", "\\cT{\\tau_1} = 102/340 = 0.3, \\; \\cS{\\tau_2} = 136/340 = 0.4\\ \\text{s}"],
+        ["Equation", "y(t) = \\cT{a_1}\\,x(t - \\cT{\\tau_1}) + \\cS{a_2}\\,x(t - \\cS{\\tau_2})"],
+        ["Substitute", "0.4\\cos(1500t \\!-\\! 450) + 0.3\\cos(1500t \\!-\\! 600)"],
+        ["Phase", "\\cS{\\Delta\\phi} = 150\\ \\text{rad} = 150/(2\\pi) = 23.873\\ \\text{turns}", "0.873 \\times 360^\\circ = \\cS{314^\\circ}"],
+        ["Amplitude", "\\cR{A}^2 = 0.16 + 0.09 + 0.24\\cos 314^\\circ = 0.42"],
+        ["ans", T("$A = 0.65$ Pa: they mostly add.")],
+      ], W("twoPaths", { w: FW, h: 220, wall: "wall of the hall", l1: "102 m", l2: "136 m", dx: 78 }), { gap: 6 }),
 
-      /* ---------------- 6. Fresnel zones ---------------- */
-      { kind: "concept", part: P6, title: "Fresnel zones",
+      practice(P6, "Practice: eight centimetres", "A smart meter with a metal cabinet behind it sends at 920 MHz. The gateway receives −98 dBm, but it needs −95 dBm. The wave that comes back from the cabinet has 80% of the amplitude of the direct wave, and at this place the two cancel. A technician moves the meter 8 cm towards the cabinet, and the link works. Explain why. How strong can the signal become?", [
+        ["Variables", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{920 \\times 10^6} = 0.326\\ \\text{m}, \\quad \\dfrac{\\cT{\\lambda}}{4} = \\cT{8.2}\\ \\text{cm}"],
+        ["Path", T("One path is 8 cm shorter, the other one longer: $\\Delta\\ell$ changes by about $\\lambda/2$.")],
+        ["Amplitude", "1 - 0.8 = 0.2 \\;\\text{becomes}\\; 1 + 0.8 = 1.8"],
+        ["Power", "-98 + 20\\log_{10}\\dfrac{1.8}{0.2} = -98 + 19.1 = \\cR{-78.9}"],
+        ["ans", T("Now they add: up to −78.9 dBm.")],
+      ], W("twoPaths", { kind: "behind", w: FW, h: 200 }), { gap: 7 }),
+
+      selfStudy(practice(P6, "Practice: change the channel", "A SCADA radio works at 475 MHz, and its signal is much too weak. A second wave comes from the metal front of a hall. Its path is 12 m longer, it has 90% of the amplitude of the direct wave, and the metal turns it upside down. The licence also allows 470 MHz and 462.5 MHz. Explain the weak signal. Which channel is the best, and how many decibels does it bring?", [
+        ["Equation", "\\text{turns} = \\dfrac{\\Delta\\ell}{\\cT{\\lambda}} + 0.5 = \\dfrac{\\cT{f}\\,\\Delta\\ell}{c} + 0.5"],
+        ["475 MHz", "19 + 0.5 = \\cS{19.5}: \\;\\; \\cR{A} = 1 - 0.9 = 0.1"],
+        ["470 MHz", "18.8 + 0.5 = \\cS{19.3}: \\;\\; 0.3 \\times 360^\\circ = 108^\\circ", "\\cR{A}^2 = 1 + 0.81 + 1.8\\cos108^\\circ, \\;\\; \\cR{A} = 1.12"],
+        ["462.5 MHz", "18.5 + 0.5 = \\cS{19}: \\;\\; \\cR{A} = 1 + 0.9 = \\cR{1.9}"],
+        ["Gain", "20\\log_{10}(1.9/0.1) = \\cR{25.6}\\ \\text{dB}"],
+        ["ans", T("462.5 MHz: 25.6 dB more")],
+      ], W("twoPaths", { w: FW, h: 210, wall: "metal front", l1: "direct", l2: "+12 m", dx: 78 }), { gap: 5 })),
+
+      practice(P6, "Practice: three links with fading", "Choose a remedy for each link, and give reasons. (a) A radio on a pole reports the current of a feeder. When the rice fields around it are under water, its power falls by 12 dB for some weeks. (b) A radio in the car of a repair team loses single words while the car moves. (c) A camera in a steel workshop sends 100 Mb/s, and many reflections arrive with different delays.", [
+        ["", T("<b>More margin</b>, for example a Yagi. Both stations stand still, the loss is known, and the bit rate is low.")],
+        ["", T("<b>Two antennas</b> on the roof, at least $\\lambda/2$ apart. The car drives through weak places, and both antennas are rarely in one.")],
+        ["", T("<b>OFDM.</b> It carries a high bit rate, and only a few of its narrow carriers are weak.")],
+      ], [scene("reflect", 114), scene("team", 118), W("waveEffects", { kind: "scatter", w: FW, h: 104 })], { labelw: 0, letters: true, rowh: 108, gap: 8 }),
+
+      /* ---------------- 7. Fresnel zone ---------------- */
+      divider(P7, { x: [0, 10], y: [-4, 2.6], xaxis: "bottom", yaxisLine: false, curves: [{ f: (x) => 1.4 * sqrt(Math.max(0, 1 - ((x - 5) / 4.2) ** 2)), x: [0.8, 9.2], cls: "s1 pl-thin", fill: "f1", n: 500 }, { f: (x) => -1.4 * sqrt(Math.max(0, 1 - ((x - 5) / 4.2) ** 2)), x: [0.8, 9.2], cls: "s1 pl-thin", fill: "f1", n: 500 }, { f: () => 0, x: [0.8, 9.2], cls: "s1", n: 2 }, pole(0.8, -4, 0, "s2"), pole(9.2, -4, 0, "s2"), { f: (x) => -4 + 2.9 * exp(-Math.pow((x - 4.2) / 0.9, 2)), cls: "s3", fill: "f3", base: -4, n: 300 }], dots: [[0.8, 0, "f2 s2"], [9.2, 0, "f2 s2"]] }),
+
+      concept(P7, "A wave needs space around the line", DEF([
+        ["$d$", 1, "The direct path", "The line of sight from one antenna to the other: $d = d_1 + d_2$"],
+        ["+", 4, "A path beside the line", "Waves over a point near the line also reach the receiver. This way is a little longer."],
+        ["$\\lambda/2$", 1, "The first Fresnel zone", "All points for which the way is at most $\\lambda/2$ longer. The waves through this zone help the direct wave."],
+        ["$r_1$", 2, "Its radius", "It is 0 at the antennas and largest in the middle."],
+      ], { gap: 14 }), [W("fresnelZone", { w: FW, h: 260, b: 88, at: 0.36, top: "way = $d + \\lambda/2$" }), T("The height of the zone is drawn much larger than its length."), T("An object in the zone takes away a part of these waves, even when it does not touch the line of sight.")],
+      { top: [T("The power does not travel along a thin line. It needs a wide region around the line.")] }),
+
+      concept(P7, "The radius of the zone", [
+        FL([
+          ["Left side", T("A right triangle with $d_1$, $r_1$ and the longer way $d_1 + \\delta$. Leave out $\\delta^2$: it is very small."), "(\\cT{d_1} + \\delta)^2 = \\cT{d_1}^2 + \\cH{r_1}^2 \\;\\Rightarrow\\; \\delta \\approx \\dfrac{\\cH{r_1}^2}{2\\cT{d_1}}"],
+          ["Sum", T("Both sides together are $\\lambda/2$ longer:"), "\\dfrac{\\cH{r_1}^2}{2\\cT{d_1}} + \\dfrac{\\cH{r_1}^2}{2\\cT{d_2}} = \\dfrac{\\cH{r_1}^2}{2} \\cdot \\dfrac{\\cT{d_1} + \\cT{d_2}}{\\cT{d_1}\\cT{d_2}} = \\dfrac{\\cT{\\lambda}}{2}"],
+          ["Result", T("Multiply by $2d_1d_2$, divide by $d_1 + d_2$:")],
+        ], { labelw: 124, frag: false, gap: 12 }),
+        KEY("\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\,\\cT{d_1}\\,\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}", { tone: "ans" }),
+        T("All lengths in metres. A lower frequency needs a wider zone."),
+      ], [W("fresnelZone", { w: FW, h: 170, b: 66, at: 0.5 }), T("Middle of a 10 km link:<br>$5000 \\times 5000/10\\,000 = 2500$ m"),
+        DEF([
+          ["0.45", 1, "GHz, $\\lambda = 0.667$ m", "$r_1 = \\surd(0.667 \\times 2500) = 41$ m"],
+          ["2.4", 1, "GHz, $\\lambda = 0.125$ m", "$r_1 = \\surd(0.125 \\times 2500) = 18$ m"],
+          ["5.8", 1, "GHz, $\\lambda = 0.0517$ m", "$r_1 = \\surd(0.0517 \\times 2500) = 11$ m"],
+        ], { gap: 8 })]),
+
+      concept(P7, "Keep 60% of the zone free", DEF([
+        ["60%", 3, "The clearance is $0.6\\,r_1$ or more", "Almost nothing is lost. This is the rule for every fixed link."],
+        ["0", 2, "The obstacle touches the line", "It takes away half of the wave: half of the amplitude, a quarter of the power. The loss is $10\\log_{10}4 = 6$ dB."],
+        ["$-r_1$", 2, "The obstacle is $r_1$ above the line", "Only the bent wave arrives. The loss is about 16 dB."],
+      ], { rowh: 132, gap: 12 }), [[0.6, "loss 0 dB"], [0, "loss 6 dB"], [-1, "loss 16 dB"]].map(([q, text]) => W("fresnelRow", { w: FW, h: 136, q, text, b: 40, at: q < 0 ? 0.56 : 0.42 })),
+      { top: [T("The <b>clearance</b> is the height of the line above the obstacle. The dashed curve is at $0.6\\,r_1$.")],
+        bottom: [T("The losses are calculated for an obstacle with a sharp upper edge.")] }),
+
+      { kind: "visual", part: P7, title: "An obstacle under a link",
         blocks: [
-          T("A radio wave does not travel along a thin line. The power flows through a region around the line of sight. The <b>first Fresnel zone</b> contains the points through which the path is at most $\\lambda/2$ longer than the direct path:"),
-          M("r_n = \\sqrt{\\frac{n\\lambda d_1d_2}{d_1 + d_2}}, \\qquad r_1 = 17.32\\sqrt{\\frac{d_1d_2}{f\\,d}} \\quad (r_1 \\text{ in m}, \\ d \\text{ in km}, \\ f \\text{ in GHz})"),
-          L([
-            "$r_n$ is the radius of zone $n$ at a point $d_1$ from one antenna and $d_2$ from the other, with $d = d_1 + d_2$.",
-            "The first zone is the widest at the middle of the path, where $r_1 = \\surd(\\lambda d)/2$.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P6, title: "Fresnel zone clearance",
-        blocks: [L([
-          "Most of the received power passes through the first Fresnel zone. An obstacle inside it causes a <b>diffraction loss</b>.",
-          "The rule for fixed links: keep at least 60 % of the first Fresnel zone free of obstacles, that is, a clearance of $0.6r_1$ below the line of sight.",
-          "With this clearance the loss is close to 0 dB. An obstacle that just touches the line of sight causes about 6 dB of loss, and more if it blocks the line.",
-          "So the heights of the antennas must allow for the Fresnel zone, the obstacles and the curve of the earth.",
-        ])] },
-
-      { kind: "visual", part: P6, title: "Fresnel zone and an obstacle",
-        blocks: [
-          T("A 4 km link between two 30 m masts. The shaded region is the first Fresnel zone, and the dashed lines mark 60 % of it. The loss comes from the knife-edge diffraction model."),
+          T("Two masts of 30 m stand 4 km apart. The orange line is the clearance. On the website, raise the obstacle, move it, and change the frequency: the zone of 450 MHz is wide, and the zone of 5.8 GHz is narrow."),
           W("fresnel", { f: 2400, h: 22, x: 1 }),
         ] },
 
-      { kind: "example", part: P6, title: "Example: Fresnel zone of a 5.8 GHz link",
-        top: [T("Find the radius of the first Fresnel zone at the middle of a 10 km link at 5.8 GHz, and the clearance that the 60 % rule asks for.")],
-        blocks: [EX([
-          ["Given", "$f = 5.8$ GHz, $d_1 = d_2 = 5$ km"],
-          ["Find", "$r_1$ and $0.6r_1$"],
-          ["Model", "$\\lambda = c/f$ and $r_1 = \\surd(\\lambda d_1d_2/d)$, with all lengths in metres"],
-          ["Solve", M(["\\lambda = \\frac{3\\times10^8}{5.8\\times10^9} = 0.0517\\m, \\qquad r_1 = \\sqrt{\\frac{0.0517 \\times 5000 \\times 5000}{10\\,000}} = 11.4\\m",
-            "0.6r_1 = 6.8\\m"])],
-          ["Check", "The practical formula gives the same: $17.32\\surd(25/58) = 11.4$ m."],
-        ])] },
+      example(P7, "Example: a water tank under a link", "Two antennas at <b class='c1'>28 m</b> are <b class='c1'>6 km</b> apart. A water tank of <b class='c1'>21 m</b> stands <b class='c1'>2 km</b> from one of them. The link can use <b class='c1'>5.8 GHz</b> or <b class='c1'>2.4 GHz</b>.", "is the 60% rule met?", [
+        ["Variables", "28 - 21 = \\cH{7}\\ \\text{m clearance}, \\; \\cT{d_1d_2} = 8 \\times 10^6"],
+        ["Equation", "\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\cT{d_1}\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}, \\qquad \\text{clearance} \\ge 0.6\\,\\cH{r_1}"],
+        ["5.8 GHz", "\\cH{r_1} = \\surd(0.0517 \\times 8 \\times 10^6/6000) = 8.3\\ \\text{m}", "0.6 \\times 8.3 = \\cH{5.0}\\ \\text{m} < 7\\ \\text{m}"],
+        ["2.4 GHz", "\\cH{r_1} = \\surd(0.125 \\times 8 \\times 10^6/6000) = 12.9\\ \\text{m}", "0.6 \\times 12.9 = \\cH{7.7}\\ \\text{m} > 7\\ \\text{m}"],
+        ["ans", T("Yes at 5.8 GHz, but no at 2.4 GHz")],
+      ], [plot({ h: 300, x: [0, 6], y: [0, 52], xaxis: "bottom", xticks: [0, 2, 6], yticks: [[21, "21"], [28, "28"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 },
+        curves: [1, -1].flatMap((s) => [[2.4e9, "s4 pl-thin"], [5.8e9, "s1 pl-thin"]].map(([f, cls]) => ({ f: (x) => 28 + s * sqrt(3e8 / f * x * (6 - x) * 1000 / 6), cls, n: 500 }))).concat([flat(28, 0, 6, "s0"), { f: () => 21, x: [1.82, 2.18], n: 2, cls: "s0", fill: "fd", base: 0 }]), dots: [[0, 28, "f2 s2"], [6, 28, "f2 s2"]] }),
+        T("The zones: <span class='c4'>2.4 GHz</span> and <span class='c1'>5.8 GHz</span>")], { gap: 10, show: [[0, 3], [1, 3]] }),
 
-      { kind: "example", part: P6, title: "Example: clearance over a building",
-        top: [T("A 2.4 GHz link joins two 30 m masts 4 km apart over flat ground. A building 22 m high stands 1 km from one mast. Check the 60 % rule.")],
-        blocks: [EX([
-          ["Given", "$\\lambda = 0.125$ m, $d_1 = 1$ km, $d_2 = 3$ km; the line of sight at 30 m, the building at 22 m"],
-          ["Find", "$r_1$ at the building, and the clearance compared with $0.6r_1$"],
-          ["Model", "$r_1 = \\surd(\\lambda d_1d_2/d)$; the clearance is the height of the line of sight minus the height of the building."],
-          ["Solve", M(["r_1 = \\sqrt{\\frac{0.125 \\times 1000 \\times 3000}{4000}} = 9.68\\m, \\qquad 0.6r_1 = 5.81\\m",
-            "\\text{clearance} = 30 - 22 = 8\\m = 0.83r_1 > 0.6r_1"])],
-          ["Check", "The rule is met. A building 26 m high would leave only 4 m, which is $0.41r_1$ and too little."],
-        ])] },
+      practice(P7, "Practice: a tree that grows", "A 5.8 GHz link connects a control building with a switchyard 3 km away. Both antennas are 20 m above flat ground. A tree stands 1 km from the building. It is 13 m high now and grows 0.8 m per year. For how many years does the link keep 60% of the first Fresnel zone free?", [
+        ["Variables", "\\cT{\\lambda} = c/\\cT{f} = 0.0517\\ \\text{m}", "\\cT{d_1d_2} = 1000 \\times 2000 = 2 \\times 10^6\\ \\text{m}^2"],
+        ["Equation", "\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\cT{d_1}\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}"],
+        ["Substitute", "\\cH{r_1} = \\surd(0.0517 \\times 2 \\times 10^6/3000) = 5.87\\ \\text{m}"],
+        ["Limit", "\\text{tree} \\le 20 - 0.6 \\times 5.87 = \\cT{16.5}\\ \\text{m}"],
+        ["Time", "(16.5 - 13)/0.8 = \\cT{4.4}\\ \\text{years}"],
+        ["ans", T("About 4 years. Then cut the tree.")],
+      ], plot({ h: 260, x: [0, 3], y: [0, 26], xaxis: "bottom", xticks: [0, 1, 3], yticks: [[13, "13"], [20, "20"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 }, curves: [flat(20, 0, 3, "s1"), { f: (x) => 13 * sqrt(Math.max(0, 1 - ((x - 1) / 0.13) ** 2)), x: [0.87, 1.13], n: 200, cls: "s3 pl-thin", fill: "f3" }], dots: [[0, 20, "f2 s2"], [3, 20, "f2 s2"]] }), { gap: 10 }),
 
-      { kind: "practice", part: P6, title: "Practice: Fresnel zones",
+      practice(P7, "Practice: a low pole behind a wood", "A substation with an antenna at 40 m talks at 450 MHz to a remote switch 8 km away, whose antenna is 10 m high. Trees of 12 m stand 2 km from the switch, on flat ground. Is the 60% rule met? How high must the antenna of the switch be to meet it? Without the trees, the margin is 25 dB, and 15 dB are needed. Is the higher pole necessary?", [
+        ["Line", "\\text{height: } 10 + (40 - 10) \\times 2/8 = 17.5\\ \\text{m}", "\\text{clearance} = 17.5 - 12 = \\cH{5.5}\\ \\text{m}"],
+        ["Radius", "\\cH{r_1} = \\surd(0.667 \\times 12 \\times 10^6/8000) = 31.6\\ \\text{m}", "0.6 \\times 31.6 = \\cH{19}\\ \\text{m} > 5.5\\ \\text{m: not met}"],
+        ["Pole", "\\cT{h} + (40 - \\cT{h}) \\times 2/8 = 12 + 19: \\; \\cT{h} = \\cT{28}"],
+        ["Margin", "\\text{loss} < 6\\ \\text{dB}: \\;\\; \\cR{M} > 25 - 6 = \\cR{19}\\ \\text{dB}"],
+        ["ans", T("Not met, but 10 m is enough here.")],
+      ], plot({ h: 250, x: [0, 8], y: [0, 48], xaxis: "bottom", xticks: [0, 2, 8], yticks: [[12, "12"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 }, curves: [{ f: (x) => 10 + 30 * x / 8, n: 2, cls: "s1" }, { f: (x) => 12, x: [1.6, 2.4], n: 2, cls: "s3 pl-thin", fill: "f3" }], dots: [[0, 10, "f2 s2"], [8, 40, "f2 s2"]], labels: [[0.15, 16, "10 m", "bl", "c1"], [7.7, 40, "40 m", "br", "c1"]] }), { gap: 6 }),
+
+      /* ---------------- 8. Chapter review ---------------- */
+      divider(P8, { x: [0, 10], y: [0, 6], xaxis: "bottom", yaxisLine: false, curves: [{ f: (x) => 2.4 - 0.07 * (x - 5) ** 2, cls: "sd", fill: "fd", n: 300 }, pole(1, 1.28, 3.6, "s2"), pole(9, 1.28, 3.6, "s2"), { f: () => 3.6, x: [1, 9], cls: "s1", n: 2 }, { f: (x) => 3.6 - 1.2 * (1 - abs(x - 5) / 4), x: [1, 9], cls: "s4 pl-dash", n: 401 }, { f: () => 5.8, cls: "s4 pl-thin", fill: "f4", base: 5.1, n: 2 }], dots: [[1, 3.6, "f2 s2"], [9, 3.6, "f2 s2"]] }),
+
+      { kind: "summary", part: P8, title: "Summary",
+        cols: [[
+          DEF([
+            ["1", 2, "Antennas and radiated power", "Gain sends more power in one direction. $\\text{EIRP} = P_t - L_t + G_t$."],
+            ["2", 1, "Free space", "Double distance or frequency: 6 dB more loss. Ten times: 20 dB more."],
+            ["3", 3, "The link budget", "Gains minus losses give $P_r$. The margin is $P_r - P_{\\min}$."],
+            ["4", 0, "Ground wave and sky wave", "Below 3 MHz along the ground, 3 to 30 MHz back from the ionosphere"],
+          ], { gap: 14 }),
+        ], [
+          DEF([
+            ["5", 1, "Line of sight", "$\\surd(2Rh)$ to the horizon. With the air of the earth, $4.12\\surd h$ km."],
+            ["6", 4, "Several paths", "A delay is a phase. Whole wavelengths add, half wavelengths cancel. This causes fading."],
+            ["7", 1, "Fresnel zone", "60% of the radius $r_1$ must be free of obstacles."],
+          ], { gap: 14 }),
+        ]] },
+
+      { kind: "formulas", part: P8, title: "Key formulas (1): power",
+        cols: [[
+          KEY("\\cH{S} = \\dfrac{\\text{EIRP}}{4\\pi\\cT{d}^2}, \\qquad \\cH{P_r} = \\cH{S}\\,\\cT{A_e}"),
+          KEY("\\cT{A_e} = \\cH{G_r}\\,\\dfrac{\\cT{\\lambda}^2}{4\\pi}"),
+          KEY("\\cR{P_r} = \\cH{P_tG_tG_r}\\left(\\dfrac{\\cT{\\lambda}}{4\\pi\\cT{d}}\\right)^2"),
+          KEY("\\cH{G}_{\\text{dBi}} = 10\\log_{10}\\cH{G} = \\cH{G}_{\\text{dBd}} + 2.15"),
+        ], [
+          KEY("\\text{EIRP} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t}"),
+          KEY("L_{fs} = 32.44 + 20\\log_{10}\\cT{f_{\\text{MHz}}} + 20\\log_{10}\\cT{d_{\\text{km}}}"),
+          KEY("\\cR{P_r} = \\text{EIRP} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}"),
+          KEY("\\cR{M} = \\cH{P_r} - \\cH{P_{\\min}}"),
+        ]] },
+
+      { kind: "formulas", part: P8, title: "Key formulas (2): the path",
+        cols: [[
+          KEY("\\text{any planet: } \\cT{d} = \\sqrt{2R\\cT{h}} \\;\\;\\text{(all in m)}"),
+          KEY("\\text{earth: } \\cT{d_{\\text{km}}} = 4.12\\left(\\sqrt{\\cT{h_1}} + \\sqrt{\\cT{h_2}}\\right)"),
+          KEY("\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\cT{d_1}\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}"),
+          KEY("\\text{clearance} \\ge 0.6\\,\\cH{r_1}"),
+        ], [
+          KEY("\\cR{y(t)} = \\cT{a_1}\\,x(t - \\cT{\\tau_1}) + \\cS{a_2}\\,x(t - \\cS{\\tau_2}), \\quad \\tau = \\dfrac{\\ell}{v}"),
+          KEY("\\cS{\\Delta\\phi} = 360^\\circ \\times \\dfrac{\\Delta\\ell}{\\cT{\\lambda}} \\;\\; (+\\,180^\\circ \\text{ for metal, water})"),
+          KEY("\\cR{A}^2 = \\cT{a_1}^2 + \\cS{a_2}^2 + 2\\,\\cT{a_1}\\cS{a_2}\\cos\\cS{\\Delta\\phi}"),
+          KEY("\\text{fading: } p \\approx 1/10^{\\,\\cR{M}/10}"),
+        ]] },
+
+      { kind: "terms", part: P8, title: "Key terms (1)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["isotropic antenna", "an ideal antenna that sends the same power in every direction"],
+          ["gain, in dBi", "the strongest power density, compared with an isotropic antenna"],
+          ["beamwidth", "the angle between the two directions with half of the largest power"],
+          ["polarization", "the direction of the electric field of a wave"],
+          ["EIRP", "the power that an isotropic antenna would need for the same wave"],
+          ["effective area", "the area of the wave whose power a receiving antenna collects"],
+          ["free-space path loss", "the loss between two isotropic antennas with a clear path"],
+          ["sensitivity $P_{\\min}$", "the smallest power that gives a receiver a good signal"],
+          ["link margin", "the received power minus the sensitivity, in dB"],
+        ], { full: true, widths: [340, null] })] },
+
+      { kind: "terms", part: P8, title: "Key terms (2)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["ground wave", "a wave that follows the surface of the earth, below about 3 MHz"],
+          ["sky wave", "a wave that returns from the ionosphere, about 3 to 30 MHz"],
+          ["critical frequency", "the highest frequency that returns when it is sent straight up"],
+          ["skip zone", "the region between the ground wave and the first sky wave"],
+          ["radio horizon", "the longest line of sight over the curve of the earth"],
+          ["path difference", "the length of the second path minus the length of the first one"],
+          ["interference of two waves", "constructive: they add; destructive: they cancel"],
+          ["fading", "changes of the received power with the place or with time"],
+          ["first Fresnel zone", "all points whose way is at most $\\lambda/2$ longer than the direct path"],
+        ], { full: true, widths: [340, null] })] },
+
+      { kind: "review", part: P8, title: "Review questions",
         blocks: [L([
-          "Find $r_1$ at the middle of a 2 km link at 5 GHz, and the clearance for the 60 % rule.",
-          "Find $r_1$ at the middle of an 8 km link at 700 MHz. Explain why a link at a lower frequency needs a wider clear region.",
-          "In the 2.4 GHz link of the last example, a tree 25 m high stands at the middle of the path. Is the 60 % rule met?",
+          "The air takes almost no power at 900 MHz. Why does the path loss still grow with the frequency?",
+          "Why is a better antenna at a battery radio often a better choice than more power?",
+          "Why is a far AM station heard at night, but not at noon?",
+          "Why do two antennas on the earth reach farther than two of the same height on the moon?",
+          "A receiver at 450 MHz moves by 17 cm, and a weak signal becomes strong. Why?",
+          "A tree stands 3 m below the line of sight and still weakens the link. Why?",
         ], { ordered: true })],
         answer: [L([
-          "$\\lambda = 0.06$ m, $r_1 = 5.48$ m, $0.6r_1 = 3.29$ m",
-          "$\\lambda = 0.429$ m, $r_1 = 29.3$ m. The radius grows with $\\surd\\lambda$, so a longer wavelength needs a wider region.",
-          "$r_1 = 11.2$ m and $0.6r_1 = 6.71$ m, but the clearance is only 5 m: the rule is not met.",
+          "An antenna with the same gain has the area $G\\lambda^2/(4\\pi)$. A shorter wave gives a smaller area.",
+          "It helps in both directions and needs no energy.",
+          "At noon the D layer takes the sky wave. At night, the wave returns from the F layer.",
+          "The radius of the earth is larger, and its air bends the wave down.",
+          "It moved by $\\lambda/4$. The path difference changed by about $\\lambda/2$, so the waves add.",
+          "It stands in the Fresnel zone and takes away a part of the wave.",
         ], { ordered: true })] },
 
-      /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P7, title: "Summary (1)",
+      { kind: "homework", part: P8, title: "Homework (1)",
         blocks: [L([
-          "An antenna with the gain $G$ sends more power in some directions. Gains are given in dBi, against an isotropic antenna.",
-          "$\\text{EIRP} = P_t - L_t + G_t$ in dBm. In free space the power density is $S = \\text{EIRP}/(4\\pi d^2)$.",
-          "The free-space path loss $L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$ rises by 6 dB when $d$ or $f$ doubles.",
-          "A link budget adds the gains and subtracts the losses. The link margin is $M = P_r - S_{\\min}$.",
-        ])] },
-
-      { kind: "summary", part: P7, title: "Summary (2)",
-        blocks: [L([
-          "Below about 3 MHz the ground wave carries the signal. From 3 MHz to 30 MHz the ionosphere returns the sky wave, up to $\\text{MUF} = f_c/\\cos\\theta_i$.",
-          "Above 30 MHz the space wave travels in straight lines, up to the radio horizon $d = 4.12(\\surd h_1 + \\surd h_2)$ km.",
-          "A ground reflection makes the power fall with $1/d^4$ beyond the breakpoint $d_b = 4h_1h_2/\\lambda$.",
-          "Multipath causes fades about every $\\lambda/2$ and Doppler shifts up to $v/\\lambda$. Diversity, OFDM and coding reduce their effect.",
-          "Fixed links keep 60 % of the first Fresnel zone, $r_1 = \\surd(\\lambda d_1d_2/d)$, free of obstacles.",
-        ])] },
-
-      { kind: "formulas", part: P7, title: "Key formulas (1)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Power density", "$S = \\text{EIRP}/(4\\pi d^2)$"],
-          ["Gain and EIRP", "$G_{\\text{dBi}} = 10\\log_{10}G$, $\\text{EIRP} = P_t - L_t + G_t$"],
-          ["Effective area", "$A_e = G\\lambda^2/(4\\pi)$"],
-          ["Friis equation", "$P_r = P_tG_tG_r(\\lambda/(4\\pi d))^2$"],
-          ["Free-space path loss", "$L_{fs} = 32.44 + 20\\log_{10}f_{\\text{MHz}} + 20\\log_{10}d_{\\text{km}}$"],
-          ["Link budget", "$P_r = P_t - L_t + G_t - L_p - L_o + G_r - L_r$"],
-          ["Link margin", "$M = P_r - S_{\\min}$"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "formulas", part: P7, title: "Key formulas (2)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Critical frequency", "$f_c = 9\\surd N_{\\max}$"],
-          ["Maximum usable frequency", "$\\text{MUF} = f_c/\\cos\\theta_i$"],
-          ["Skip distance, flat earth", "$d_{\\text{skip}} = 2h\\surd((f/f_c)^2 - 1)$"],
-          ["Radio horizon", "$d_{\\text{km}} = 4.12(\\surd h_1 + \\surd h_2)$"],
-          ["Two-ray model", "$P_r = P_tG_tG_rh_1^2h_2^2/d^4$ for $d > 4h_1h_2/\\lambda$"],
-          ["Doppler shift", "$f_D = (v/\\lambda)\\cos\\alpha$"],
-          ["Fresnel zone", "$r_n = \\surd(n\\lambda d_1d_2/(d_1 + d_2))$"],
-        ], { widths: [400, null], full: true })] },
-
-      { kind: "terms", part: P7, title: "Key terms (1)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Isotropic antenna", "a reference antenna that sends the same power in every direction"],
-          ["Gain (dBi)", "the power density in the strongest direction, compared with an isotropic antenna"],
-          ["Polarization", "the direction of the electric field of a wave"],
-          ["EIRP", "the transmitter power times the antenna gain, less the cable loss"],
-          ["Free-space path loss", "the ratio $P_t/P_r$ between two isotropic antennas in free space"],
-          ["Link margin", "the received power minus the receiver sensitivity, in dB"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "terms", part: P7, title: "Key terms (2)",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Ground wave", "a wave that follows the surface of the earth"],
-          ["Sky wave", "a wave returned to the earth by the ionosphere"],
-          ["Critical frequency", "the highest frequency that a layer returns when the wave is sent straight up"],
-          ["Skip zone", "the region between the end of the ground wave and the first return of the sky wave"],
-          ["Radio horizon", "the longest straight path over the curved earth, with $k = 4/3$"],
-          ["Multipath fading", "changes of the received level caused by waves that add and cancel"],
-          ["Fresnel zone", "the region around the line of sight that carries most of the power"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "review", part: P7, title: "Review questions (1)",
-        blocks: [
-          Q("1. In free space, twice the distance changes the path loss by", ["+3 dB", "+6 dB", "+12 dB", "+20 dB"], 1),
-          Q("2. An antenna gain of 20 dBi means that the power density in the main beam, compared with an isotropic antenna, is", ["2 times", "20 times", "100 times", "1000 times"], 2),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (2)",
-        blocks: [
-          Q("3. A 50 MHz wave sent up to the ionosphere usually", ["returns at the skip distance", "passes through into space", "follows the ground", "is reflected by the D layer"], 1),
-          Q("4. Beyond the breakpoint distance of the two-ray model, ten times the distance reduces the received power by", ["10 dB", "20 dB", "30 dB", "40 dB"], 3),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (3)",
-        blocks: [L([
-          "Explain why the free-space path loss rises by 6 dB when the distance doubles.",
-          "Find the free-space path loss at 3.5 GHz over 500 m.",
-          "Find the radius of the first Fresnel zone at the middle of a 3 km link at 2.4 GHz.",
-        ], { ordered: true, start: 5 })],
+          "A radio gives 10 W to 40 m of cable with 0.05 dB per metre. The antenna has 9 dBd. Find the EIRP in dBm and in watts, and the power density at a distance of 2 km. A storm then turns the receiving antenna by 60° around the direction of the wave. How many decibels are lost?",
+          "A TV station sends an EIRP of 100 kW at 600 MHz. A house 50 km away has a clear path and an antenna with 10 dBi. Find the received power in two ways: with the power density and the effective area, and with the free-space path loss in decibels. Do the results agree?",
+        ], { ordered: true, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "The power spreads over a sphere of area $4\\pi d^2$. Twice the distance gives four times the area, so a quarter of the power density: $10\\log_{10}4 = 6$ dB.",
-          "$L_{fs} = 32.44 + 70.88 - 6.02 = 97.3$ dB",
-          "$r_1 = \\surd(0.125 \\times 1500 \\times 1500/3000) = 9.68$ m",
+          "$40 - 2 + 9 + 2.15 = 49.15$ dBm, or 82 W. $S = 82.2/(4\\pi \\times 2000^2) = 1.6 \\times 10^{-6}$ W/m². $\\cos^2 60^\\circ = 0.25$: a loss of 6 dB.",
+          "$S = 10^5/(4\\pi \\times 50\\,000^2) = 3.18 \\times 10^{-6}$ W/m², $\\lambda = 0.5$ m, $A_e = 10 \\times 0.5^2/(4\\pi) = 0.199$ m², $P_r = 6.3 \\times 10^{-7}$ W = −32.0 dBm. In decibels: 100 kW = 80 dBm, $L_{fs} = 32.44 + 55.56 + 33.98 = 122.0$ dB, $80 - 122.0 + 10 = -32.0$ dBm. They agree.",
+        ], { ordered: true })] },
+
+      { kind: "homework", part: P8, title: "Homework (2)",
+        blocks: [L([
+          "A wind farm sends its data at 5.8 GHz to a control room 9 km away. The transmitter gives 23 dBm, both antennas have 23 dBi, and each cable loses 1.5 dB. Rain costs 4 dB, and the receiver needs −79 dBm. Find the path loss, the received power and the margin. The company wants 20 dB. Which gain must two equal new antennas have?",
+          "A repair team has a hand-held radio with 5 W at 160 MHz and an antenna of 0 dBi at 1.5 m. The base station has 6 dBi at a height of 30 m and needs −116 dBm. Trees cost 25 dB, and the margin must be 15 dB. Does the power or the horizon end the range? What helps?",
+        ], { ordered: true, start: 3, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "$L_{fs} = 32.44 + 75.27 + 19.08 = 126.8$ dB. $P_r = 23 - 1.5 + 23 - 126.8 - 4 + 23 - 1.5 = -64.8$ dBm, $M = 14.2$ dB. $20 - 14.2 = 5.8$ dB more, 2.9 dB for each antenna: 26 dBi.",
+          "$L_{\\max} = 37 + 0 + 6 + 116 - 25 - 15 = 119$ dB. $20\\log_{10}d = 119 - 32.44 - 44.08 = 42.5$: 133 km. Horizon: $4.12(\\surd30 + \\surd1.5) = 27.6$ km. The horizon ends the range, so a higher base antenna or a repeater on a hill helps.",
+        ], { ordered: true, start: 3 })] },
+
+      { kind: "homework", part: P8, title: "Homework (3)",
+        blocks: [L([
+          "A probe lands on a small planet without air. From an antenna 40 m high, it can reach a vehicle on the ground up to 16.0 km away. Find the radius of the planet. How far does an antenna of 10 m reach on this planet? Compare the two distances without a new calculation.",
+          "A shortwave station sends at 15 MHz. A flat ray returns from a layer 300 km high. How far away does it land at most? Use the distance from the layer to the horizon, two times, with $R = 6370$ km. How many such jumps are needed for 9500 km? The critical frequency is 7 MHz. Why does a listener 300 km from the station hear nothing?",
+        ], { ordered: true, start: 5, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "$R = d^2/(2h) = 16\\,000^2/80 = 3.2 \\times 10^6$ m = 3200 km. A quarter of the height gives $\\surd(1/4) = 1/2$ of the distance: 8.0 km.",
+          "$2\\surd(2 \\times 6370 \\times 300) = 2 \\times 1955 = 3910$ km. $9500/3910 = 2.4$: 3 jumps. The listener is in the skip zone: the ground wave of 15 MHz does not reach so far, and at 15 MHz, above 7 MHz, steep rays pass into space.",
         ], { ordered: true, start: 5 })] },
 
-      { kind: "homework", part: P7, title: "Homework (1)",
+      { kind: "homework", part: P8, title: "Homework (4)",
         blocks: [L([
-          "A transmitter gives 2 W to a cable with a loss of 3 dB and a 14 dBi antenna. Find the EIRP in dBm and in watts, and the power density at 1 km.",
-          "Two links are 3 km long, one at 868 MHz and one at 2.4 GHz. Find the free-space path loss of each and the difference.",
-          "A 2.4 GHz link is 8 km long: $P_t = 23$ dBm, $L_t = L_r = 1.5$ dB, $G_t = G_r = 18$ dBi and $S_{\\min} = -88$ dBm. Find $L_{fs}$, $P_r$ and the link margin.",
-        ], { ordered: true })],
+          "A drone over a lake sends at 2.4 GHz to a boat. The direct path is 500.00 m long, and the path over the water is 500.50 m long. The water turns the wave upside down, and its amplitude is 90% of the direct one. Do the waves add or cancel? How many decibels is this, compared with the direct wave alone? By how much must the path difference change at least for the best signal?",
+          "A 2.4 GHz link of 5 km connects a mast of 35 m with a mast of 15 m on flat ground. A hall of 16 m stands 1.5 km from the lower mast. Is the 60% rule met? Would 5.8 GHz solve the problem, and what does the change cost?",
+        ], { ordered: true, start: 7, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "2 W = 33.0 dBm; $\\text{EIRP} = 44.0$ dBm = 25.2 W; $S = 2.0\\times10^{-6}$ W/m²",
-          "100.8 dB and 109.6 dB; the difference is 8.8 dB",
-          "$L_{fs} = 118.1$ dB; $P_r = -62.1$ dBm; $M = 25.9$ dB",
-        ], { ordered: true })] },
+          "$\\lambda = 0.125$ m, $0.50/0.125 + 0.5 = 4.5$ turns: they cancel. $A = 1 - 0.9 = 0.1$: −20 dB. It must change by $\\lambda/2 = 6.25$ cm: then $A = 1.9$, or +5.6 dB.",
+          "Line at the hall: $15 + 20 \\times 1.5/5 = 21$ m, clearance 5 m. $r_1 = \\surd(0.125 \\times 1500 \\times 3500/5000) = 11.5$ m, $0.6r_1 = 6.9$ m: no. At 5.8 GHz, $0.6 \\times 7.4 = 4.4$ m: yes. The path loss grows by $20\\log_{10}(5.8/2.4) = 7.7$ dB.",
+        ], { ordered: true, start: 7 })] },
 
-      { kind: "homework", part: P7, title: "Homework (2)",
-        blocks: [L([
-          "A layer 300 km high has $f_c = 7$ MHz. Find the angle of incidence and the skip distance (flat earth) at 21 MHz.",
-          "Find the longest line-of-sight path between two antennas 60 m and 20 m high.",
-          "A 1.5 GHz link is 6 km long. Find $r_1$ at 2 km from one end, and the clearance for the 60 % rule.",
-        ], { ordered: true, start: 4 })],
-        answer: [L([
-          "$\\cos\\theta_i = 7/21$, $\\theta_i = 70.5^\\circ$; $d_{\\text{skip}} = 600\\surd8 = 1697$ km",
-          "$d = 4.12(7.75 + 4.47) = 50.3$ km",
-          "$\\lambda = 0.2$ m, $r_1 = 16.3$ m, $0.6r_1 = 9.8$ m",
-        ], { ordered: true, start: 4 })] },
     ],
   });
 })();

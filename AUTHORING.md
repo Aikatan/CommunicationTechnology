@@ -28,9 +28,9 @@ measurable ones; read the others before writing a slide.
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
 
-## Compact layout (Ch02 and Ch03, 2026-12-12)
+## Compact layout (every chapter, 2026-12-24)
 `pt: 18` in `registerChapter` sets the content of a chapter to 18 pt (25.2 px); the title stays 28 pt.
-Chapters 1, 2 and 3 use it with the blocks below. The other chapters still use 20 pt and `EX`.
+All chapters use it with the blocks below. Where this part and the rules above or below it differ, this part wins.
 - Text 60 : figure 40 on every slide with a figure: `colw: [652, 434]`, 24 pt between them, figures 434 px wide.
 - `PB(given, find)`: the problem band. An example has a Find box. A practice has full sentences only:
   no Find box and no coloured values, so that students learn to read a problem.
@@ -64,9 +64,8 @@ Chapters 1, 2 and 3 use it with the blocks below. The other chapters still use 2
 - Every figure or widget has one or two plain sentences that say what it shows.
 
 ## Worked examples
-Use `EX()` with the four steps, each revealed by a key press:
-`Given` (values with symbols and units) and `Find` → `Model` (the formula, and why) →
-`Solve` (numbers, units converted first) → `Check` (unit, size, one full sentence).
+Use `PB()` and `FL()` with the steps `Variables`, `Equation`, `Substitute`, `Calculate` and the green answer
+(see "Compact layout"). `EX()` and the multiple-choice block `Q()` are the old look and are no longer used.
 Compute every number with a script before it goes on a slide.
 Practice and homework answers go in `answer: [...]` (instructor mode only).
 

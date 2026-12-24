@@ -1,972 +1,887 @@
-/* Chapter 5 - Angle Modulation */
+/* Chapter 5 - Angle Modulation
+   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   Colours: orange = height, blue = time and frequency, purple = phase, green = result.
+   In the graphs: the message is black, an FM signal blue, a PM signal purple, an AM signal orange.
+   Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
+   the steps are the instructor's answer. A step that uses a ready-made formula shows it: rule(tex). */
 (function () {
-  const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Angle modulation", P2 = "Modulation index", P3 = "Spectrum and bandwidth", P4 = "FM transmitters",
-    P5 = "FM receivers", P6 = "FM in practice", P7 = "Chapter review";
+  const { T, L, M, TB, W, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const P1 = "Angle modulation", P2 = "The modulation index", P3 = "Bandwidth", P4 = "Transmitters and receivers",
+    P5 = "FM in practice", P6 = "Choosing AM, FM or PM", P7 = "Chapter review";
+  const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, abs = Math.abs, J = App.dsp.besselJ;
+
+  /* ---- slides: text on the left, figure on the right ---- */
+  const FW = 434, COLW = [652, FW];
+  const two = (kind, part, title, left, fig, o) => Object.assign({ kind, part, title, colw: COLW, cols: [[].concat(left), [].concat(fig)] }, o);
+  const concept = (part, title, left, fig, o) => two("concept", part, title, left, fig, o);
+  // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
+  const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
+  const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
+  // a rule from mathematics or from an earlier slide, written in the step that uses it (never only a code)
+  const rule = (tex) => M("\\text{Rule: }" + tex, { style: { color: "var(--dim)" } });
+  // a slide that the students read at home: the kicker says so
+  const selfStudy = (x) => Object.assign(x, { kicker: "Self-study · " + x.kind + " · " + x.part });
+
+  /* ---- figures ---- */
+  const plot = (o) => W("fnplot", Object.assign({ w: FW, h: 320, xlabelAnchor: "bl", xaxis: "zero", pad: { l: 58, r: 88, t: 34, b: 42 } }, o));
+  // a small graph without numbers
+  const mini = (h, o) => W("fnplot", Object.assign({ w: FW, h, x: [0, 2], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: 18, b: 4 } }, o));
+  const col = (k, v) => "<span class='c" + k + "'>" + v + "</span>";
+  const blue = (v) => col(1, String(v).replace("-", "−"));
+  const N = 2400;   // points of a fast wave
+
+  /* ---- signals: one message period is 1 ---- */
+  const frac = (t) => ((t % 1) + 1) % 1;
+  const tone = (t) => cos(TAU * t), tri = (t) => (frac(t) < 0.5 ? 4 * frac(t) - 1 : 3 - 4 * frac(t)), square = (t) => (frac(t) < 0.5 ? 1 : -1);
+  // the integral of a message over [a, b] as a function of t (trapezoid rule)
+  const integral = (m, a, b) => {
+    const n = 8000, d = (b - a) / n, s = [0];
+    for (let k = 1; k <= n; k++) s.push(s[k - 1] + d * (m(a + (k - 1) * d) + m(a + k * d)) / 2);
+    return (t) => { const u = Math.max(0, Math.min(n - 1e-6, (t - a) / d)), k = Math.floor(u); return s[k] + (u - k) * (s[k + 1] - s[k]); };
+  };
+  const fm = (m, fc, df, a, b) => { const g = integral(m, a, b); return (t) => cos(TAU * (fc * t + df * g(t))); };   // f_i = fc + df m(t)
+  const pm = (m, fc, kp) => (t) => cos(TAU * fc * t + kp * m(t));
+  const noise = (t, k0) => { const r = (k) => { const v = sin(k * 12.9898 + 78.233) * 43758.5453; return 2 * (v - Math.floor(v)) - 1; }; const k = Math.floor(t * k0), u = t * k0 - k; return r(k) * (1 - u) + r(k + 1) * u; };
+  const clip = (v, a) => Math.max(-a, Math.min(a, v));
+
+  /* ---- the lines of tone FM: line n at fc + n fm with the height |J_n(beta)|. o.carson: shade Carson's band ---- */
+  const lines = (beta, o) => {
+    o = Object.assign({ h: 140, n: 8, t: 20, b: 38, cut: 0.012 }, o);
+    const ns = Array.from({ length: 2 * o.n + 1 }, (_, k) => k - o.n), top = o.max || Math.max(...ns.map((n) => abs(J(n, beta)))), big = ns.filter((n) => abs(J(n, beta)) > 0.2 * top), small = ns.filter((n) => abs(J(n, beta)) > o.cut && !big.includes(n));
+    return W("fnplot", Object.assign({ w: FW, h: o.h, x: [-o.n - 0.8, o.n + 0.8], y: [0, top], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xlabel: "$f$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: o.t, b: o.b }, xticks: o.ticks || [[0, blue("$f_c$")]],
+      curves: (o.carson ? [{ f: () => top * 1.08, x: [-beta - 1, beta + 1], n: 2, cls: "none", fill: "f1" }] : []).concat(small.map((n) => ({ f: (x) => (x > n ? abs(J(n, beta)) : 0), x: [n, n + 1e-6], n: 2, cls: "s2" }))),
+      stems: [{ x: big, y: big.map((n) => abs(J(n, beta))), cls: "2", arrow: true }] }, o.more));
+  };
+
+  // the slide before each part
+  const ALL = [P1, P2, P3, P4, P5, P6, P7];
+  const divider = (part, body) => two("divider", part, part, PARTS(ALL, ALL.indexOf(part)), W("fnplot", Object.assign({ w: FW, h: 360, x: [0, 2], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", pad: { l: 14, r: 30, t: 24, b: 10 } }, body)),
+    { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "05", week: 5, title: "Angle Modulation",
+    id: "05", week: 5, title: "Angle Modulation", pt: 18,
     slides: [
       /* ---------------- 1. Angle modulation ---------------- */
-      { kind: "concept", part: P1, title: "Angle modulation",
+      divider(P1, { y: [-1.3, 3.6], xaxis: "bottom", curves: [{ f: (t) => 2.6 + 0.7 * tone(t), cls: "s0" }, { f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }] }),
+
+      concept(P1, "What angle modulation is", DEF([
+        ["$m$", 0, "The message $m(t)$", "A voltage from a microphone or a sensor."],
+        ["AM", 2, "Amplitude modulation (AM)", "The height of the carrier follows $m(t)$. The cycles stay equally long."],
+        ["FM", 1, "Frequency modulation (FM)", "The height is constant. The cycles are short where $m(t)$ is large."],
+        ["PM", 4, "Phase modulation (PM)", "The height is constant. The cycles are short where $m(t)$ rises."],
+      ], { rowh: 104, gap: 10 }), [
+        mini(104, { curves: [{ f: tone, cls: "s0" }] }),
+        mini(104, { curves: [{ f: (t) => (0.6 + 0.4 * tone(t)) * cos(TAU * 9 * t), cls: "s2", n: N }, { f: (t) => 0.6 + 0.4 * tone(t), cls: "sd pl-dash pl-thin" }] }),
+        mini(104, { curves: [{ f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }] }),
+        mini(104, { curves: [{ f: pm(tone, 9, 5.5), cls: "s4", n: N }] }),
+      ], { top: [T("Modulation puts a message on a carrier. The carrier is a cosine. It has a height, and it has an angle.")],
+        bottom: [T("FM and PM both change the angle of the cosine. Together they are called <b>angle modulation</b>.")] }),
+
+      (() => {
+        const n = (t) => 0.3 * noise(t, 40), s = fm(tone, 6, 3.2, 0, 2), gap = 0.07;
+        return concept(P1, "Why the message goes into the angle", DEF([
+          ["1", 2, "Noise changes the height", "In AM the message is the height, so the noise is heard in the sound."],
+          ["2", 1, "The FM receiver ignores the height", "It cuts the noisy height away. The message is still there, in the length of the cycles."],
+          ["3", 1, "The transmitter saves energy", "The height never changes, so the power amplifier can work as a switch."],
+          ["4", 0, "The price is bandwidth", "An FM radio station needs a much wider band than an AM station."],
+        ], { rowh: 122, gap: 12 }), [
+          mini(122, { curves: [{ f: (t) => (0.55 + 0.3 * tone(t) + 0.6 * n(t)) * cos(TAU * 12 * t), cls: "s2 pl-thin", n: N }, { f: (t) => 0.55 + 0.3 * tone(t) + 0.6 * n(t), cls: "s5", n: 1200 }] }),
+          mini(122, { curves: [{ f: (t) => clip((1 + 1.1 * n(t)) * s(t), 0.62), cls: "s1", n: N }], hlines: [[0.62, "s3 pl-dash"], [-0.62, "s3 pl-dash"]], y: [-1.2, 1.2] }),
+          mini(122, { curves: [{ f: (t) => (s(t) > 0 ? 0.9 : -0.9), cls: "s1", n: 4800 }] }),
+          mini(122, { x: [0, 10], y: [0, 1.3], xaxis: "bottom", xlabel: "$f$", curves: [{ f: () => 1, x: [0.7, 1.1], n: 2, cls: "none", fill: "f2" }, { f: () => 1, x: [2.1, 9.3], n: 2, cls: "none", fill: "f1" }], labels: [[0.9, 0.98, "AM", "b", "c2"], [5.7, 0.5, "FM", "c", "c1"]] }),
+        ]);
+      })(),
+
+      concept(P1, "Where angle modulation is used", DEF([
+        ["1", 1, "FM radio, 88 to 108 MHz", "Music with little noise. Each station has a wide band."],
+        ["2", 1, "Two-way radio", "Repair teams of an electricity company talk by FM, each team in its own narrow channel."],
+        ["3", 1, "Signals on a high-voltage line", "One frequency means “no fault”. Another frequency means “open the circuit breaker”."],
+        ["4", 4, "Digital data", "Wi-Fi and satellites change the phase of the carrier for each group of bits."],
+      ], { rowh: 122, gap: 12 }), ["broadcast", "crew", "line", "dish"].map((kind) => (kind === "line" || kind === "dish" ? W("site", { kind, w: FW, h: 122 }) : W("fmUse", { kind, w: FW, h: 122 })))),
+
+      (() => {
+        const th = (t) => (t < 2 ? t : 2 + 3 * (t - 2));   // cycles; t in ms
+        return concept(P1, "Frequency is the slope of the angle", [
+          DEF([
+            ["$\\theta$", 4, "The angle, in rad", "The carrier is $s(t) = A_c\\cos\\theta(t)$, with the amplitude $A_c$. Each cycle adds $2\\pi$ rad to the angle."],
+            ["$f_c$", 1, "A fixed carrier frequency, in Hz", "$f_c$ cycles in each second add $2\\pi f_c$ rad in each second: $\\theta(t) = 2\\pi f_c t$, a straight line."],
+            ["$f_i$", 1, "The instantaneous frequency, in Hz", "The frequency at one moment. It is the slope of the angle, divided by the $2\\pi$ rad of one cycle."],
+          ], { gap: 12 }),
+          KEY("\\cT{f_i(t)} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\theta}}{dt}"),
+        ], [
+          plot({ h: 236, x: [0, 4], y: [0, 9], xaxis: "bottom", xticks: [], yticks: [[2, "$4\\pi$"], [8, "$16\\pi$"]], xlabel: "$t$ (ms)", ylabel: "$\\theta$ (rad)", curves: [{ f: th, cls: "s4" }], vlines: [[2, "sd pl-dash"]], pad: { l: 58, r: 88, t: 34, b: 12 } }),
+          plot({ h: 176, x: [0, 4], y: [-1.2, 1.2], xticks: [0, 2, 4], yticks: [], xlabel: "$t$ (ms)", curves: [{ f: (t) => cos(TAU * th(t)), cls: "s1", n: N }], vlines: [[2, "sd pl-dash"]], pad: { l: 58, r: 88, t: 24, b: 42 } }),
+          T("First 2 cycles in 2 ms: 1 kHz.<br>Then 6 cycles in 2 ms: 3 kHz."),
+        ]);
+      })(),
+
+      (() => {
+        const ph = [() => 1.2, (t) => 0.4 + 2.3 * t, (t) => 5 - 2.3 * t];
+        return concept(P1, "A moving phase changes the frequency", DEF([
+          ["0", 4, "The phase is constant", "Its slope is 0, so $f_i = f_c$. The carrier is only shifted in time."],
+          ["+", 4, "The phase grows", "The slope is positive, so $f_i$ is higher than $f_c$."],
+          ["−", 4, "The phase falls", "The slope is negative, so $f_i$ is lower than $f_c$."],
+        ], { rowh: 110, gap: 10 }), ph.map((p, k) => App.B.G([
+          mini(110, { w: 176, y: [0, 6.6], xaxis: "bottom", pad: { l: 8, r: 30, t: 22, b: 4 }, curves: [{ f: p, cls: "s4" }], labels: [[0.12, 7.5, "$\\phi$", "tl", "c4"]] }),
+          mini(110, { w: 242, pad: { l: 6, r: 32, t: 14, b: 4 }, curves: [{ f: (t) => cos(TAU * 2.5 * t), cls: "sd pl-dash pl-thin", n: 1200 }, { f: (t) => cos(TAU * 2.5 * t + [1.2, TAU * t, -TAU * t][k]), cls: "s1", n: 1200 }] }),
+        ], { gap: 16 })), { top: [T("The angle is $\\theta(t) = 2\\pi f_c t + \\phi(t)$. The message changes only the <b>phase</b> $\\phi(t)$, in rad. The slope of the first part gives $f_c$, and the slope of the phase is added:"), KEY("\\cT{f_i(t)} = \\cT{f_c} + \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\phi}}{dt}")] });
+      })(),
+
+      example(P1, "Example: the frequency of the grid from a phase", "A <b>phasor measurement unit</b> compares the grid voltage with a 50 Hz cosine. The phase grows from <b class='c4'>20°</b> to <b class='c4'>65°</b> in <b class='c1'>2.5 s</b>.", "the grid frequency", [
+        ["Variables", T("$f_c = 50$ Hz, the phase grows by $65° - 20° = 45°$")],
+        ["Equation", "\\cT{f_i} = \\cT{f_c} + \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\phi}}{dt}", rule("2\\pi\\text{ rad} = 360^\\circ")],
+        ["Substitute", "\\cT{f_i} = 50 + \\dfrac{1}{360^\\circ} \\times \\dfrac{\\cS{45^\\circ}}{\\cT{2.5\\ \\text{s}}}"],
+        ["Calculate", "\\cT{f_i} = 50 + \\dfrac{\\cS{18^\\circ}\\text{ per second}}{360^\\circ} = \\cT{50.05}\\ \\text{Hz}"],
+        ["ans", T("50.05 Hz: a little above 50 Hz")],
+      ], plot({ x: [0, 3], y: [0, 90], xaxis: "bottom", xticks: [0, 1, 2, 3], yticks: [[20, "20°"], [65, "65°"]], xlabel: "$t$ (s)", ylabel: "$\\phi$", curves: [{ f: (t) => 20 + 18 * t, cls: "s4" }], dots: [[0, 20, "f4 s4"], [2.5, 65, "f4 s4"]], vlines: [[2.5, "sd pl-dash"]] })),
+
+      concept(P1, "Frequency modulation (FM)", [
+        KEY("\\cT{f_i(t)} = \\cT{f_c} + k_f\\,\\cH{m(t)}"),
+        DEF([
+          ["$k_f$", 1, "Frequency sensitivity, in Hz/V", "1 V of message moves the frequency by $k_f$ Hz."],
+          ["$\\Delta f$", 1, "Peak frequency deviation, in Hz", "$\\Delta f = k_fA_m$, with the peak $A_m$ of the message."],
+          ["±", 1, "The range of the frequency", "From $f_c - \\Delta f$ to $f_c + \\Delta f$. It is highest at the peaks of $m(t)$."],
+          ["$A_c$", 2, "The amplitude is constant", "RMS value: $A_c/\\surd 2$. So the power in a resistance $R$ is always $A_c^2/(2R)$, also without a message."],
+        ], { gap: 12 }),
+      ], [
+        mini(120, { curves: [{ f: tone, cls: "s0" }], labels: [[0.06, 2.4, "$m(t)$", "tl"]], y: [-1.3, 2.2] }),
+        plot({ h: 190, x: [0, 2], y: [-1.5, 1.8], xaxis: "bottom", xticks: [], yticks: [[-1, blue("$f_c - \\Delta f$")], [0, blue("$f_c$")], [1, blue("$f_c + \\Delta f$")]], xlabel: "$t$", ylabel: "$f_i(t)$", pad: { l: 116, r: 40, t: 34, b: 8 }, curves: [{ f: tone, cls: "s1" }] }),
+        mini(130, { curves: [{ f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }], y: [-1.3, 2.2], labels: [[0.06, 2.5, "$s(t)$", "tl", "c1"]] }),
+      ]),
+
+      concept(P1, "Phase modulation (PM)", [
+        KEY("\\cS{\\phi(t)} = k_p\\,\\cH{m(t)}, \\qquad \\cT{f_i(t)} = \\cT{f_c} + \\dfrac{k_p}{2\\pi}\\,\\dfrac{d\\cH{m}}{dt}"),
+        DEF([
+          ["$k_p$", 4, "Phase sensitivity, in rad/V", "1 V of message turns the phase by $k_p$ rad. One rad is $360°/(2\\pi) = 57.3°$."],
+          ["$\\phi$", 4, "The phase follows the message", "The largest change of the phase is $k_pA_m$ rad."],
+          ["$f_i$", 1, "The frequency follows the slope of $m(t)$", "It is highest where $m(t)$ rises fastest. At a peak of $m(t)$ the slope is 0, so $f_i = f_c$."],
+        ], { gap: 12 }),
+      ], [
+        mini(120, { curves: [{ f: tone, cls: "s0" }], labels: [[0.06, 2.4, "$m(t)$", "tl"]], y: [-1.3, 2.2], vlines: [[0.75, "sd pl-dash"], [1.75, "sd pl-dash"]] }),
+        plot({ h: 190, x: [0, 2], y: [-1.5, 1.8], xaxis: "bottom", xticks: [], yticks: [[0, blue("$f_c$")]], xlabel: "$t$", ylabel: "$f_i(t)$", pad: { l: 46, r: 40, t: 34, b: 8 }, curves: [{ f: (t) => -sin(TAU * t), cls: "s1" }], vlines: [[0.75, "sd pl-dash"], [1.75, "sd pl-dash"]] }),
+        mini(130, { curves: [{ f: pm(tone, 9, 5.5), cls: "s4", n: N }], y: [-1.3, 2.2], labels: [[0.06, 2.5, "$s(t)$", "tl", "c4"]], vlines: [[0.75, "sd pl-dash"], [1.75, "sd pl-dash"]] }),
+        T("Dashed line: $m(t)$ rises fastest."),
+      ]),
+
+      (() => {
+        // one row: the message, its FM signal and its PM signal, one above the other
+        const row = (m, kp, jumps) => W("fnplot", { w: 652, h: 146, x: [0, 2], y: [-5.4, 4.1], xticks: [], yticks: [], grid: false, xaxis: "bottom", yaxisLine: false, xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 58, r: 40, t: 2, b: 6 },
+          curves: [{ f: (t) => 3 + 0.9 * m(t), cls: "s0", n: N }, { f: (t) => 0.25 + 1.2 * fm(m, 9, 5.5, 0, 2)(t), cls: "s1", n: N }, { f: (t) => -3.2 + 1.2 * pm(m, 9, kp)(t), cls: "s4", n: N }],
+          dots: jumps ? [0.5, 1, 1.5].map((t) => [t, -3.2, "fb s4"]) : [],
+          labels: [[-0.04, 3, "$m(t)$", "r"], [-0.04, 0.25, "FM", "r", "c1"], [-0.04, -3.2, "PM", "r", "c4"]] });
+        return { kind: "concept", part: P1, title: "FM and PM of the same three messages", colw: [FW, 652], cols: [[DEF([
+          ["1", 0, "A tone", "FM: fastest at the peaks.<br>PM: fastest where $m(t)$ rises."],
+          ["2", 0, "A triangle", "FM: rises and falls with $m(t)$.<br>PM: one frequency while it rises, another while it falls."],
+          ["3", 0, "A square wave", "FM: one frequency per level.<br>PM: a jump at each step."],
+        ], { rowh: 146, gap: 12 })], [row(tone, 5.5), row(tri, 5.5 * TAU / 4), row(square, PI / 2, true)]],
+          bottom: [T("The signal alone does not show whether it is FM or PM. The receiver must know the method.")] };
+      })(),
+
+      example(P1, "Example: the frequency range of an FM station", "An FM station has <b class='c1'>101.5 MHz</b> and $k_f =$ <b class='c1'>25 kHz/V</b>. The audio signal has a peak of <b class='c2'>3 V</b>.", "the frequency range", [
+        ["Variables", T("$f_c = 101.5$ MHz, $k_f = 25$ kHz/V, $A_m = 3$ V")],
+        ["Equation", "\\cT{\\Delta f} = k_f\\cH{A_m}, \\qquad \\text{range } \\cT{f_c \\pm \\Delta f}"],
+        ["Substitute", "\\cT{\\Delta f} = 25\\ \\text{kHz/V} \\times \\cH{3\\ \\text{V}}"],
+        ["Calculate", "\\cT{\\Delta f} = \\cT{75}\\ \\text{kHz} = 0.075\\ \\text{MHz}", "101.5 - 0.075 = \\cT{101.425}\\ \\text{MHz}", "101.5 + 0.075 = \\cT{101.575}\\ \\text{MHz}"],
+        ["ans", T("From 101.425 to 101.575 MHz")],
+      ], plot({ h: 300, x: [0, 2], y: [-1.5, 1.8], xaxis: "bottom", xticks: [], yticks: [[-1, blue("101.425")], [0, blue("101.5")], [1, blue("101.575")]], xlabel: "$t$", ylabel: "$f_i(t)$ (MHz)", pad: { l: 104, r: 40, t: 34, b: 12 }, curves: [{ f: (t) => 0.62 * sin(TAU * 1.1 * t) + 0.38 * sin(TAU * 3.3 * t + 0.35 * TAU), cls: "s1" }] }), { show: [[0, 4]] }),
+
+      example(P1, "Example: PM of a triangle wave", "A PM transmitter has <b class='c1'>50 kHz</b> and $k_p =$ <b class='c4'>2 rad/V</b>. A sensor gives a triangle between <b class='c2'>−3 V</b> and <b class='c2'>+3 V</b> with the period <b class='c1'>2 ms</b>.", "the two frequencies", [
+        ["Variables", T("$f_c = 50$ kHz, $k_p = 2$ rad/V")],
+        ["Slope", T("The message rises by 6 V in half a period, 1 ms:"), "\\dfrac{d\\cH{m}}{dt} = \\dfrac{\\cH{6\\ \\text{V}}}{\\cT{0.001\\ \\text{s}}} = 6000\\ \\text{V/s}"],
+        ["Equation", "\\cT{f_i} = \\cT{f_c} + \\dfrac{k_p}{2\\pi}\\,\\dfrac{d\\cH{m}}{dt}"],
+        ["Calculate", "\\dfrac{2}{2\\pi} \\times 6000 = 1910\\ \\text{Hz} = \\cT{1.91}\\ \\text{kHz}"],
+        ["ans", T("$50 + 1.91 = 51.91$ kHz while it rises, $50 - 1.91 = 48.09$ kHz while it falls")],
+      ], [
+        plot({ h: 200, x: [0, 4], y: [-3.6, 5.6], xticks: [0, 1, 2, 3, 4], yticks: [[-3, "−3"], [3, "3"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", curves: [{ f: (t) => 3 * tri(t / 2), cls: "s0", n: 1600 }] }),
+        plot({ h: 200, x: [0, 4], y: [-1.8, 2.2], xaxis: "bottom", xticks: [0, 1, 2, 3, 4], yticks: [[-1, blue("48.09")], [1, blue("51.91")]], xlabel: "$t$ (ms)", ylabel: "$f_i$ (kHz)", pad: { l: 78, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => square(t / 2), cls: "s1", n: N }] }),
+      ], { gap: 12, show: [[1, 5]] }),
+
+      (() => {
+        const ax = (o) => plot(Object.assign({ x: [0, 20], y: [-180, 270], xticks: [], yticks: [[-180, "−180°"], [0, "0"], [180, "180°"]], xlabel: "$t$ (s)", ylabel: "phase difference", pad: { l: 78, r: 74, t: 24, b: 42 } }, o));
+        const band = { f: () => 10, base: -10, x: [0, 20], n: 2, cls: "none", fill: "f3" };
+        return practice(P1, "Practice: connect an island to the main grid", "The generator of an island runs at 50.1 Hz, and the main grid runs at 50.0 Hz. The circuit breaker between them may close only while the phase difference is between −10° and +10°. By how many degrees does the phase difference change in one second? For how many seconds may the breaker close, and after how many seconds does the next chance come?", [
+          ["Variables", T("Grid: $f_c = 50.0$ Hz. Island: $f_i = 50.1$ Hz.")],
+          ["Equation", "\\cT{f_i - f_c} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\phi}}{dt}, \\quad 2\\pi\\text{ rad} = 360^\\circ"],
+          ["Slope", "\\dfrac{d\\cS{\\phi}}{dt} = 360^\\circ \\times \\cT{0.1\\ \\text{Hz}} = \\cS{36^\\circ}\\text{ in 1 s}"],
+          ["Times", "\\dfrac{\\cS{10^\\circ + 10^\\circ}}{36^\\circ} = \\cT{0.56}\\ \\text{s}, \\qquad \\dfrac{\\cS{360^\\circ}}{36^\\circ} = \\cT{10}\\ \\text{s}"],
+          ["ans", T("36° in 1 s. The breaker may close for 0.56 s, once in every 10 s.")],
+        ], DRAW(ax({ curves: [band] }), ax({ xticks: [0, 5, 10, 15, 20], curves: [band, { f: (t) => 360 * frac((t - 3 + 5) / 10) - 180, cls: "s4", n: N }], spans: [[3, 13, -90, 1, ""]], labels: [[5.4, -95, "10 s", "t", "c1"]] }), { step: 4 }), { gap: 16 });
+      })(),
+
+      practice(P1, "Practice: a frequency sweep for a transformer", "A technician tests the windings of a transformer with a voltage whose frequency grows with time. The generator gives $v(t) = 10\\cos(40\\pi t + 200\\pi t^2)$ V, with $t$ in seconds. Which frequency does the voltage have at the start, and which one after 3 s? When does it reach 2 kHz?", [
+        ["Variables", T("$\\theta = 40\\pi t + 200\\pi t^2$. Slope of $t^2$: $2t$")],
+        ["Equation", "\\cT{f_i(t)} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\theta}}{dt}"],
+        ["Substitute", "\\cT{f_i(t)} = \\dfrac{40\\pi + 400\\pi t}{2\\pi} = 20 + 200t"],
+        ["Calculate", "t = 0{:}\\; \\cT{20}\\ \\text{Hz}, \\quad t = 3{:}\\; 20 + 600 = \\cT{620}\\ \\text{Hz}"],
+        ["2 kHz", "2000 = 20 + 200t \\;\\Rightarrow\\; t = \\dfrac{1980}{200} = \\cT{9.9}\\ \\text{s}"],
+        ["ans", T("20 Hz, 620 Hz, and 2 kHz after 9.9 s")],
+      ], mini(240, { x: [0, 1], y: [-1.4, 1.4], curves: [{ f: (t) => cos(TAU * (2 * t + 7 * t * t)), cls: "s1", n: N }], ylabel: "$v(t)$", pad: { l: 14, r: 44, t: 30, b: 8 } }), { gap: 14 }),
+
+      practice(P1, "Practice: a trip signal on a high-voltage line", "A protection relay sends its state to the next substation as a tone on the high-voltage line. The input of an oscillator is +3 V without a fault, and −3 V when the circuit breaker must open. At 0 V the oscillator gives 120 kHz, and the two tones must be 300 Hz apart. Find $k_f$ and the two tones. The receiver decides at 120 kHz. Can a disturbance of 1 V cause a wrong decision?", [
+        ["Variables", T("$A_m = 3$ V, $f_c = 120$ kHz, $\\Delta f = 300/2 = 150$ Hz")],
+        ["Equation", "k_f = \\dfrac{\\cT{\\Delta f}}{\\cH{A_m}} = \\dfrac{\\cT{150\\ \\text{Hz}}}{\\cH{3\\ \\text{V}}} = 50\\ \\text{Hz/V}"],
+        ["Tones", "120 \\pm 0.15\\ \\text{kHz} = \\cT{120.15}\\ \\text{and}\\ \\cT{119.85}\\ \\text{kHz}"],
+        ["Disturbed", T("1 V moves a tone by 50 Hz. At worst: 120.10 and 119.90 kHz.")],
+        ["ans", T("No: no tone reaches 120 kHz.")],
+      ], W("site", { kind: "line", w: FW, h: 150 }), { gap: 8 }),
+
+      /* ---------------- 2. The modulation index ---------------- */
+      divider(P2, { y: [-1.5, 1.5], curves: [{ f: (t) => 1.3 * sin(TAU * t), cls: "s4" }, { f: (t) => 0.65 * sin(2 * TAU * t), cls: "s4 pl-dash" }] }),
+
+      concept(P2, "FM with one tone", [
+        FL([
+          ["Frequency", T("The message is the tone $A_m\\cos(2\\pi f_mt)$, with the frequency $f_m$. Then"), "\\cT{f_i(t)} = \\cT{f_c} + \\cT{\\Delta f}\\cos(2\\pi\\cT{f_m}t)"],
+          ["Angle", T("The slope of the angle is $2\\pi f_i$, so integrate:"), rule("\\textstyle\\int\\cos(bt)\\,dt = \\sin(bt)/b"), "\\cS{\\theta(t)} = 2\\pi\\cT{f_c}t + 2\\pi\\cT{\\Delta f}\\,\\dfrac{\\sin(2\\pi\\cT{f_m}t)}{2\\pi\\cT{f_m}}"],
+        ], { labelw: 124, frag: false, gap: 9 }),
+        KEY("s(t) = \\cH{A_c}\\cos\\big[2\\pi\\cT{f_c}t + \\cS{\\beta}\\sin(2\\pi\\cT{f_m}t)\\big], \\quad \\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}}"),
+        T("$\\beta$ is the <b>modulation index</b>, in rad: the largest change of the phase."),
+      ], [
+        plot({ h: 236, x: [0, 2], y: [-1.5, 1.9], xaxis: "bottom", xticks: [], yticks: [[-1, blue("$f_c - \\Delta f$")], [0, blue("$f_c$")], [1, blue("$f_c + \\Delta f$")]], xlabel: "$t$", ylabel: "$f_i(t)$", pad: { l: 116, r: 40, t: 34, b: 12 }, curves: [{ f: (t) => Math.max(0, tone(t)), cls: "none", fill: "f1" }, { f: tone, cls: "s1" }] }),
+        plot({ h: 216, x: [0, 2], y: [-1.5, 1.9], xticks: [], yticks: [[-1, col(4, "$-\\beta$")], [0, "0"], [1, col(4, "$\\beta$")]], xlabel: "$t$", ylabel: "$\\phi(t)$", pad: { l: 116, r: 40, t: 34, b: 8 }, curves: [{ f: (t) => sin(TAU * t), cls: "s4" }] }),
+        T("Shaded: $f_i > f_c$. The phase grows.", { style: { paddingBottom: "4px" } }),
+      ]),
+
+      { kind: "visual", part: P2, title: "The modulation index in time",
         blocks: [
-          T("In <b>angle modulation</b>, the message $m(t)$ changes the angle of the carrier. The amplitude $A_c$ stays constant:"),
-          M("s(t) = A_c\\cos\\big[2\\pi f_c t + \\phi(t)\\big]"),
-          L([
-            "$f_c$ is the carrier frequency in Hz. $\\phi(t)$ is the <b>phase</b> in rad: the part of the angle that the message changes.",
-            "In <b>phase modulation</b> (PM), the phase $\\phi(t)$ follows $m(t)$.",
-            "In <b>frequency modulation</b> (FM), the frequency follows $m(t)$.",
-            "AM (amplitude modulation, Chapter 4) changes the amplitude instead.",
-          ]),
+          T("The carrier frequency is 16 kHz. While $f_i$ is above it, the phase grows, up to $\\beta$ rad."),
+          W("fmTone", { df: 4, fm: 1 }),
+          T("On the website, the sliders show that a larger $\\Delta f$ or a slower tone gives a larger $\\beta$."),
         ] },
 
-      { kind: "concept", part: P1, title: "Instantaneous frequency",
+      concept(P2, "PM with one tone", [
+        FL([
+          ["Phase", T("The phase follows the tone. Its largest change is $\\beta$:"), "\\cS{\\phi(t)} = k_p\\cH{A_m}\\cos(2\\pi\\cT{f_m}t) = \\cS{\\beta}\\cos(2\\pi\\cT{f_m}t)"],
+          ["Slope", rule("\\text{the slope of } \\cos(bt) \\text{ is } -b\\sin(bt)"), T("So the largest slope of $\\phi(t)$ is $\\beta \\times 2\\pi f_m$.")],
+          ["Frequency", T("Divide the slope by $2\\pi$. The frequency moves by"), "\\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m}"],
+        ], { labelw: 124, frag: false, gap: 12 }),
+        KEY("s(t) = \\cH{A_c}\\cos\\big[2\\pi\\cT{f_c}t + \\cS{\\beta}\\cos(2\\pi\\cT{f_m}t)\\big], \\quad \\cS{\\beta} = k_p\\cH{A_m}"),
+        T("$\\Delta f = \\beta f_m$ is true for FM and for PM."),
+      ], [
+        plot({ h: 216, x: [0, 2], y: [-1.5, 1.9], xticks: [], yticks: [[-1, col(4, "$-\\beta$")], [0, "0"], [1, col(4, "$\\beta$")]], xlabel: "$t$", ylabel: "$\\phi(t)$", pad: { l: 116, r: 40, t: 34, b: 8 }, curves: [{ f: tone, cls: "s4" }], vlines: [[0.75, "sd pl-dash"], [1.75, "sd pl-dash"]] }),
+        plot({ h: 236, x: [0, 2], y: [-1.5, 1.9], xaxis: "bottom", xticks: [], yticks: [[-1, blue("$f_c - \\Delta f$")], [0, blue("$f_c$")], [1, blue("$f_c + \\Delta f$")]], xlabel: "$t$", ylabel: "$f_i(t)$", pad: { l: 116, r: 40, t: 34, b: 12 }, curves: [{ f: (t) => -sin(TAU * t), cls: "s1" }], vlines: [[0.75, "sd pl-dash"], [1.75, "sd pl-dash"]] }),
+        T("Dashed line: $\\phi(t)$ rises fastest."),
+      ]),
+
+      concept(P2, "A louder tone and a higher tone", [
+        TB(["", "FM", "PM"], [
+          ["$\\Delta f$", "$k_fA_m$", "$\\beta f_m = k_pA_mf_m$"],
+          ["$\\beta$", "$\\Delta f/f_m = k_fA_m/f_m$", "$k_pA_m$"],
+          ["$A_m$ × 2 (louder)", "both × 2", "both × 2"],
+          ["$f_m$ × 2 (higher)", "$\\Delta f$ stays, $\\beta$ ÷ 2", "$\\Delta f$ × 2, $\\beta$ stays"],
+        ], { full: true, widths: [190, 236, null] }),
+        T("A louder tone acts in the same way on FM and on PM."),
+        T("A higher tone shows the difference. In FM, the amplitude of the message alone sets $\\Delta f$. In PM, the same amplitude moves the phase faster, so $\\Delta f$ grows with $f_m$."),
+      ], [
+        plot({ h: 216, x: [0, 4], y: [0, 4.6], xaxis: "bottom", xticks: [], yticks: [], xlabel: "$f_m$", ylabel: "$\\Delta f$", pad: { l: 24, r: 60, t: 34, b: 8 }, curves: [{ f: () => 2, n: 2, cls: "s1" }, { f: (x) => x, cls: "s4" }], labels: [[4, 1.9, "FM", "tr", "c1"], [3.2, 3.5, "PM", "br", "c4"]] }),
+        plot({ h: 216, x: [0, 4], y: [0, 4.6], xaxis: "bottom", xticks: [], yticks: [], xlabel: "$f_m$", ylabel: "$\\beta$", pad: { l: 24, r: 60, t: 34, b: 8 }, curves: [{ f: (x) => 4 / x, x: [0.95, 4], cls: "s1" }, { f: () => 2, n: 2, cls: "s4" }], labels: [[4, 0.9, "FM", "tr", "c1"], [4, 2.1, "PM", "br", "c4"]] }),
+      ]),
+
+      concept(P2, "Read an FM or a PM equation", DEF([
+        ["5", 2, "$A_c = 5$ V: the amplitude", "The number before the cosine."],
+        ["$f_c$", 1, "$f_c = 10^8$ Hz = 100 MHz: the carrier frequency", "The number before the first $t$, divided by $2\\pi$."],
+        ["4", 4, "$\\beta = 4$ rad: the modulation index", "The number before the sine."],
+        ["$f_m$", 1, "$f_m = 2500$ Hz: the frequency of the tone", "The number before the second $t$, divided by $2\\pi$."],
+        ["sin", 0, "FM or PM", "When the message is $A_m\\cos(2\\pi f_mt)$, this sine means FM. A cosine here means PM."],
+      ], { gap: 4 }), [
+        plot({ h: 250, x: [0, 0.9], y: [-5, 7], xticks: [[0, "0"], [0.4, "0.4"], [0.8, "0.8"]], yticks: [[-4, "−4"], [4, "4"]], xlabel: "$t$ (ms)", ylabel: "$\\phi(t)$ (rad)", curves: [{ f: (t) => 4 * sin(TAU * 2.5 * t), cls: "s4" }] }),
+        T("One cycle takes $1/f_m$ = 0.4 ms."),
+        T("Some equations use $\\omega = 2\\pi f$, for example $\\cos(6 \\times 10^8 t)$. Divide by $2\\pi$ too: $f$ = 95.5 MHz."),
+      ], { top: [KEY("s(t) = \\cH{5}\\cos\\big(2\\pi \\cdot \\cT{10^8}\\,t + \\cS{4}\\sin(2\\pi \\cdot \\cT{2500}\\,t)\\big)\\ \\text{V}")] }),
+
+      example(P2, "Example: write the signal of a two-way radio", "Carrier <b class='c2'>12 V</b> at <b class='c1'>450 MHz</b>. Test tone <b class='c2'>0.5 V</b> at <b class='c1'>1 kHz</b>. FM, $\\Delta f =$ <b class='c1'>2.5 kHz</b>.", "$\\beta$, $k_f$ and $s(t)$", [
+        ["Variables", T("$A_c = 12$ V, $f_c = 450$ MHz, $A_m = 0.5$ V, $f_m = 1$ kHz, $\\Delta f = 2.5$ kHz")],
+        ["Equation", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}}, \\qquad \\cT{\\Delta f} = k_f\\cH{A_m} \\;\\Rightarrow\\; k_f = \\dfrac{\\cT{\\Delta f}}{\\cH{A_m}}"],
+        ["Calculate", "\\cS{\\beta} = \\dfrac{2.5}{1} = \\cS{2.5}, \\qquad k_f = \\dfrac{2.5}{0.5} = 5\\ \\text{kHz/V}"],
+        ["Write", rule("s(t) = A_c\\cos[2\\pi f_ct + \\beta\\sin(2\\pi f_mt)]"), "s(t) = \\cH{12}\\cos\\big[2\\pi \\cdot \\cT{450 \\times 10^6}\\,t", "\\qquad\\qquad + \\;\\cS{2.5}\\sin(2\\pi \\cdot \\cT{1000}\\,t)\\big]\\ \\text{V}"],
+        ["ans", T("$\\beta = 2.5$ and $k_f = 5$ kHz/V")],
+      ], [
+        plot({ h: 260, x: [0, 2], y: [-3.4, 4.6], xticks: [0, 1, 2], yticks: [[-2.5, "−2.5"], [2.5, "2.5"]], xlabel: "$t$ (ms)", ylabel: "$\\phi(t)$ (rad)", pad: { l: 64, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 2.5 * sin(TAU * t), cls: "s4" }] }),
+      ], { gap: 14, show: [[0, 3]] }),
+
+      example(P2, "Example: read a PM equation", "$s(t) = 10\\cos\\big(60\\,000\\pi t + 2.4\\cos(5000\\pi t)\\big)$ V is a PM signal. The message has the amplitude <b class='c2'>3 V</b>.", "$f_c$, $f_m$, $k_p$ and $\\Delta f$", [
+        ["Variables", rule("s(t) = A_c\\cos[2\\pi f_ct + \\beta\\cos(2\\pi f_mt)]"), T("Compare: $A_c = 10$ V, $\\beta = 2.4$ rad")],
+        ["Carrier", "\\cT{f_c} = \\dfrac{60\\,000\\pi}{2\\pi} = 30\\,000\\ \\text{Hz} = \\cT{30}\\ \\text{kHz}"],
+        ["Tone", "\\cT{f_m} = \\dfrac{5000\\pi}{2\\pi} = 2500\\ \\text{Hz} = \\cT{2.5}\\ \\text{kHz}"],
+        ["Sensitivity", "\\cS{\\beta} = k_p\\cH{A_m} \\;\\Rightarrow\\; k_p = \\dfrac{2.4}{3} = 0.8\\ \\text{rad/V}"],
+        ["Deviation", "\\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m} = 2.4 \\times 2.5 = \\cT{6}\\ \\text{kHz}"],
+        ["ans", T("$k_p = 0.8$ rad/V and $\\Delta f = 6$ kHz")],
+      ], [
+        plot({ h: 260, x: [0, 0.9], y: [-3.2, 4.4], xticks: [[0, "0"], [0.4, "0.4"], [0.8, "0.8"]], yticks: [[-2.4, "−2.4"], [2.4, "2.4"]], xlabel: "$t$ (ms)", ylabel: "$\\phi(t)$ (rad)", pad: { l: 64, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 2.4 * cos(TAU * 2.5 * t), cls: "s4" }] }),
+        T("One cycle takes 1/(2.5 kHz) = 0.4 ms."),
+      ], { gap: 10, show: [[0, 3], [1, 3]] }),
+
+      example(P2, "Example: an FM equation with ω", "$s(t) = 8\\cos\\big(6.2 \\times 10^8\\,t + 6\\sin(2 \\times 10^4\\,t)\\big)$ V is an FM signal, made with $k_f =$ <b class='c1'>10 kHz/V</b>.", "$f_c$, $\\Delta f$ and $A_m$", [
+        ["Variables", T("$\\omega_c = 6.2 \\times 10^8$ rad/s, $\\omega_m = 2 \\times 10^4$ rad/s, $\\beta = 6$")],
+        ["Equation", "\\cT{f} = \\dfrac{\\omega}{2\\pi}, \\qquad \\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m}, \\qquad \\cH{A_m} = \\dfrac{\\cT{\\Delta f}}{k_f}"],
+        ["Calculate", "\\cT{f_c} = \\dfrac{6.2 \\times 10^8}{2\\pi} = \\cT{98.7}\\ \\text{MHz}", "\\cT{f_m} = \\dfrac{2 \\times 10^4}{2\\pi} = 3183\\ \\text{Hz} = \\cT{3.18}\\ \\text{kHz}"],
+        ["Message", "\\cT{\\Delta f} = 6 \\times 3.18 = \\cT{19.1}\\ \\text{kHz}", "\\cH{A_m} = 19.1/10 = \\cH{1.91}\\ \\text{V}"],
+        ["ans", T("98.7 MHz, 19.1 kHz and 1.91 V")],
+      ], plot({ h: 280, x: [0, 0.7], y: [-1.5, 1.9], xaxis: "bottom", xticks: [[0, "0"], [0.314, "0.314"], [0.628, "0.628"]], yticks: [[-1, blue("$f_c - 19.1$")], [0, blue("$f_c$")], [1, blue("$f_c + 19.1$")]], xlabel: "$t$ (ms)", ylabel: "$f_i(t)$ (kHz)", pad: { l: 128, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => cos(20 * t), cls: "s1" }] }), { gap: 8, show: [[0, 4]] }),
+
+      (() => {
+        const ax = (o) => plot(Object.assign({ h: 330, x: [0, 5], y: [0, 16], xaxis: "bottom", xticks: [0, 2, 4], yticks: [0, 6, 12], xlabel: "$f_m$ (kHz)", ylabel: "$\\Delta f$ (kHz)", pad: { l: 58, r: 112, t: 34, b: 42 } }, o)), dots = [[2, 6, "f0 s0"], [4, 12, "f0 s0"]];
+        return practice(P2, "Practice: an unknown modulator", "A technician finds a modulator without a label. A test tone of 1 V at 2 kHz gives a peak frequency deviation of 6 kHz. A tone of 1 V at 4 kHz gives 12 kHz. Is it an FM or a PM modulator? Find its sensitivity. Which $\\beta$ and which $\\Delta f$ does a tone of 2 V at 500 Hz give?", [
+          ["Compare", T("The voltage is the same, but $\\Delta f$ grows with $f_m$: this is PM.")],
+          ["Index", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} = \\dfrac{6}{2} = \\dfrac{12}{4} = \\cS{3}\\ \\text{rad}"],
+          ["Sensitivity", "k_p = \\dfrac{\\cS{\\beta}}{\\cH{A_m}} = \\dfrac{3}{1} = 3\\ \\text{rad/V}"],
+          ["New tone", "\\cS{\\beta} = k_p\\cH{A_m} = 3 \\times 2 = \\cS{6}\\ \\text{rad}", "\\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m} = 6 \\times 0.5 = \\cT{3}\\ \\text{kHz}"],
+          ["ans", T("PM, 3 rad/V. Then 6 rad, 3 kHz.")],
+        ], DRAW(ax({ dots }), ax({ dots, curves: [{ f: (x) => 3 * x, cls: "s4" }, { f: () => 6, n: 2, cls: "s1 pl-dash" }], labels: [[4.4, 13.6, "PM", "br", "c4"], [5, 5.7, "FM", "tr", "c1"]] }), { step: 1 }), { labelw: 136, gap: 12 });
+      })(),
+
+      (() => {
+        const ax = (o) => plot(Object.assign({ h: 330, x: [0, 3.6], y: [-3.6, 4.8], xticks: [0, 1, 2, 3], yticks: [], xlabel: "$t$ (ms)", ylabel: "$\\phi(t)$ (rad)" }, o));
+        return practice(P2, "Practice: a vibration sensor on a wind turbine", "A vibration sensor on a wind turbine sends its voltage by PM. The receiver gets $s(t) = 4\\cos\\big(80\\,000\\pi t + 3\\cos(1200\\pi t)\\big)$ V. At this time the sensor voltage has the amplitude 2 V. Find $k_p$. Later the turbine turns two times faster, and the sensor voltage is half as large. Write the new signal. How does $\\Delta f$ change?", [
+          ["Read", T("$A_c = 4$ V, $f_c = 40$ kHz, $\\beta = 3$ rad, $f_m = 1200\\pi/(2\\pi) = 600$ Hz")],
+          ["Sensitivity", "k_p = \\dfrac{\\cS{\\beta}}{\\cH{A_m}} = \\dfrac{3}{2} = 1.5\\ \\text{rad/V}"],
+          ["New signal", T("1 V, 1200 Hz, $\\beta = 1.5 \\times 1 = 1.5$ rad"), "s(t) = 4\\cos\\big(80\\,000\\pi t + \\cS{1.5}\\cos(\\cT{2400}\\pi t)\\big)"],
+          ["Deviation", "\\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m} = 3 \\times 600 = 1.5 \\times 1200"],
+          ["ans", T("1.5 rad/V. $\\Delta f$ stays 1800 Hz.")],
+        ], DRAW(ax({}), ax({ yticks: [[-3, "−3"], [-1.5, "−1.5"], [1.5, "1.5"], [3, "3"]], pad: { l: 64, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 3 * cos(TAU * 0.6 * t), cls: "s4" }, { f: (t) => 1.5 * cos(TAU * 1.2 * t), cls: "s4 pl-dash" }] }), { step: 3 }), { labelw: 136, gap: 9 });
+      })(),
+
+      practice(P2, "Practice: the signal of a 5 W radio", "A handheld radio at 160 MHz sends 5 W into an antenna of 50 Ω. Its microphone gives a tone of 0.5 V at 1 kHz. An amplifier raises this voltage by 6 dB before it reaches an FM modulator with $k_f = 4$ kHz/V. Write the equation of the signal at the antenna.", [
+        ["Amplitude", "P = \\dfrac{\\cH{A_c}^2}{2R} \\;\\Rightarrow\\; \\cH{A_c} = \\sqrt{2PR}", "\\cH{A_c} = \\sqrt{2 \\times 5 \\times 50} = \\cH{22.4}\\ \\text{V}"],
+        ["Message", "\\cH{A_m} = 0.5 \\times 10^{\\,6/20} = 0.5 \\times 2 = \\cH{1}\\ \\text{V}"],
+        ["Index", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} = \\dfrac{k_f\\cH{A_m}}{\\cT{f_m}} = \\dfrac{4 \\times 1}{1} = \\cS{4}"],
+        ["Write", "s(t) = \\cH{22.4}\\cos\\big[2\\pi \\cdot \\cT{160 \\times 10^6}\\,t", "\\qquad\\qquad\\; + \\;\\cS{4}\\sin(2\\pi \\cdot \\cT{1000}\\,t)\\big]\\ \\text{V}"],
+        ["ans", T("22.4 V at 160 MHz with $\\beta = 4$")],
+      ], W("chain", { w: FW, h: 120, blocks: [["Amplifier", "", ""], ["FM", "", ""]] }), { gap: 9 }),
+
+      /* ---------------- 3. Bandwidth ---------------- */
+      divider(P3, { x: [-8.6, 8.6], y: [0, 0.46], xaxis: "bottom", yaxisLine: false, curves: [{ f: () => 0.43, x: [-6, 6], n: 2, cls: "none", fill: "f1" }], stems: [{ x: [-6, -5, -4, -3, -1, 0, 1, 3, 4, 5, 6], y: [6, 5, 4, 3, 1, 0, 1, 3, 4, 5, 6].map((n) => abs(J(n, 5))), cls: "2", arrow: true }] }),
+
+      concept(P3, "FM has many lines in its spectrum", DEF([
+        ["0.25", 4, "$\\beta = 0.25$: narrowband FM", "The carrier and one pair of lines, as in AM."],
+        ["2", 4, "$\\beta = 2$", "Three pairs of lines. The carrier line is smaller, because the power moves to the sides."],
+        ["5", 4, "$\\beta = 5$: wideband FM", "Six pairs of lines. The band is much wider."],
+      ], { rowh: 122, gap: 14 }), [
+        lines(0.25, { h: 122, b: 36, more: { labels: [[1, 0.12, blue("$f_m$ apart"), "bl"]] } }), lines(2, { h: 122, b: 36 }), lines(5, { h: 122, b: 36 }),
+      ], { top: [T("FM with one tone repeats its pattern every $1/f_m$. A signal that repeats is a sum of sines (Fourier series), so its spectrum has lines. They stand $f_m$ apart, on both sides of $f_c$.")],
+        bottom: [T("The lines farther than $(\\beta + 1)f_m$ from the carrier are very small.")] }),
+
+      concept(P3, "Carson's rule for the bandwidth", [
+        FL([
+          ["Large $\\beta$", T("The tone is slow. The frequency moves slowly between $f_c - \\Delta f$ and $f_c + \\Delta f$, so the band is $2\\Delta f$.")],
+          ["Small $\\beta$", T("There is one pair of lines, at $f_c \\pm f_m$, as in AM. The band is $2f_m$.")],
+          ["Any $\\beta$", T("The sum fits both cases, because the other part is then small (John Carson, 1922). With $\\Delta f = \\beta f_m$:")],
+        ], { labelw: 112, frag: false, gap: 7 }),
+        KEY("\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(\\cS{\\beta} + 1)\\cT{f_m}"),
+        T("$B_T$, the <b>transmission bandwidth</b>, holds about 98% of the power (from the calculated lines)."),
+        T("For speech or music, use the highest frequency as $f_m$.", { style: { paddingBottom: "4px" } }),
+      ], [
+        lines(10, { h: 156, n: 14, t: 52, more: { spans: [[-10, 10, 0.34, 1, "$2\\Delta f$"]] } }),
+        lines(0.2, { h: 156, n: 14, t: 52, more: { spans: [[-1, 1, 0.5, 1, ""]], labels: [[1.6, 0.5, "$2f_m$", "l", "c1"]] } }),
+        lines(4, { h: 156, n: 14, t: 52, carson: true, more: { spans: [[-5, 5, 0.52, 1, "$2(\\Delta f + f_m)$"]] } }),
+      ]),
+
+      { kind: "visual", part: P3, title: "The spectrum and Carson's band",
         blocks: [
-          T("The <b>instantaneous frequency</b> $f_i(t)$ in Hz is the rate of change of the angle, divided by $2\\pi$:"),
-          M("f_i(t) = f_c + \\frac{1}{2\\pi}\\frac{d\\phi(t)}{dt}"),
-          L([
-            "For a constant phase, $f_i(t) = f_c$: the plain carrier.",
-            "A phase that grows with time raises the frequency. A phase that falls lowers the frequency.",
-            "A PMU (phasor measurement unit) in a substation finds the grid frequency in the same way: from how fast the phase angle of the voltage phasor changes.",
-          ]),
+          T("Carson's band is $2(\\beta + 1)f_m$ wide. Nearly all the power of the FM signal is inside it."),
+          W("besselSpec", { beta: 4 }),
+          T("On the website, the slider changes $\\beta$. The lines move outwards, and the band grows with them."),
         ] },
 
-      { kind: "concept", part: P1, title: "Phase modulation (PM)",
-        blocks: [
-          T("In PM, the phase is proportional to the message:"),
-          M("s_{\\text{PM}}(t) = A_c\\cos\\big[2\\pi f_c t + k_p\\,m(t)\\big]"),
-          L([
-            "$k_p$ is the <b>phase sensitivity</b> in rad/V.",
-            "The <b>peak phase deviation</b> is $\\Delta\\phi = k_p|m(t)|_{\\max}$ in rad.",
-            "The frequency of PM is highest where $m(t)$ rises fastest, because there the phase grows fastest.",
-          ]),
-        ] },
+      concept(P3, "Narrowband FM looks like AM", [
+        FL([
+          ["Small phase", T("Below about $\\beta = 0.3$, the phase $\\phi$ is small. Then $\\cos\\phi \\approx 1$ and $\\sin\\phi \\approx \\phi$."), rule("\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"), "s(t) \\approx \\cH{A_c}\\cos(2\\pi\\cT{f_c}t) - \\cH{A_c}\\cS{\\phi(t)}\\sin(2\\pi\\cT{f_c}t)"],
+          ["Two lines", T("With $\\phi(t) = \\beta\\sin(2\\pi f_mt)$, the product of the two sines gives two lines at $f_c \\pm f_m$, each with half of $\\beta A_c$.")],
+        ], { labelw: 132, frag: false, gap: 12 }),
+        KEY("\\text{narrowband FM: } \\cT{B_T} \\approx 2\\cT{f_m}, \\text{ the same as AM}"),
+        T("Drawn as phasors, the side lines have another direction. In AM they change the length of the sum. In FM they turn it, and its length stays almost constant."),
+      ], [
+        T("AM"), W("sidePhasor", { mode: "am", w: FW, h: 186 }),
+        T("Narrowband FM"), W("sidePhasor", { mode: "fm", w: FW, h: 186 }),
+      ]),
 
-      { kind: "concept", part: P1, title: "Frequency modulation (FM)",
-        blocks: [
-          T("In FM, the instantaneous frequency is the carrier frequency plus a part proportional to the message:"),
-          M("f_i(t) = f_c + k_f\\,m(t)"),
-          L([
-            "$k_f$ is the <b>frequency sensitivity</b> in Hz/V.",
-            "The <b>peak frequency deviation</b> is $\\Delta f = k_f|m(t)|_{\\max}$ in Hz. The frequency swings between $f_c - \\Delta f$ and $f_c + \\Delta f$.",
-            "The frequency of FM is highest where $m(t)$ is largest.",
-            "The amplitude $A_c$ does not change, so the transmitted power does not depend on the message.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P1, title: "FM and PM of a tone",
-        blocks: [
-          T("The carrier is at 12 kHz. FM: $f_i$ is highest at the peaks of $m(t)$. PM: $f_i$ is highest where $m(t)$ rises fastest."),
-          W("fmpm", { start: "tone", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P1, title: "FM and PM of a triangle wave",
-        blocks: [
-          T("FM: $f_i$ rises and falls with $m(t)$. PM: the phase changes at a constant rate on each slope, so there is one frequency on the rising slope and another on the falling slope."),
-          W("fmpm", { start: "tri", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P1, title: "FM and PM of a square wave",
-        blocks: [
-          T("FM: one frequency for each level, as in FSK (frequency-shift keying). PM: the phase jumps by 180° at each step (red dots), as in PSK (phase-shift keying)."),
-          W("fmpm", { start: "sq", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P1, title: "FM and PM of three messages",
-        blocks: [
-          T("One period of each message, with its FM signal and its PM signal on the same 12 kHz carrier."),
-          W("fmpm", { all: true }),
-        ] },
-
-      { kind: "concept", part: P1, title: "FM and PM are related",
-        blocks: [L([
-          "The frequency is the rate of change of the phase. So FM of a message is PM of its integral, and PM of a message is FM of its derivative.",
-          "An integrator before a phase modulator therefore makes FM. A differentiator before a frequency modulator makes PM.",
-          "The modulated signal alone does not show whether it is FM or PM. The message must be known.",
-          "FM and PM have the same rules for the spectrum and the bandwidth. Most of this chapter uses FM.",
-        ])] },
-
-      { kind: "example", part: P1, title: "Example: frequency deviation",
-        top: [T("An FM transmitter has $f_c = 98.5\\MHz$ and $k_f = 15$ kHz/V. The message is $m(t) = 5\\cos(2\\pi \\cdot 1000t)$ V. Find $\\Delta f$ and the range of $f_i(t)$.")],
-        blocks: [EX([
-          ["Given", "$f_c = 98.5\\MHz$, $k_f = 15$ kHz/V, $|m(t)|_{\\max} = 5$ V"],
-          ["Find", "the peak frequency deviation $\\Delta f$ and the range of $f_i(t)$"],
-          ["Model", "$\\Delta f = k_f|m(t)|_{\\max}$, and $f_i$ swings from $f_c - \\Delta f$ to $f_c + \\Delta f$"],
-          ["Solve", "$\\Delta f = 15 \\times 5 = 75\\kHz$. $f_i$ goes from $98.5 - 0.075 = 98.425\\MHz$ to $98.5 + 0.075 = 98.575\\MHz$."],
-          ["Check", "75 kHz is the largest deviation used in FM broadcasting. It is less than 0.1 % of $f_c$."],
-        ])] },
-
-      { kind: "example", part: P1, title: "More examples: frequency deviation",
-        blocks: [EX([
-          ["(a)", "A square wave between −1 V and +1 V, $k_f = 25$ kHz/V and $f_c = 100\\MHz$: $\\Delta f = 25 \\times 1 = 25\\kHz$, so the two frequencies are 99.975 MHz and 100.025 MHz."],
-          ["(b)", "A two-way radio needs $\\Delta f = 2.5\\kHz$, and $k_f = 5$ kHz/V. The peak message voltage is $2.5/5 = 0.5$ V."],
-          ["(c)", "A PM transmitter has $k_p = 2$ rad/V and a peak message of 1.5 V: $\\Delta\\phi = 2 \\times 1.5 = 3$ rad, which is 172°."],
-          ["(d)", "A PMU (phasor measurement unit) sees the phase angle of the grid voltage grow by 36° each second, which is 0.1 cycle per second. The frequency is $50 + 0.1 = 50.1\\Hz$."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P1, title: "Practice: frequency deviation",
-        top: [T("An FM transmitter has $f_c = 10\\MHz$ and $k_f = 4$ kHz/V. The message is $m(t) = 3\\cos(2\\pi \\cdot 500t)$ V. Find $\\Delta f$ and the range of $f_i(t)$.")],
-        answer: [EX([
-          ["Given", "$f_c = 10\\MHz$, $k_f = 4$ kHz/V, $|m(t)|_{\\max} = 3$ V"],
-          ["Find", "$\\Delta f$ and the range of $f_i(t)$"],
-          ["Model", "$\\Delta f = k_f|m(t)|_{\\max}$; $f_i$ goes from $f_c - \\Delta f$ to $f_c + \\Delta f$"],
-          ["Solve", "$\\Delta f = 4 \\times 3 = 12\\kHz$; $f_i$ goes from 9.988 MHz to 10.012 MHz"],
-          ["Check", "The unit is hertz. In FM, the tone frequency, 500 Hz, does not change $\\Delta f$."],
-        ])] },
-
-      { kind: "practice", part: P1, title: "Practice: frequency sensitivity",
-        top: [T("A tone with a peak of 2 V makes an FM signal swing from 99.97 MHz to 100.03 MHz. Find $k_f$, and the deviation when the tone peak is 1.5 V.")],
-        answer: [EX([
-          ["Given", "$f_i$ from 99.97 MHz to 100.03 MHz at $A_m = 2$ V; the new $A_m = 1.5$ V"],
-          ["Find", "$k_f$, and $\\Delta f$ at 1.5 V"],
-          ["Model", "$\\Delta f$ is half the swing; $k_f = \\Delta f/A_m$; then $\\Delta f = k_f A_m$ for the new tone"],
-          ["Solve", "$\\Delta f = (100.03 - 99.97)/2 = 0.03\\MHz = 30\\kHz$; $k_f = 30/2 = 15$ kHz/V; at 1.5 V, $\\Delta f = 15 \\times 1.5 = 22.5\\kHz$"],
-          ["Check", "The unit of $k_f$ is kHz/V. A smaller message gives a smaller deviation around the same $f_c = 100\\MHz$."],
-        ])] },
-
-      /* ---------------- 2. Modulation index ---------------- */
-      { kind: "concept", part: P2, title: "FM with one tone",
-        blocks: [
-          T("For the tone $m(t) = A_m\\cos(2\\pi f_m t)$, FM gives $\\Delta f = k_f A_m$ and the signal"),
-          M("s(t) = A_c\\cos\\big[2\\pi f_c t + \\beta\\sin(2\\pi f_m t)\\big], \\qquad \\beta = \\frac{\\Delta f}{f_m}"),
-          L([
-            "$\\beta$ is the <b>modulation index</b>. It is the peak phase deviation in rad, and it has no unit.",
-            "$\\Delta f$ depends only on the tone amplitude $A_m$. $\\beta$ depends on $A_m$ and on the tone frequency $f_m$.",
-            "A large $\\beta$ means that the frequency swings far compared with the tone frequency.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P2, title: "PM with one tone",
-        blocks: [
-          T("For the same tone, PM gives the phase $k_p A_m\\cos(2\\pi f_m t)$:"),
-          M("s(t) = A_c\\cos\\big[2\\pi f_c t + \\beta\\cos(2\\pi f_m t)\\big], \\qquad \\beta = k_p A_m"),
-          L([
-            "In PM, $\\beta$ does not depend on the tone frequency $f_m$.",
-            "In FM and in PM, the peak frequency deviation is $\\Delta f = \\beta f_m$.",
-            "So in PM, a higher tone frequency gives a larger $\\Delta f$.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P2, title: "Tone FM: a 1 kHz tone",
-        blocks: [
-          T("Top: the instantaneous frequency swings 4 kHz above and below $f_c$ = 16 kHz, once each millisecond. Bottom: the FM signal."),
-          W("fmTone", { df: 4, fm: 1, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P2, title: "Tone FM: a 2 kHz tone",
-        blocks: [
-          T("The same deviation with a tone twice as fast. The frequency swings as far, but twice as often, so $\\beta$ is half as large."),
-          W("fmTone", { df: 4, fm: 2, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P2, title: "Two tones with the same deviation",
-        blocks: [
-          T("Orange: $f_i(t)$ for the 1 kHz tone, $\\beta = 4$. Purple: for the 2 kHz tone, $\\beta = 2$. Both swing between 12 kHz and 20 kHz."),
-          W("fmTone", { df: 4, all: [1, 2] }),
-        ] },
-
-      { kind: "example", part: P2, title: "Example: the FM equation",
-        top: [T("Write the FM signal for $A_c = 10$ V, $f_c = 90\\MHz$, a tone with $f_m = 3\\kHz$, and $\\Delta f = 15\\kHz$.")],
-        blocks: [EX([
-          ["Given", "$A_c = 10$ V, $f_c = 90\\MHz$, $f_m = 3\\kHz$, $\\Delta f = 15\\kHz$"],
-          ["Find", "the modulation index $\\beta$ and $s(t)$"],
-          ["Model", "$\\beta = \\Delta f/f_m$ and $s(t) = A_c\\cos[2\\pi f_c t + \\beta\\sin(2\\pi f_m t)]$"],
-          ["Solve", M(["\\beta = \\frac{15}{3} = 5",
-            "s(t) = 10\\cos\\big[2\\pi \\cdot 90 \\times 10^6\\, t + 5\\sin(2\\pi \\cdot 3000t)\\big]\\V"])],
-          ["Check", "$\\beta$ has no unit. The frequency of $s(t)$ goes from 89.985 MHz to 90.015 MHz."],
-        ])] },
-
-      { kind: "example", part: P2, title: "More examples: modulation index",
-        blocks: [EX([
-          ["(a)", "FM broadcasting uses $\\Delta f = 75\\kHz$. For a 15 kHz tone, $\\beta = 75/15 = 5$. For a 1 kHz tone, $\\beta = 75$."],
-          ["(b)", "$s(t) = 8\\cos[2\\pi \\cdot 10^8 t + 3\\sin(2\\pi \\cdot 2000t)]$ V is FM with $A_c = 8$ V, $f_c = 100\\MHz$, $\\beta = 3$ and $f_m = 2\\kHz$, so $\\Delta f = 3 \\times 2 = 6\\kHz$."],
-          ["(c)", "PM with $k_p = 2.5$ rad/V and a tone of 2 V at 1.5 kHz: $\\beta = 2.5 \\times 2 = 5$ rad, and $\\Delta f = 5 \\times 1.5 = 7.5\\kHz$."],
-          ["(d)", "A two-way radio with $\\Delta f = 2.5\\kHz$ and a 1 kHz tone has $\\beta = 2.5/1 = 2.5$."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P2, title: "Practice: modulation index",
-        top: [T("The message $m(t) = 3\\cos(2\\pi \\cdot 5000t)$ V drives an FM transmitter with $k_f = 10$ kHz/V, $A_c = 4$ V and $f_c = 100\\MHz$. Find $\\beta$ and write $s(t)$.")],
-        answer: [EX([
-          ["Given", "$A_m = 3$ V, $f_m = 5\\kHz$, $k_f = 10$ kHz/V, $A_c = 4$ V, $f_c = 100\\MHz$"],
-          ["Find", "$\\beta$ and $s(t)$"],
-          ["Model", "$\\Delta f = k_f A_m$, $\\beta = \\Delta f/f_m$ and $s(t) = A_c\\cos[2\\pi f_c t + \\beta\\sin(2\\pi f_m t)]$"],
-          ["Solve", "$\\Delta f = 10 \\times 3 = 30\\kHz$, $\\beta = 30/5 = 6$, $s(t) = 4\\cos[2\\pi \\cdot 10^8 t + 6\\sin(2\\pi \\cdot 5000t)]$ V"],
-          ["Check", "$\\beta$ has no unit. The frequency swings from 99.97 MHz to 100.03 MHz."],
-        ])] },
-
-      { kind: "practice", part: P2, title: "Practice: reading an FM signal",
-        top: [T("An FM signal is $s(t) = 5\\cos[2\\pi \\cdot 1.2 \\times 10^8 t + 4\\sin(2\\pi \\cdot 2500t)]$ V. The message tone has a peak of 2 V. Find $\\Delta f$, $k_f$ and the range of $f_i(t)$.")],
-        answer: [EX([
-          ["Given", "$A_c = 5$ V, $f_c = 120\\MHz$, $\\beta = 4$, $f_m = 2.5\\kHz$, $A_m = 2$ V"],
-          ["Find", "$\\Delta f$, $k_f$ and the range of $f_i(t)$"],
-          ["Model", "$\\Delta f = \\beta f_m$, $k_f = \\Delta f/A_m$, and $f_i$ goes from $f_c - \\Delta f$ to $f_c + \\Delta f$"],
-          ["Solve", "$\\Delta f = 4 \\times 2.5 = 10\\kHz$; $k_f = 10/2 = 5$ kHz/V; $f_i$ goes from 119.99 MHz to 120.01 MHz"],
-          ["Check", "$\\beta$ is the number in front of the sine. It has no unit, so $\\beta f_m$ is in hertz."],
-        ])] },
-
-      { kind: "concept", part: P2, title: "FM and PM: the effect of the tone",
-        blocks: [
-          T("A change of the tone amplitude $A_m$ or of the tone frequency $f_m$ has a different effect in FM and in PM:"),
-          TB(["", "FM", "PM"], [
-            ["$\\Delta f$", "$k_f A_m$", "$k_p A_m f_m$"],
-            ["$\\beta$", "$k_f A_m/f_m$", "$k_p A_m$"],
-            ["$A_m$ doubles", "$\\Delta f$ and $\\beta$ double", "$\\Delta f$ and $\\beta$ double"],
-            ["$f_m$ doubles", "$\\Delta f$ stays, $\\beta$ halves", "$\\Delta f$ doubles, $\\beta$ stays"],
-          ], { widths: [260, null, null], full: true }),
-        ] },
-
-      { kind: "concept", part: P2, title: "Choosing FM or PM",
-        blocks: [
-          TB(["", "FM", "PM"], [
-            ["The message sets", "the frequency", "the phase"],
-            ["$\\Delta f$ for a faster tone", "stays the same", "grows with $f_m$"],
-            ["Bandwidth for high tones", "about the same", "wider"],
-            ["Digital form", "FSK (frequency-shift keying)", "PSK (phase-shift keying)"],
-            ["Typical use", "FM broadcasting, two-way radio", "PSK for data: Wi-Fi, satellites"],
-          ], { widths: [330, null, null], full: true }),
-          T("Choose FM for analog speech and music, because its bandwidth does not grow with the message frequency. Choose PM mainly in its digital form, PSK, for data (Chapter 9)."),
-        ] },
-
-      { kind: "practice", part: P2, title: "Practice: choose FM or PM",
-        blocks: [
-          Q("A message has tones from 300 Hz to 3 kHz, all with the same amplitude. A PM transmitter gives $\\beta = 2$ for every tone. Which tone gives the largest $\\Delta f$?", [
-            "300 Hz", "1 kHz", "3 kHz", "all the same",
-          ], 2),
-          Q("An FM and a PM transmitter both give $\\Delta f = 4\\kHz$ for a 1 kHz tone. The tone changes to 4 kHz with the same amplitude. Which signal now has $\\Delta f = 16\\kHz$?", [
-            "the FM signal", "the PM signal", "both signals", "neither signal",
-          ], 1),
-        ] },
-
-      /* ---------------- 3. Spectrum and bandwidth ---------------- */
-      { kind: "concept", part: P3, title: "Narrowband FM",
-        blocks: [L([
-          "When $\\beta$ is small, below about 0.3, tone FM has only a carrier and one pair of side frequencies, at $f_c - f_m$ and $f_c + f_m$.",
-          "Each side frequency has the amplitude $\\beta A_c/2$. This is <b>narrowband FM</b> (NBFM).",
-          "The spectrum looks like AM, and the bandwidth is the same: $B_T = 2f_m$.",
-          "The difference is the phase of the side frequencies. In AM they change the length of the carrier phasor. In NBFM they turn it.",
-        ])] },
-
-      { kind: "visual", part: P3, title: "AM phasors",
-        blocks: [
-          T("Purple: the carrier. Green: the two side-frequency phasors, which turn in opposite directions. Blue: their sum. In AM, the sum stays on the carrier line, so the amplitude changes."),
-          W("nbfmPhasor", { mode: "am", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P3, title: "Narrowband FM phasors",
-        blocks: [
-          T("In NBFM (narrowband FM), one side frequency has the opposite sign. The sum of the two is at 90° to the carrier, so the phase changes and the amplitude stays almost constant."),
-          W("nbfmPhasor", { mode: "fm", fixed: true }),
-        ] },
-
-      { kind: "visual", part: P3, title: "AM and narrowband FM phasors together",
-        blocks: [
-          T("The same side frequencies in both. Left: in AM, the sum moves along the carrier line. Right: in NBFM, it moves at 90° to the carrier line."),
-          W("nbfmPhasor", { all: true }),
-        ] },
-
-      { kind: "concept", part: P3, title: "Wideband FM",
-        blocks: [L([
-          "When $\\beta$ is larger than about 1, tone FM has many side frequencies, at $f_c \\pm f_m$, $f_c \\pm 2f_m$, $f_c \\pm 3f_m$ and so on. This is <b>wideband FM</b> (WBFM).",
-          "The line at $f_c + nf_m$ has the amplitude $A_c|J_n(\\beta)|$. $J_n(\\beta)$ is a <b>Bessel function</b>: read its value from a table.",
-          "The lines at $f_c + nf_m$ and $f_c - nf_m$ have the same amplitude.",
-          "The lines with $n$ larger than $\\beta + 1$ are very small.",
-        ])] },
-
-      { kind: "concept", part: P3, title: "Carson's rule",
-        blocks: [
-          T("<b>Carson's rule</b> gives the bandwidth that holds about 98 % of the power of an FM signal:"),
-          M("B_T \\approx 2(\\Delta f + f_m) = 2f_m(\\beta + 1)"),
-          L([
-            "For a message with the highest frequency $W$, $B_T \\approx 2(\\Delta f + W)$. The ratio $D = \\Delta f/W$ is the <b>deviation ratio</b>.",
-            "NBFM (narrowband FM), $\\beta \\ll 1$: $B_T \\approx 2f_m$, the same as AM.",
-            "WBFM (wideband FM), $\\beta \\gg 1$: $B_T \\approx 2\\Delta f$. The deviation sets the bandwidth.",
-          ]),
-        ] },
-
-      { kind: "visual", part: P3, title: "The spectrum of narrowband FM",
-        blocks: [
-          T("Tone FM with $\\beta = 0.25$. Line $n$ is at $f_c + nf_m$, and its height is $|J_n(\\beta)|$. Green: Carson's bandwidth. Only the carrier and one pair of lines are visible."),
-          W("besselSpec", { beta: 0.25, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P3, title: "The carrier null",
-        blocks: [
-          T("With $\\beta = 2.405$, the carrier line is zero, and all the power is in the side frequencies. This <b>carrier null</b> is used to measure $\\Delta f$."),
-          W("besselSpec", { beta: 2.405, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P3, title: "The spectrum of wideband FM",
-        blocks: [
-          T("With $\\beta = 5$, large lines reach $n = \\pm 6$. Some lines inside the band, such as $n = \\pm 2$, are small: the power moves between the lines as $\\beta$ changes."),
-          W("besselSpec", { beta: 5, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P3, title: "Narrowband and wideband FM together",
-        blocks: [
-          T("The same tone frequency with three values of $\\beta$. A larger $\\beta$ spreads the power over more lines and a wider band."),
-          W("besselSpec", { all: [0.25, 2.405, 5] }),
-        ] },
-
-      { kind: "concept", part: P3, title: "Table of Bessel functions",
-        blocks: [
-          T("Values of $J_n(\\beta)$. A negative value means that the line has the phase 180°."),
-          TB(["$\\beta$", "$J_0$", "$J_1$", "$J_2$", "$J_3$", "$J_4$", "$J_5$"], [
-            ["0.25", "0.984", "0.124", "0.008", "0.000", "0.000", "0.000"],
-            ["0.5", "0.938", "0.242", "0.031", "0.003", "0.000", "0.000"],
-            ["1", "0.765", "0.440", "0.115", "0.020", "0.002", "0.000"],
-            ["2", "0.224", "0.577", "0.353", "0.129", "0.034", "0.007"],
-            ["2.405", "0", "0.519", "0.432", "0.199", "0.065", "0.016"],
-            ["3", "−0.260", "0.339", "0.486", "0.309", "0.132", "0.043"],
-            ["5", "−0.178", "−0.328", "0.047", "0.365", "0.391", "0.261"],
-          ], { center: [0, 1, 2, 3, 4, 5, 6], full: true }),
-        ] },
-
-      { kind: "concept", part: P3, title: "Power of an FM signal",
-        blocks: [
-          T("The amplitude of an FM signal is always $A_c$, so its power in a resistance $R$ does not depend on the message:"),
-          M("P_T = \\frac{A_c^2}{2R}"),
-          L([
-            "The modulation only moves power from the carrier to the side frequencies.",
-            "The line $n$ has the power $J_n^2(\\beta)\\,P_T$.",
-            "At the carrier null, $\\beta = 2.405$, all the power is in the side frequencies.",
-          ]),
-        ] },
-
-      { kind: "example", part: P3, title: "Example: the lines of an FM spectrum",
-        top: [T("Tone FM with $A_c = 10$ V, $\\beta = 2$ and $f_m = 5\\kHz$ is sent into $R = 50$ Ω. Find the amplitudes of the carrier and of the first three pairs of side frequencies, and the power in the carrier and in the side frequencies.")],
-        blocks: [EX([
-          ["Given", "$A_c = 10$ V, $\\beta = 2$, $f_m = 5\\kHz$, $R = 50$ Ω"],
-          ["Find", "the line amplitudes for $n$ = 0 to 3, the carrier power and the side-frequency power"],
-          ["Model", "Row $\\beta = 2$ of the Bessel table: 0.224, 0.577, 0.353, 0.129, times $A_c$. $P_T = A_c^2/(2R)$; the carrier has $J_0^2 P_T$, and the side frequencies have the rest."],
-          ["Solve", "2.24 V at $f_c$; 5.77 V at $\\pm 5\\kHz$; 3.53 V at $\\pm 10\\kHz$; 1.29 V at $\\pm 15\\kHz$. $P_T = 10^2/100 = 1$ W; carrier $0.224^2 \\times 1 = 0.05$ W; side frequencies $1 - 0.05 = 0.95$ W."],
-          ["Check", "95 % of the power is in the side frequencies, which carry the message. The total stays 1 W for every $\\beta$."],
-        ])] },
-
-      { kind: "example", part: P3, title: "More examples: the Bessel table",
-        blocks: [EX([
-          ["(a)", "$A_c = 10$ V and $\\beta = 0.5$: the carrier is $10 \\times 0.938 = 9.38$ V, the first pair 2.42 V, the second pair only 0.31 V. This is almost NBFM."],
-          ["(b)", "A 2 kHz tone is raised until the carrier line disappears for the first time. Then $\\beta = 2.405$, so $\\Delta f = 2.405 \\times 2 = 4.81\\kHz$."],
-          ["(c)", "$A_c = 20$ V into $R = 50$ Ω: $P_T = 20^2/(2 \\times 50) = 4$ W for every $\\beta$. At $\\beta = 2$, the carrier has $0.224^2 \\times 4 = 0.20$ W."],
-          ["(d)", "$A_c = 20$ V and $\\beta = 1$: 15.3 V, 8.80 V, 2.30 V and 0.39 V for $n$ = 0 to 3."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P3, title: "Practice: the lines of an FM spectrum",
-        top: [T("Tone FM with $A_c = 8$ V and $\\beta = 3$ is sent into $R = 50$ Ω. Find the amplitudes of the carrier and of the first two pairs of side frequencies, and the share of the power in the carrier.")],
-        answer: [EX([
-          ["Given", "$A_c = 8$ V, $\\beta = 3$, $R = 50$ Ω"],
-          ["Find", "$A_c|J_n(3)|$ for $n$ = 0, 1 and 2, and the carrier power as a share of $P_T$"],
-          ["Model", "Row $\\beta = 3$: $J_0 = -0.260$, $J_1 = 0.339$, $J_2 = 0.486$. $P_T = A_c^2/(2R)$, carrier $J_0^2 P_T$."],
-          ["Solve", "2.08 V, 2.71 V, 3.89 V; $P_T = 8^2/100 = 0.64$ W; carrier $0.260^2 \\times 0.64 = 0.043$ W, which is 6.8 %"],
-          ["Check", "$J_0$ is negative, so the carrier line has the phase 180°. More than 93 % of the power is in the side frequencies."],
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: the carrier null",
-        top: [T("A 3 kHz tone drives an FM transmitter. As the tone is raised, the carrier line disappears for the first time at a peak of 1.2 V. Find $\\Delta f$ and $k_f$, and $\\beta$ for a peak of 2 V.")],
-        answer: [EX([
-          ["Given", "$f_m = 3\\kHz$; the first carrier null at $A_m = 1.2$ V; the new $A_m = 2$ V"],
-          ["Find", "$\\Delta f$ and $k_f$ at the null, and $\\beta$ at 2 V"],
-          ["Model", "At the first null, $\\beta = 2.405$, so $\\Delta f = 2.405 f_m$. Then $k_f = \\Delta f/A_m$ and $\\beta = k_f A_m/f_m$."],
-          ["Solve", "$\\Delta f = 2.405 \\times 3 = 7.22\\kHz$; $k_f = 7.22/1.2 = 6.01$ kHz/V; at 2 V, $\\Delta f = 12.0\\kHz$ and $\\beta = 12.0/3 = 4.0$"],
-          ["Check", "In FM, $\\beta$ grows in proportion to $A_m$: $2.405 \\times 2/1.2 = 4.0$."],
-        ])] },
-
-      { kind: "example", part: P3, title: "Example: Carson's rule",
-        top: [T("An FM broadcasting transmitter has $k_f = 25$ kHz/V. The audio has a peak of 3 V and frequencies up to $W = 15\\kHz$. Find $\\Delta f$, the deviation ratio $D$ and the bandwidth $B_T$.")],
-        blocks: [EX([
-          ["Given", "$k_f = 25$ kHz/V, $|m(t)|_{\\max} = 3$ V, $W = 15\\kHz$"],
-          ["Find", "$\\Delta f$, $D$ and $B_T$"],
-          ["Model", "$\\Delta f = k_f|m(t)|_{\\max}$, $D = \\Delta f/W$ and Carson's rule $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "$\\Delta f = 25 \\times 3 = 75\\kHz$; $D = 75/15 = 5$; $B_T = 2(75 + 15) = 180\\kHz$"],
-          ["Check", "This is wideband FM. One station needs about 200 kHz, the space of about 20 AM stations of 9 kHz."],
-        ])] },
-
-      { kind: "example", part: P3, title: "More examples: Carson's rule",
-        blocks: [EX([
-          ["(a)", "$\\Delta f = 30\\kHz$ and $f_m = 10\\kHz$: $\\beta = 3$ and $B_T = 2(30 + 10) = 80\\kHz$."],
-          ["(b)", "An older two-way radio in 25 kHz channels uses $\\Delta f = 5\\kHz$ and $W = 3\\kHz$: $B_T = 2(5 + 3) = 16\\kHz$."],
-          ["(c)", "NBFM with $\\Delta f = 0.5\\kHz$ and $W = 3\\kHz$: $B_T = 2(0.5 + 3) = 7\\kHz$, close to $2W = 6\\kHz$."],
-          ["(d)", "Analog TV sound in the United States used $\\Delta f = 25\\kHz$ and $W = 15\\kHz$: $B_T = 2(25 + 15) = 80\\kHz$."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P3, title: "Practice: a two-way radio channel",
-        top: [T("The field crews of a power utility use two-way radios with $\\Delta f = 2.5\\kHz$ and speech up to 3 kHz. Each channel is 12.5 kHz wide. Does the FM signal fit in the channel?")],
-        answer: [EX([
-          ["Given", "$\\Delta f = 2.5\\kHz$, $W = 3\\kHz$, a channel 12.5 kHz wide"],
-          ["Find", "$B_T$, and compare it with 12.5 kHz"],
-          ["Model", "Carson's rule $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "$B_T = 2(2.5 + 3) = 11\\kHz$, and 11 kHz < 12.5 kHz"],
-          ["Check", "The signal fits. The 1.5 kHz left over is a guard band between neighbouring channels."],
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: the largest message for a channel",
-        top: [T("An FM transmitter has $k_f = 5$ kHz/V and audio up to $W = 15\\kHz$. Its signal must fit in a channel 200 kHz wide. Find the largest peak message voltage.")],
-        answer: [EX([
-          ["Given", "$k_f = 5$ kHz/V, $W = 15\\kHz$, $B_T \\le 200\\kHz$"],
-          ["Find", "the largest $|m(t)|_{\\max}$"],
-          ["Model", "Carson's rule $B_T \\approx 2(\\Delta f + W)$ gives the largest $\\Delta f$; then $|m(t)|_{\\max} = \\Delta f/k_f$"],
-          ["Solve", "$\\Delta f = 200/2 - 15 = 85\\kHz$; $|m(t)|_{\\max} = 85/5 = 17$ V"],
-          ["Check", "With 17 V, $B_T = 2(85 + 15) = 200\\kHz$, exactly the channel. A larger message would spill into the next channel."],
-        ])] },
-
-      { kind: "concept", part: P3, title: "Narrowband or wideband FM?",
+      { kind: "concept", part: P3, title: "Narrowband FM or wideband FM",
         blocks: [
           TB(["", "Narrowband FM", "Wideband FM"], [
-            ["$\\beta$ or $D$", "below about 1", "well above 1, such as 5"],
-            ["Bandwidth", "about $2W$: 11 kHz for speech", "about $2\\Delta f$: 180 kHz for music"],
-            ["Noise", "somewhat better than AM", "much better than AM"],
-            ["Channels in 1 MHz", "80 channels of 12.5 kHz", "5 stations of 200 kHz"],
-            ["Typical use", "two-way radio, utility data radio", "FM broadcasting, wireless microphones"],
-          ], { widths: [300, null, null], full: true }),
-          T("Choose narrowband FM when many users must share a band and speech quality is enough. Choose wideband FM when sound quality matters and the band has room."),
+            ["Example", "Two-way radio: $\\Delta f = 2.5$ kHz, speech up to 3 kHz", "FM radio: $\\Delta f = 75$ kHz, music up to 15 kHz"],
+            ["$\\beta = \\Delta f/f_m$", "2.5/3 = 0.83", "75/15 = 5"],
+            ["$B_T = 2(\\Delta f + f_m)$", "2(2.5 + 3) = 11 kHz", "2(75 + 15) = 180 kHz"],
+            ["Channels in 1 MHz", "1000/12.5 = 80 channels of 12.5 kHz", "1000/200 = 5 channels of 200 kHz"],
+            ["Noise", "a little better than AM", "much better than AM"],
+            ["Other uses", "radio links for meters and switches", "wireless microphones"],
+          ], { full: true, widths: [246, null, null] }),
+          T("Choose narrowband FM when many users must share a band and speech or slow data is enough."),
+          T("Choose wideband FM when the sound must be good and the band has room."),
         ] },
 
-      { kind: "practice", part: P3, title: "Practice: choose NBFM or WBFM",
+      example(P3, "Example: the band of an FM radio station", "An FM station uses the largest $\\Delta f$ that is allowed, <b class='c1'>75 kHz</b>. The music goes up to <b class='c1'>15 kHz</b>.", "$\\beta$ and $B_T$", [
+        ["Variables", T("$\\Delta f = 75$ kHz, $f_m = 15$ kHz (the highest frequency)")],
+        ["Equation", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}}, \\qquad \\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m})"],
+        ["Substitute", "\\cS{\\beta} = \\dfrac{75}{15}, \\qquad \\cT{B_T} = 2(75 + 15)"],
+        ["Calculate", "\\cS{\\beta} = \\cS{5}, \\qquad \\cT{B_T} = \\cT{180}\\ \\text{kHz}"],
+        ["ans", T("180 kHz: as wide as 180/9 = 20 AM channels of 9 kHz")],
+      ], lines(5, { h: 270, t: 70, b: 42, carson: true, ticks: [[-6, blue("−90")], [0, blue("$f_c$")], [6, blue("+90")]], more: { xlabel: "kHz", pad: { l: 10, r: 60, t: 70, b: 42 }, spans: [[-6, 6, 0.47, 1, "180 kHz"]] } }), { show: [[0, 4]] }),
+
+      example(P3, "Example: a higher tone in PM and in FM", "$s(t) = 8\\cos\\big(10^6\\pi t + 3\\cos(8000\\pi t)\\big)$ V is a PM signal. Then the tone changes to <b class='c1'>8 kHz</b> with the same voltage.", "$B_T$ before and after", [
+        ["Variables", T("$\\beta = 3$ rad, $f_m = 8000\\pi/(2\\pi) = 4$ kHz")],
+        ["Equation", "\\cT{B_T} = 2(\\cS{\\beta} + 1)\\cT{f_m}"],
+        ["Before", "\\cT{B_T} = 2(3 + 1) \\times 4 = \\cT{32}\\ \\text{kHz}"],
+        ["After, PM", T("$\\beta = k_pA_m$ stays 3:"), "\\cT{B_T} = 2(3 + 1) \\times 8 = \\cT{64}\\ \\text{kHz}"],
+        ["After, FM", T("$\\Delta f = 3 \\times 4 = 12$ kHz would stay:"), "\\cT{B_T} = 2(12 + 8) = \\cT{40}\\ \\text{kHz}"],
+        ["ans", T("From 32 to 64 kHz. FM needs only 40 kHz.")],
+      ], plot({ h: 300, x: [0, 10], y: [0, 88], xaxis: "bottom", xticks: [0, 4, 8], yticks: [32, 40, 64], xlabel: "$f_m$ (kHz)", ylabel: "$B_T$ (kHz)", pad: { l: 52, r: 112, t: 34, b: 42 }, curves: [{ f: (x) => 8 * x, cls: "s4" }, { f: (x) => 2 * (12 + x), cls: "s1" }], dots: [[4, 32, "f0 s0"], [8, 64, "f4 s4"], [8, 40, "f1 s1"]], labels: [[7.4, 66, "PM", "br", "c4"], [10, 40, "FM", "tr", "c1"]] }), { gap: 8, show: [[0, 5]] }),
+
+      practice(P3, "Practice: new narrow radio channels", "The two-way radios of an electricity company use $\\Delta f = 5$ kHz, and speech goes up to 3 kHz. The authority now divides the old channels of 25 kHz into channels of 12.5 kHz. Show that the old radios do not fit. The new signal may be 11 kHz wide. Which $\\Delta f$ is allowed? By how many decibels must the message voltage at the modulator fall?", [
+        ["Equation", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) \\;\\Rightarrow\\; \\cT{\\Delta f} = \\dfrac{\\cT{B_T}}{2} - \\cT{f_m}"],
+        ["Old signal", "\\cT{B_T} = 2(5 + 3) = \\cT{16}\\ \\text{kHz} > 12.5\\ \\text{kHz}"],
+        ["New signal", "\\cT{\\Delta f} = \\dfrac{11}{2} - 3 = \\cT{2.5}\\ \\text{kHz}"],
+        ["Voltage", T("$\\Delta f = k_fA_m$, so $A_m$ falls to 2.5/5 = 0.5:"), "20\\log_{10} 0.5 = \\cH{-6}\\ \\text{dB}"],
+        ["ans", T("$\\Delta f = 2.5$ kHz: 6 dB less voltage")],
+      ], plot({ h: 250, x: [-14, 14], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[-12.5, blue("−12.5")], [0, blue("$f_c$")], [12.5, blue("+12.5")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 30, b: 42 }, curves: [{ f: () => 1, x: [-12.5, 12.5], n: 2, cls: "none", fill: "f1" }, { f: (x) => (x > 0 ? 1 : 0), x: [0, 1e-6], n: 2, cls: "s1 pl-dash" }], spans: [[-12.5, 12.5, 1.15, 1, "old: 25 kHz"]], labels: [[-6.25, 0.5, "new", "c", "c1"], [6.25, 0.5, "new", "c", "c1"]] }), { labelw: 136, gap: 10 }),
+
+      practice(P3, "Practice: a measured bandwidth", "An engineer sends a tone of 5 kHz through an FM transmitter. A spectrum analyser shows that the signal is 70 kHz wide. Find $\\Delta f$ and $\\beta$. The tone changes to 10 kHz with the same voltage. How wide is the signal now? How wide would it be if the transmitter used PM?", [
+        ["Equation", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) \\;\\Rightarrow\\; \\cT{\\Delta f} = \\dfrac{\\cT{B_T}}{2} - \\cT{f_m}"],
+        ["Calculate", "\\cT{\\Delta f} = \\dfrac{70}{2} - 5 = \\cT{30}\\ \\text{kHz}, \\quad \\cS{\\beta} = \\dfrac{30}{5} = \\cS{6}"],
+        ["FM", T("Same voltage: $\\Delta f$ stays 30 kHz."), "\\cT{B_T} = 2(30 + 10) = \\cT{80}\\ \\text{kHz}"],
+        ["PM", T("Same voltage: $\\beta$ stays 6."), "\\cT{B_T} = 2(6 + 1) \\times 10 = \\cT{140}\\ \\text{kHz}"],
+        ["ans", T("FM: 80 kHz. PM: 140 kHz")],
+      ], plot({ h: 230, x: [-42, 42], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[-35, blue("−35")], [0, blue("$f_c$")], [35, blue("+35")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 20, b: 42 }, curves: [{ f: () => 1, x: [-35, 35], n: 2, cls: "none", fill: "f1" }], spans: [[-35, 35, 1.12, 1, "70 kHz"]] }), { gap: 11 }),
+
+      practice(P3, "Practice: choose narrowband or wideband FM", "(a) A provincial electricity company needs 60 speech channels, and it has a band of 1 MHz.<br>(b) A concert hall needs wireless microphones for music up to 15 kHz. The sound must have little noise, and a free channel is 200 kHz wide. Choose narrowband or wideband FM for each one. Show with numbers that the signals fit.", [
+        ["", T("<b>Narrowband.</b> With $\\Delta f = 2.5$ kHz and speech up to 3 kHz, $B_T = 2(2.5 + 3) = 11$ kHz fits into 12.5 kHz. 60 × 12.5 = 750 kHz, less than 1 MHz. With wideband channels of 200 kHz, only 5 fit.")],
+        ["", T("<b>Wideband.</b> A large $\\Delta f$ gives little noise. The largest one is $\\Delta f = 200/2 - 15 = 85$ kHz. With 75 kHz, $B_T = 2(75 + 15) = 180$ kHz fits.")],
+      ], [
+        W("fmUse", { kind: "crew", w: FW, h: 150, label: "60 channels" }),
+        plot({ h: 170, x: [0, 220], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [200, blue("200")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 8, b: 42 }, curves: [{ f: () => 1, x: [0, 200], n: 2, cls: "none", fill: "f1" }], labels: [[100, 0.5, "free channel", "c", "c1"]] }),
+      ], { labelw: 0, letters: true, gap: 20 }),
+
+      selfStudy(concept(P3, "The heights of the FM lines", [
+        KEY("\\text{line } n \\text{ at } \\cT{f_c + nf_m}\\text{:} \\quad \\text{height } \\cH{A_c}\\,|J_n(\\cS{\\beta})|"),
+        T("$n = 0, \\pm 1, \\pm 2, \\dots$ is the number of the line. $J_n(\\beta)$ is a <b>Bessel function</b>. Its values come from a table or a calculator program:"),
+        TB(["$\\beta$", "$J_0$", "$J_1$", "$J_2$", "$J_3$", "$J_4$", "$J_5$"], [
+          ["0.25", "0.98", "0.12", "0.01", "0", "0", "0"],
+          ["1", "0.77", "0.44", "0.11", "0.02", "0", "0"],
+          ["2", "0.22", "0.58", "0.35", "0.13", "0.03", "0.01"],
+          ["2.4", "0", "0.52", "0.43", "0.20", "0.06", "0.02"],
+          ["5", "−0.18", "−0.33", "0.05", "0.36", "0.39", "0.26"],
+        ], { full: true, center: [0, 1, 2, 3, 4, 5, 6] }),
+        T("A minus sign means the phase 180°. The square $J_n^2$ is the part of the power in one line."),
+      ], [
+        lines(2, { h: 210, n: 3, t: 44, b: 42, ticks: [[-2, blue("$-2f_m$")], [0, blue("$f_c$")], [2, blue("$2f_m$")]], more: { labels: [[0, 0.224, "0.22", "b", "c2"], [1, 0.577, "0.58", "b", "c2"], [2, 0.353, "0.35", "b", "c2"], [3, 0.129, "0.13", "b", "c2"], [-3.6, 0.75, "$\\beta = 2$", "tl"]] } }),
+        lines(2.4, { h: 190, n: 3, t: 44, b: 42, ticks: [[-2, blue("$-2f_m$")], [0, blue("$f_c$")], [2, blue("$2f_m$")]], more: { labels: [[-3.6, 0.68, "$\\beta = 2.4$", "tl"]] } }),
+        T("At $\\beta = 2.4$ the carrier line is 0. Technicians use this to measure $\\Delta f$."),
+      ])),
+
+      selfStudy(example(P3, "Example: the power inside Carson's band", "FM with <b class='c2'>10 V</b>, $\\beta =$ <b class='c4'>1</b> and $f_m =$ <b class='c1'>5 kHz</b> is sent into <b>50 Ω</b>. $J_0(1) = 0.765$, $J_1(1) = 0.440$, $J_2(1) = 0.115$.", "the lines, and the power in $B_T$", [
+        ["Bandwidth", T("$B_T = 2(1 + 1) \\times 5 = 20$ kHz: $\\pm 10$ kHz, the lines up to $n = 2$")],
+        ["Lines", "10 \\times 0.765 = \\cH{7.65}\\ \\text{V}, \\quad \\cH{4.40}\\ \\text{V}, \\quad \\cH{1.15}\\ \\text{V}"],
+        ["Total", "P = \\dfrac{\\cH{A_c}^2}{2R} = \\dfrac{10^2}{2 \\times 50} = 1\\ \\text{W}"],
+        ["Part", T("The carrier once, each other line two times:"), "0.765^2 + 2 \\times 0.440^2 + 2 \\times 0.115^2 = \\cR{0.999}"],
+        ["ans", T("0.999 W of 1 W is inside the band.")],
+      ], lines(1, { h: 280, n: 3, t: 50, b: 42, carson: true, ticks: [[-2, blue("−10")], [-1, blue("−5")], [0, blue("$f_c$")], [1, blue("5")], [2, blue("10")]], more: { xlabel: "kHz", pad: { l: 10, r: 60, t: 50, b: 42 }, labels: [[0, 0.765, "7.65 V", "b", "c2"], [1.1, 0.44, "4.40", "b", "c2"], [2.1, 0.13, "1.15", "b", "c2"]] } }), { gap: 12, show: [[0, 2]] })),
+
+      /* ---------------- 4. Transmitters and receivers ---------------- */
+      divider(P4, { y: [-1.3, 1.3], curves: [{ f: (t) => (0.62 + 0.36 * tone(t)) * fm(tone, 9, 5.5, 0, 2)(t), cls: "s1", n: N }, { f: (t) => 0.62 + 0.36 * tone(t), cls: "s2 pl-dash" }, { f: (t) => -0.62 - 0.36 * tone(t), cls: "s2 pl-dash" }] }),
+
+      concept(P4, "A voltage-controlled oscillator makes FM", DEF([
+        ["1", 1, "The oscillator", "A coil $L$ and a capacitance $C$ in resonance set its frequency: $f = 1/(2\\pi\\surd(LC))$."],
+        ["2", 0, "A varactor diode is the capacitance", "A higher reverse voltage makes $C$ smaller, so the frequency rises."],
+        ["3", 2, "The message moves the voltage", "The voltage is a fixed value plus $m(t)$, so the frequency is $f_c + k_fm(t)$. This is FM."],
+        ["4", 0, "The weak point is drift", "$L$ and $C$ change with the temperature, so $f_c$ moves slowly away from its value."],
+      ], { gap: 12 }), [
+        W("vcoCircuit", { w: FW, h: 196 }),
+        plot({ h: 236, x: [0, 8], y: [0, 6], xaxis: "bottom", xticks: [[4, "fixed value"]], yticks: [[3, blue("$f_c$")]], xlabel: "V", ylabel: "$f$", pad: { l: 52, r: 44, t: 34, b: 42 }, curves: [{ f: (v) => 6.2 * (1 - Math.exp(-(v + 0.6) / 6.95)), cls: "s1" }], vlines: [[4, "sd pl-dash"]], hlines: [[3, "sd pl-dash"]], dots: [[4, 3, "f1 s1"]], labels: [[4.4, 2.75, "slope: $k_f$", "tl", "c1"]] }),
+      ], { top: [T("A <b>voltage-controlled oscillator</b> (VCO) is an oscillator whose frequency follows a voltage.")] }),
+
+      concept(P4, "What a phase-locked loop does", [
+        FL([
+          ["Compare", T("The phase detector measures the phase difference between the input and the VCO.")],
+          ["Smooth", T("The loop filter turns it into a slow control voltage $v$.")],
+          ["Follow", T("$v$ moves the VCO until it runs like the input. The loop is then <b>locked</b>.")],
+        ], { labelw: 112, frag: false, gap: 10 }),
+        DEF([
+          ["1", 1, "In a transmitter", "The input is a crystal. The VCO cannot drift."],
+          ["2", 1, "In a receiver", "The input is the FM signal, so $v$ is the message."],
+          ["3", 0, "In a solar inverter", "Input: the grid voltage. The inverter follows it."],
+        ], { gap: 8 }),
+      ], [
+        W("pllLoop", { w: FW, h: 216 }),
+        mini(140, { y: [-1.3, 2.3], curves: [{ f: tone, cls: "s1", n: 600 }], labels: [[0.06, 2.5, "$f_i$ of the input and of the VCO", "tl", "c1"]] }),
+        mini(120, { y: [-1.3, 2.3], curves: [{ f: tone, cls: "s2" }], labels: [[0.06, 2.5, "control voltage $v$", "tl", "c2"]] }),
+      ]),
+
+      (() => {
+        const s = fm(tone, 7, 4, 0, 2), a = (t) => 0.95 + 0.3 * noise(t, 30), env = (t) => 0.6 + 0.34 * tone(t);
+        return concept(P4, "The FM receiver, step by step", DEF([
+          ["1", 1, "Mixer and filter", "They move the station to a fixed frequency, 10.7 MHz in FM radio. $\\Delta f$ does not change."],
+          ["2", 1, "Limiter", "It cuts the height to a constant value. The noise in the height is gone."],
+          ["3", 2, "Slope circuit", "Its gain grows with the frequency. Now the height follows $f_i(t)$."],
+          ["4", 3, "Envelope detector", "It reads the height, as in AM. A capacitor removes the constant part and leaves $m(t)$."],
+        ], { rowh: 114, gap: 10 }), [
+          mini(114, { x: [0, 10], y: [0, 1.3], xaxis: "bottom", xlabel: "$f$", pad: { l: 10, r: 40, t: 14, b: 32 }, xticks: [[1.8, blue("10.7")], [8, blue("101.5 MHz")]], curves: [{ f: () => 1, x: [1.1, 2.5], n: 2, cls: "s1", fill: "f1" }, { f: () => 1, x: [7.3, 8.7], n: 2, cls: "sd", fill: "fd" }], arrows: [[7, 0.55, 2.8, 0.55, 1]] }),
+          mini(114, { curves: [{ f: (t) => a(t) * s(t), cls: "sd pl-thin", n: N }, { f: (t) => clip(3 * a(t) * s(t), 0.62), cls: "s1", n: N }] }),
+          mini(114, { curves: [{ f: (t) => -env(t) * sin(TAU * (7 * t + 4 * sin(TAU * t) / TAU)), cls: "s1 pl-thin", n: N }, { f: env, cls: "s2" }] }),
+          mini(114, { curves: [{ f: tone, cls: "s3" }] }),
+        ], { bottom: [T("The slope circuit and the envelope detector together are called a <b>discriminator</b>.")] });
+      })(),
+
+      (() => {
+        const env = (t) => 0.6 + 0.34 * tone(t);
+        return concept(P4, "Why the discriminator gives the message", [
+          FL([
+            ["Input", T("After the limiter, the height is constant:"), "\\cH{A_c}\\cos\\cS{\\theta(t)}"],
+            ["Slope", rule("\\text{the slope of } \\cos\\theta \\text{ is } -\\sin\\theta \\cdot \\dfrac{d\\theta}{dt}"), T("The slope of the angle is $2\\pi f_i(t)$:"), "-\\cH{A_c}\\,2\\pi\\cT{f_i(t)}\\,\\sin\\cS{\\theta(t)}"],
+            ["Height", T("The new height follows the frequency:"), "\\cH{2\\pi A_c}\\,\\big[\\cT{f_c} + k_f\\,m(t)\\big]"],
+            ["Message", T("The capacitor removes the constant part with $f_c$, and $m(t)$ is left.")],
+          ], { labelw: 118, frag: false, gap: 9 }),
+          KEY("\\cR{\\text{output}} = k_d\\,(\\cT{f_i} - \\cT{f_c}), \\quad k_d\\text{: sensitivity in V/Hz}", { tone: "ans" }),
+        ], [
+          mini(136, { y: [-1.3, 2.4], curves: [{ f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }], labels: [[0.06, 2.6, "after the limiter", "tl", "c1"]] }),
+          mini(136, { y: [-1.3, 2.4], curves: [{ f: (t) => -env(t) * sin(TAU * (9 * t + 5.5 * sin(TAU * t) / TAU)), cls: "s1", n: N }, { f: env, cls: "s2" }], labels: [[0.06, 2.6, "after the slope circuit", "tl", "c2"]] }),
+          mini(136, { y: [-1.3, 2.4], curves: [{ f: tone, cls: "s3" }], labels: [[0.06, 2.6, "output", "tl", "c3"]] }),
+        ]);
+      })(),
+
+      { kind: "concept", part: P4, title: "Choose the FM demodulator",
         blocks: [
-          Q("A utility needs 40 voice channels for its field crews, and it has 0.5 MHz of spectrum. Which kind of FM suits it?", [
-            "narrowband FM in 12.5 kHz channels", "wideband FM with $\\Delta f = 75\\kHz$", "wideband FM with $\\Delta f = 25\\kHz$", "no kind of FM",
-          ], 0),
-          Q("A concert hall needs wireless microphones for music, and the band has room for channels 200 kHz wide. Which kind of FM suits it?", [
-            "narrowband FM", "wideband FM", "either: the sound is the same", "no kind of FM",
-          ], 1),
+          TB(["", "Discriminator", "Phase-locked loop"], [
+            ["Principle", "A slope circuit and an envelope detector", "A VCO follows the signal"],
+            ["Strengths", "Simple and cheap. It needs no locking.", "It works with weaker signals. There is no tuned circuit to adjust."],
+            ["Limits", "It needs a good limiter. Its tuned circuit must be adjusted.", "It must stay locked. It fails when the frequency changes too fast."],
+            ["Typical use", "Simple FM radios", "Receiver chips, links with weak signals, data"],
+          ], { full: true, widths: [170, null, null] }),
+          T("Choose a discriminator for a simple receiver with a strong signal."),
+          T("Choose a phase-locked loop when the signal is weak, or when the whole receiver is one integrated circuit."),
         ] },
 
-      /* ---------------- 4. FM transmitters ---------------- */
-      { kind: "concept", part: P4, title: "Direct FM: the VCO",
-        blocks: [L([
-          "A <b>voltage-controlled oscillator</b> (VCO) makes FM directly: the message voltage sets its frequency.",
-          "In an LC oscillator, a <b>varactor diode</b> forms part of the capacitance. Its capacitance changes with the voltage across it, so the frequency follows $m(t)$.",
-          "A large $\\Delta f$ is easy to get, but an LC oscillator drifts with temperature.",
-          "A <b>phase-locked loop</b> (PLL) therefore compares the average frequency with a crystal oscillator and corrects it slowly. It does not follow the fast message.",
-        ])] },
+      example(P4, "Example: the VCO of an FM transmitter", "A VCO gives <b class='c1'>97.9 MHz</b> at <b class='c2'>3 V</b> and <b class='c1'>98.3 MHz</b> at <b class='c2'>5 V</b>. The station has $f_c =$ <b class='c1'>98.1 MHz</b> and $\\Delta f =$ <b class='c1'>75 kHz</b>.", "$k_f$, the fixed voltage and $A_m$", [
+        ["Variables", T("Between the two points, the line is straight.")],
+        ["Slope", "k_f = \\dfrac{\\cT{98.3 - 97.9}}{\\cH{5 - 3}} = \\dfrac{\\cT{0.4}}{\\cH{2}} = 0.2\\ \\text{MHz/V}"],
+        ["Voltage", T("98.1 MHz is 0.2 MHz above 97.9 MHz:"), "\\cH{3} + \\dfrac{\\cT{0.2}}{0.2} = \\cH{4}\\ \\text{V}"],
+        ["Message", "\\cH{A_m} = \\dfrac{\\cT{\\Delta f}}{k_f} = \\dfrac{\\cT{75\\ \\text{kHz}}}{200\\ \\text{kHz/V}} = \\cH{0.375}\\ \\text{V}"],
+        ["ans", T("200 kHz/V, 4 V and 0.375 V")],
+      ], plot({ h: 300, x: [2, 6], y: [97.7, 98.6], xaxis: "bottom", xticks: [3, 4, 5], yticks: [[97.9, "97.9"], [98.1, "98.1"], [98.3, "98.3"]], xlabel: "V", ylabel: "$f$ (MHz)", pad: { l: 68, r: 48, t: 34, b: 42 }, curves: [{ f: (v) => 97.9 + 0.2 * (v - 3), cls: "s1" }], dots: [[3, 97.9, "f0 s0"], [5, 98.3, "f0 s0"], [4, 98.1, "f1 s1"]] }), { gap: 12, show: [[0, 2]] }),
 
-      { kind: "concept", part: P4, title: "Indirect FM: the Armstrong method",
-        blocks: [L([
-          "A crystal oscillator gives a very stable carrier, but its frequency can be changed only a little.",
-          "The <b>Armstrong method</b> first makes narrowband FM (NBFM) with an integrator and a phase modulator, driven by a crystal oscillator.",
-          "<b>Frequency multipliers</b> then raise $\\Delta f$: a multiplier $\\times n$ changes $f_c$ to $nf_c$ and $\\Delta f$ to $n\\Delta f$.",
-          "A <b>mixer</b> with a local oscillator (LO) moves $f_c$ to $f_c - f_{\\text{LO}}$ and does not change $\\Delta f$. It sets the final carrier frequency.",
-        ])] },
+      example(P4, "Example: the output of a phase-locked loop", "The loop of a receiver works at <b class='c1'>10.7 MHz</b>. Its VCO has <b class='c1'>50 kHz/V</b>. The station has $\\Delta f =$ <b class='c1'>75 kHz</b>.", "$v$ at 10.73 MHz, and the peak of $v$", [
+        ["Variables", T("$f_c = 10.7$ MHz. The VCO of the receiver has the sensitivity $k_v = 50$ kHz/V.")],
+        ["Equation", T("The loop is locked: the VCO runs at $f_i$."), "\\cT{f_i} = \\cT{f_c} + k_v\\cH{v} \\;\\Rightarrow\\; \\cH{v} = \\dfrac{\\cT{f_i} - \\cT{f_c}}{k_v}"],
+        ["10.73 MHz", "\\cH{v} = \\dfrac{10\\,730 - 10\\,700}{50} = \\dfrac{30}{50} = \\cH{0.6}\\ \\text{V}"],
+        ["Peak", "\\cH{v} = \\dfrac{\\cT{\\Delta f}}{k_v} = \\dfrac{75}{50} = \\cH{1.5}\\ \\text{V}"],
+        ["ans", T("0.6 V, and a peak of 1.5 V")],
+      ], [
+        W("pllLoop", { w: FW, h: 206 }),
+        plot({ h: 192, x: [10.6, 10.8], y: [-2, 2.6], xticks: [[10.7, "10.7"], [10.775, "10.775"]], yticks: [[1.5, "1.5"]], xlabel: "MHz", ylabel: "$v$ (V)", pad: { l: 52, r: 74, t: 30, b: 42 }, curves: [{ f: (x) => (x - 10.7) * 20, cls: "s2" }], dots: [[10.73, 0.6, "f2 s2"], [10.775, 1.5, "f2 s2"]] }),
+      ], { gap: 12, show: [[1, 4]] }),
 
-      { kind: "visual", part: P4, title: "The Armstrong FM transmitter",
+      practice(P4, "Practice: the level at the output of a receiver", "The discriminator of a receiver gives 5 mV for each kilohertz of frequency change. A technician sends a test tone of 3 kHz, and a voltmeter at the output shows 150 mV RMS. Find the peak frequency deviation, $\\beta$ and the bandwidth of the FM signal. The filter in front of the limiter passes 100 kHz. Does the signal fit?", [
+        ["Peak", "\\sqrt{2} \\times 150 = \\cH{212}\\ \\text{mV}"],
+        ["Deviation", "\\cT{\\Delta f} = \\dfrac{212\\ \\text{mV}}{5\\ \\text{mV/kHz}} = \\cT{42.4}\\ \\text{kHz}"],
+        ["Index", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} = \\dfrac{42.4}{3} = \\cS{14.1}"],
+        ["Bandwidth", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m})", "\\cT{B_T} = 2(42.4 + 3) = \\cT{90.8}\\ \\text{kHz}"],
+        ["ans", T("Yes: 90.8 kHz is less than 100 kHz.")],
+      ], [
+        W("chain", { w: FW, h: 90, blocks: [["Filter, limiter", "", ""], ["Discriminator", "", ""]] }),
+        mini(150, { y: [-1.3, 2.3], curves: [{ f: (t) => tone(1.5 * t), cls: "s2" }], labels: [[0.06, 2.5, "output voltage", "tl", "c2"]] }),
+      ], { gap: 12 }),
+
+      practice(P4, "Practice: a transmitter that drifts", "A radio in an electricity meter sends at 433 MHz with a VCO. In the sun, its frequency moves by 0.02%. The signal is 16 kHz wide, and its channel is 25 kHz wide. Does the signal stay in the channel? A crystal oscillator moves by only 5 parts per million. Which circuit must the engineer add, and is it good enough?", [
+        ["Margin", "\\dfrac{25 - 16}{2} = \\cT{4.5}\\ \\text{kHz on each side}"],
+        ["VCO", "433 \\times 10^6 \\times \\dfrac{0.02}{100} = 86\\,600\\ \\text{Hz} = \\cT{86.6}\\ \\text{kHz}"],
+        ["Crystal", "433 \\times 10^6 \\times \\dfrac{5}{10^6} = 2165\\ \\text{Hz} = \\cT{2.2}\\ \\text{kHz}"],
+        ["ans", T("The VCO alone leaves the channel. A phase-locked loop with a crystal is good enough: 2.2 kHz is less than 4.5 kHz.")],
+      ], plot({ h: 230, x: [-16, 16], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[-12.5, blue("−12.5")], [0, blue("433 MHz")], [12.5, blue("+12.5")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 20, b: 42 }, curves: [{ f: () => 1, x: [-12.5, 12.5], n: 2, cls: "none", fill: "f1" }, { f: () => 0.7, x: [-8, 8], n: 2, cls: "s1", fill: "f1" }], labels: [[0, 0.36, "signal", "c", "c1"], [0, 1.03, "channel", "b", "c1"]] }), { gap: 11 }),
+
+      (() => {
+        const s = fm(tone, 7, 4, 0, 2), a = (t) => 0.8 + 0.5 * noise(t, 14);
+        const lab = (k, t, c) => [[0.06, 2.6, t, "tl", c]];
+        return practice(P4, "Practice: noise in the radio of a crane", "A crane driver has an FM radio. Each time a welding machine starts, the driver hears loud noise. A technician measures the signal in front of the limiter and behind it, and both signals look like the figure. Which part does not work? Draw the signal that should be there. Explain why the noise reaches the loudspeaker now.", [
+          ["Fault", T("The limiter. Behind it, the height must be constant.")],
+          ["Drawing", T("The same zero crossings, but one constant height. The message stays.")],
+          ["Noise", T("The slope circuit gives the height $2\\pi A_cf_i(t)$. Noise in $A_c$ passes the envelope detector and is heard.")],
+          ["ans", T("The limiter must be repaired.")],
+        ], [
+          mini(170, { y: [-1.4, 2.4], curves: [{ f: (t) => a(t) * s(t), cls: "s1", n: N }], labels: lab(0, "measured", "c1") }),
+          DRAW(mini(170, { y: [-1.4, 2.4], labels: lab(0, "correct signal", "c3") }), mini(170, { y: [-1.4, 2.4], curves: [{ f: (t) => clip(4 * a(t) * s(t), 0.8), cls: "s3", n: N }], labels: lab(0, "correct signal", "c3") }), { step: 2 }),
+        ], { labelw: 132, gap: 12 });
+      })(),
+
+      selfStudy({ kind: "concept", part: P4, title: "The Armstrong transmitter",
         blocks: [
-          T("NB PM: the narrowband phase modulator. The values give $f_c$ and $\\Delta f$ at the points A to D: the multipliers raise both, and the mixer changes only $f_c$."),
-          W("armstrong"),
-        ] },
+          T("Edwin Armstrong developed wideband FM in the 1930s. A crystal is stable, but it allows only a very small $\\Delta f$. His transmitter multiplies this small $\\Delta f$ afterwards."),
+          W("chain", { w: App.BW, h: 142, blocks: [["Phase modulator", blue("$f_c$ = 100 kHz"), "$\\Delta f$ = 15 Hz"], ["× 50", blue("5 MHz"), "750 Hz"], ["Mixer: − 4 MHz", blue("1 MHz"), "750 Hz"], ["× 100", blue("100 MHz"), "75 kHz"]] }),
+          DEF([
+            ["1", 1, "Phase modulator with a crystal", "The integral of $m(t)$ moves the phase, so the frequency follows $m(t)$. This is FM."],
+            ["2", 1, "Frequency multiplier × $n$", "A nonlinear circuit gives $\\cos(n\\theta)$: the angle is $n$ times as large, and so are $f_c$ and $\\Delta f$."],
+            ["3", 1, "Mixer", "It subtracts 4 MHz from every frequency: 5 − 4 = 1 MHz. The distance $\\Delta f$ stays the same."],
+          ], { gap: 10 }),
+          T("Together: 15 Hz × 50 × 100 = 75 000 Hz = 75 kHz, the $\\Delta f$ of FM radio."),
+        ] }),
 
-      { kind: "example", part: P4, title: "Example: an Armstrong transmitter",
-        top: [T("An Armstrong transmitter makes NBFM at 100 kHz with $\\Delta f = 15\\Hz$. It has a multiplier ×50, a mixer and a multiplier ×100. Find the LO frequency for $f_c = 96\\MHz$, and the final $\\Delta f$.")],
-        blocks: [EX([
-          ["Given", "NBFM at 100 kHz with $\\Delta f = 15\\Hz$; multipliers ×50 and ×100; the final $f_c = 96\\MHz$"],
-          ["Find", "$f_{\\text{LO}}$ (the mixer gives the difference frequency) and the final $\\Delta f$"],
-          ["Model", "Work backwards: the mixer output is $96/100\\MHz$ and the mixer input is $50 \\times 100\\kHz$. $\\Delta f$ is multiplied by $50 \\times 100$."],
-          ["Solve", M(["5\\MHz - f_{\\text{LO}} = \\frac{96}{100}\\MHz = 0.96\\MHz \\quad\\Rightarrow\\quad f_{\\text{LO}} = 4.04\\MHz",
-            "\\Delta f = 15 \\times 50 \\times 100 = 75\\,000\\Hz = 75\\kHz"])],
-          ["Check", "Only the LO sets the final carrier. The mixer does not change $\\Delta f$, so $\\Delta f$ stays 75 kHz."],
-        ])] },
+      /* ---------------- 5. FM in practice ---------------- */
+      divider(P5, { y: [-1.5, 1.5], curves: [{ f: (t) => 0.3 * noise(t, 60), cls: "sd pl-thin", n: N }, { f: (t) => 1.25 * tone(t), cls: "s3" }] }),
 
-      { kind: "example", part: P4, title: "More examples: multipliers and mixers",
-        blocks: [EX([
-          ["(a)", "15 MHz with $\\Delta f = 2\\kHz$ through a tripler and a doubler, $\\times 6$ in total: 90 MHz with $\\Delta f = 12\\kHz$."],
-          ["(b)", "5 MHz with $\\Delta f = 500\\Hz$ through $\\times 20$: 100 MHz and 10 kHz. A mixer with $f_{\\text{LO}} = 92\\MHz$ then gives 8 MHz, still with 10 kHz."],
-          ["(c)", "NBFM with $\\Delta f = 25\\Hz$ must reach 75 kHz. The total multiplication is $75\\,000/25 = 3000$."],
-          ["(d)", "A receiver mixes a station at 98 MHz down to 10.7 MHz. Its $\\Delta f$ stays 75 kHz."],
-        ], { labelw: 60 })] },
+      concept(P5, "What noise does to FM", DEF([
+        ["1", 3, "Strong signal: little noise", "The limiter removes the noise in the height. Only a small noise in the phase is left in the sound."],
+        ["2", 2, "Weak signal: clicks", "Below an SNR of about 10 dB at the receiver input (measured), the phase jumps and the sound is full of clicks. This limit is the <b>threshold</b>."],
+        ["3", 1, "Two stations on one frequency", "The receiver gives only the stronger one. This is the <b>capture effect</b>. In AM, both are heard."],
+      ], { rowh: 144, gap: 14 }), [
+        mini(144, { curves: [{ f: (t) => tone(t) + 0.07 * noise(t, 60), cls: "s3", n: 1600 }] }),
+        mini(144, { y: [-2.1, 2.1], curves: [{ f: (t) => tone(t) + 0.16 * noise(t, 60) + [[0.31, 2.4], [0.72, -1.9], [1.18, -2.6], [1.52, 2.2]].reduce((s, [c, h]) => s + h * Math.exp(-(((t - c) / 0.013) ** 2)), 0), cls: "s2", n: 2400 }] }),
+        mini(144, { y: [-1.3, 2.3], curves: [{ f: (t) => 0.55 * cos(TAU * 2.3 * t + 1), cls: "sd pl-dash" }, { f: tone, cls: "s1" }], labels: [[0.06, 2.5, "strong station", "tl", "c1"], [1.98, 2.5, "weak station", "tr", "dim"]] }),
+      ], { top: [T("The <b>signal-to-noise ratio</b> (SNR) is the signal power divided by the noise power, in decibels.")] }),
 
-      { kind: "practice", part: P4, title: "Practice: an Armstrong transmitter",
-        top: [T("An Armstrong transmitter makes NBFM at 200 kHz with $\\Delta f = 12.5\\Hz$. It has a multiplier ×75, then a mixer with $f_{\\text{LO}} = 13.8\\MHz$ (difference frequency), then a multiplier ×80. Find $f_c$ and $\\Delta f$ at the output.")],
-        answer: [EX([
-          ["Given", "200 kHz with $\\Delta f = 12.5\\Hz$; ×75; $f_{\\text{LO}} = 13.8\\MHz$; ×80"],
-          ["Find", "$f_c$ and $\\Delta f$ at the output"],
-          ["Model", "A multiplier ×n multiplies $f_c$ and $\\Delta f$. The mixer subtracts $f_{\\text{LO}}$ from $f_c$ only."],
-          ["Solve", "After ×75: 15 MHz and 937.5 Hz. After the mixer: $15 - 13.8 = 1.2\\MHz$. After ×80: $f_c = 96\\MHz$, $\\Delta f = 75\\kHz$."],
-          ["Check", "$\\Delta f = 12.5 \\times 75 \\times 80 = 75\\,000\\Hz$, the deviation of FM broadcasting."],
-        ])] },
+      concept(P5, "A larger deviation gives less noise", [
+        FL([
+          ["Signal", T("The output voltage of the receiver follows the frequency, so its peak is proportional to $\\Delta f$.")],
+          ["Noise", T("With the same received power, the noise at the output does not change.")],
+          ["Ratio", T("So their ratio grows with $\\Delta f$. For voltages, decibels are $20\\log_{10}$ of the ratio:")],
+        ], { labelw: 104, frag: false, gap: 12 }),
+        KEY("\\cH{\\text{gain of the output SNR}} = 20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}} \\quad \\text{dB}", { tone: "ans" }),
+        T("The price is bandwidth, $B_T = 2(\\Delta f + f_m)$. A wider band also lets more noise into the receiver, so clicks start sooner when the signal becomes weak."),
+      ], [
+        mini(196, { y: [-1.3, 2.1], curves: [{ f: (t) => 0.33 * tone(t) + 0.14 * noise(t, 45), cls: "s2", n: 1600 }], labels: [[0.06, 2.2, "output with $\\Delta f$ = 25 kHz", "tl"]] }),
+        mini(196, { y: [-1.3, 2.1], curves: [{ f: (t) => 0.99 * tone(t) + 0.14 * noise(t, 45), cls: "s2", n: 1600 }], labels: [[0.06, 2.2, "output with $\\Delta f$ = 75 kHz", "tl"]] }),
+        T("The noise is the same in both graphs."),
+      ]),
 
-      { kind: "practice", part: P4, title: "Practice: design an Armstrong transmitter",
-        top: [T("NBFM at 200 kHz with $\\Delta f = 25\\Hz$ goes through a multiplier ×60, a mixer (difference frequency) and a second multiplier. The output must be at 98 MHz with $\\Delta f = 75\\kHz$. Find the second multiplier and $f_{\\text{LO}}$.")],
-        answer: [EX([
-          ["Given", "200 kHz with $\\Delta f = 25\\Hz$; ×60; the output at 98 MHz with 75 kHz"],
-          ["Find", "the second multiplier $n_2$ and $f_{\\text{LO}}$"],
-          ["Model", "Only the multipliers change $\\Delta f$: $60 \\times n_2 = 75\\,000/25$. Work backwards for the mixer: output $98\\MHz/n_2$, input $60 \\times 200\\kHz$."],
-          ["Solve", "$60 \\times n_2 = 3000$, so $n_2 = 50$. The mixer output is $98/50 = 1.96\\MHz$ and its input 12 MHz, so $f_{\\text{LO}} = 12 - 1.96 = 10.04\\MHz$."],
-          ["Check", "$25 \\times 60 \\times 50 = 75\\,000\\Hz$, and $1.96 \\times 50 = 98\\MHz$."],
-        ])] },
+      example(P5, "Example: bandwidth against noise", "FM, sound up to <b class='c1'>15 kHz</b>. Output SNR <b class='c2'>35 dB</b> with $\\Delta f =$ <b class='c1'>25 kHz</b>. Now $\\Delta f$ becomes <b class='c1'>75 kHz</b>.", "the new SNR and $B_T$", [
+        ["Variables", T("$\\Delta f_1 = 25$, $\\Delta f_2 = 75$, $f_m = 15$ kHz")],
+        ["Equation", "\\text{gain} = 20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}}, \\;\\; \\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m})"],
+        ["SNR", "20\\log_{10}\\dfrac{75}{25} = 20\\log_{10}3 = 9.5\\ \\text{dB}", "35 + 9.5 = \\cH{44.5}\\ \\text{dB}"],
+        ["Bandwidth", "\\text{old: } 2(25 + 15) = \\cT{80}\\ \\text{kHz}", "\\text{new: } 2(75 + 15) = \\cT{180}\\ \\text{kHz}"],
+        ["ans", T("44.5 dB, but 180/80 = 2.25 times the bandwidth")],
+      ], plot({ h: 300, x: [0, 100], y: [30, 50], xaxis: "bottom", xticks: [[25, "25"], [75, "75"]], yticks: [[35, "35"], [44.5, "44.5"]], xlabel: "$\\Delta f$ (kHz)", ylabel: "SNR (dB)", pad: { l: 68, r: 124, t: 34, b: 42 }, curves: [{ f: (x) => 35 + 20 * Math.log10(x / 25), x: [15, 100], cls: "s2" }], dots: [[25, 35, "f0 s0"], [75, 44.5, "f2 s2"]] }), { gap: 9, show: [[0, 3]] }),
 
-      { kind: "concept", part: P4, title: "Direct or indirect FM?",
+      practice(P5, "Practice: a better sound for the control room", "The control room of a dam talks to its boats by FM with $\\Delta f = 2.5$ kHz and speech up to 3 kHz. The SNR at the output of the receiver is 32 dB, but the recorder needs 44 dB. Which $\\Delta f$ gives this SNR? The channel is 25 kHz wide. Does the new signal fit? The transmitter sends 5 W. Which power would give 44 dB with the old $\\Delta f$?", [
+        ["Equation", "20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}} = 44 - 32 = 12\\ \\text{dB}"],
+        ["Deviation", "\\cT{\\Delta f_2} = 2.5 \\times 10^{\\,12/20} = \\cT{9.95}\\ \\text{kHz}"],
+        ["Bandwidth", "\\cT{B_T} = 2(9.95 + 3) = \\cT{25.9}\\ \\text{kHz} > 25\\ \\text{kHz}"],
+        ["Power", T("The signal power must grow by 12 dB:"), "P = 5 \\times 10^{\\,12/10} = 5 \\times 15.8 = \\cH{79}\\ \\text{W}"],
+        ["ans", T("9.95 kHz is too wide for the channel. The old $\\Delta f$ needs 79 W.")],
+      ], plot({ h: 260, x: [0, 14], y: [28, 48], xaxis: "bottom", xticks: [[2.5, "2.5"]], yticks: [[32, "32"], [44, "44"]], xlabel: "$\\Delta f$ (kHz)", ylabel: "SNR (dB)", pad: { l: 58, r: 124, t: 34, b: 42 }, hlines: [[44, "s3 pl-dash"]], dots: [[2.5, 32, "f0 s0"]] }), { gap: 9 }),
+
+      concept(P5, "Pre-emphasis and de-emphasis", DEF([
+        ["1", 2, "High sounds have the most noise", "A phase error of $\\beta$ rad that changes at the frequency $f$ moves the carrier by $\\beta f$. So the noise grows with $f$."],
+        ["2", 1, "Pre-emphasis in the transmitter", "A filter raises the high frequencies of the message before the modulator."],
+        ["3", 3, "De-emphasis in the receiver", "An $RC$ low-pass filter lowers them again. The message is as before, and the noise is smaller."],
+      ], { rowh: 126, gap: 10 }), (() => {
+        const f1 = 3.183, H = (f) => 1 / Math.sqrt(1 + (f / f1) ** 2), ax = { x: [0, 15], xaxis: "bottom", xlabel: "$f$", pad: { l: 10, r: 40, t: 14, b: 6 } };
+        return [
+          mini(126, Object.assign({ y: [0, 1.5], curves: [{ f: (f) => f / 15, cls: "s2", fill: "f2" }], labels: [[0.4, 1.55, "noise voltage", "tl", "c2"]] }, ax)),
+          mini(126, Object.assign({ y: [0, 6.4], curves: [{ f: (f) => 1 / H(f), cls: "s1" }], labels: [[0.4, 6.6, "gain in the transmitter", "tl", "c1"]] }, ax)),
+          mini(126, Object.assign({ y: [0, 1.5], curves: [{ f: (f) => f / 15, cls: "sd pl-dash" }, { f: (f) => f / 15 * H(f), cls: "s3", fill: "f3" }], labels: [[0.4, 1.55, "noise after the filter", "tl", "c3"]] }, ax)),
+        ];
+      })(), { bottom: [T("The filters start to work at $f_1 = 1/(2\\pi\\tau)$, with the time constant $\\tau = RC$. At this frequency the reactance of $C$ is equal to $R$. FM radio uses 50 µs in Thailand and Europe, and 75 µs in the United States. With 50 µs, the noise power up to 15 kHz falls by about 10 dB (calculated).")] }),
+
+      example(P5, "Example: a de-emphasis filter", "An FM radio for Thailand needs $\\tau =$ <b class='c1'>50 µs</b>. Its filter has $R =$ <b>10 kΩ</b>.", "$C$, $f_1$, and the gain at 10 kHz", [
+        ["Variables", T("$\\tau = RC = 50$ µs, $R = 10$ kΩ")],
+        ["Capacitor", "C = \\dfrac{\\cT{\\tau}}{R} = \\dfrac{50 \\times 10^{-6}}{10 \\times 10^3} = 5 \\times 10^{-9}\\ \\text{F}"],
+        ["Corner", "\\cT{f_1} = \\dfrac{1}{2\\pi\\cT{\\tau}} = \\dfrac{1}{2\\pi \\times 50 \\times 10^{-6}} = \\cT{3.18}\\ \\text{kHz}"],
+        ["Gain", rule("|H(f)| = 1/\\sqrt{1 + (f/f_1)^2}"), "\\dfrac{1}{\\sqrt{1 + (10/3.18)^2}} = \\cH{0.303}", "20\\log_{10}0.303 = \\cH{-10.4}\\ \\text{dB}"],
+        ["ans", T("5 nF, 3.18 kHz and −10.4 dB")],
+      ], [
+        W("rcLow", { w: FW, h: 160 }),
+        plot({ h: 220, x: [0, 15], y: [0, 1.25], xaxis: "bottom", xticks: [[3.18, "3.18"], [10, "10"]], yticks: [[0.303, "0.303"], [1, "1"]], xlabel: "$f$ (kHz)", ylabel: "$|H|$", pad: { l: 78, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => 1 / Math.sqrt(1 + (f / 3.183) ** 2), cls: "s3" }], dots: [[3.183, 0.707, "f1 s1"], [10, 0.303, "f2 s2"]], labels: [[3.7, 0.74, "0.707", "l", "c1"]] }),
+      ], { gap: 9, show: [[1, 4]] }),
+
+      practice(P5, "Practice: a radio from the United States", "A tourist brings an FM radio from the United States to Thailand. Its de-emphasis filter has $R = 15$ kΩ and $C = 5$ nF, but Thai stations use pre-emphasis with 50 µs. How many decibels is a sound at 10 kHz too weak or too loud? Which capacitor makes the radio right for Thailand?", [
+        ["Radio", "\\tau = RC = 15 \\times 10^3 \\times 5 \\times 10^{-9} = \\cT{75}\\ \\text{µs}", "f_1 = 1/(2\\pi\\tau) = \\cT{2.12}\\ \\text{kHz}"],
+        ["Station", "\\tau = \\cT{50}\\ \\text{µs}, \\quad f_1 = 1/(2\\pi\\tau) = \\cT{3.18}\\ \\text{kHz}"],
+        ["At 10 kHz", "\\text{raised: } \\sqrt{1 + (10/3.18)^2} = 3.30", "\\text{lowered: } \\sqrt{1 + (10/2.12)^2} = 4.82", "20\\log_{10}(3.30/4.82) = \\cH{-3.3}\\ \\text{dB}"],
+        ["Capacitor", "C = \\tau/R = 50\\ \\text{µs}/15\\ \\text{kΩ} = 3.3\\ \\text{nF}"],
+        ["ans", T("3.3 dB too weak. It needs 3.3 nF.")],
+      ], W("rcLow", { w: FW, h: 190 }), { gap: 9 }),
+
+      selfStudy(concept(P5, "FM stereo", DEF([
+        ["1", 1, "Left + right, up to 15 kHz", "A radio with one loudspeaker uses only this part and gives both sides together."],
+        ["2", 2, "The pilot tone, 19 kHz", "It tells the receiver that the station sends stereo. The receiver doubles it to 38 kHz."],
+        ["3", 3, "Left − right, around 38 kHz", "The difference is multiplied by a carrier of 38 kHz, so it lies at 38 ± 15 kHz, from 23 to 53 kHz."],
+        ["=", 0, "The receiver adds and subtracts", "(L + R) + (L − R) = 2L, the left side.<br>(L + R) − (L − R) = 2R, the right side."],
+      ], { gap: 12 }), [
+        plot({ h: 290, x: [0, 60], y: [0, 1.3], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [15, "15"], [38, "38"], [53, "53"]], xlabel: "kHz", pad: { l: 14, r: 62, t: 30, b: 42 }, curves: [{ f: (f) => 1 - 0.4 * f / 15, x: [0.03, 15], fill: "f1", cls: "s1" }, { f: (f) => 0.6 * (1 - 0.4 * abs(f - 38) / 15), x: [23, 53], fill: "f3", cls: "s3" }], stems: [{ x: [19], y: [0.45], cls: "2", arrow: true }],
+          labels: [[7.5, 0.42, "L + R", "c", "c1"], [20, 0.47, "19", "b", "c2"], [38, 0.25, "L − R", "c", "c3"]] }),
+        T("This sum of three parts is the message $m(t)$ of the FM transmitter."),
+      ])),
+
+      concept(P5, "FM in an electricity company", DEF([
+        ["1", 1, "Speech: two-way radio", "Narrowband FM in channels of 12.5 kHz. It works without the mobile network, also in a blackout."],
+        ["2", 1, "Data: frequency-shift keying (FSK)", "The message has two levels, so the signal has two frequencies, one for 0 and one for 1. Radio links read meters and switches in this way."],
+        ["3", 0, "Protection: guard and trip", "The guard tone is always on. A fault changes it to the trip tone. When both tones are missing, the link has failed."],
+      ], { rowh: 144, gap: 14 }), [
+        W("fmUse", { kind: "crew", w: FW, h: 144 }),
+        W("fnplot", { w: FW, h: 144, x: [0, 5], y: [-3.6, 2.4], xticks: [], yticks: [], grid: false, xaxis: "bottom", yaxisLine: false, xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: 4, b: 6 }, curves: [{ f: (t) => 0.7 + 1.3 * [1, 0, 1, 1, 0][Math.min(4, Math.floor(t))], cls: "s0", n: N }, { f: ((w) => (t) => -1.8 + 1.1 * w(t))(fm((x) => 2 * [1, 0, 1, 1, 0][Math.min(4, Math.floor(x))] - 1, 4.5, 2, 0, 5)), cls: "s1", n: N }] }),
+        plot({ h: 144, x: [0, 4], y: [-1.6, 2.2], xaxis: "bottom", xticks: [], yticks: [[-1, blue("trip")], [1, blue("guard")]], xlabel: "$t$", ylabel: "$f_i$", pad: { l: 78, r: 40, t: 28, b: 8 }, curves: [{ f: (t) => (t < 2.4 ? 1 : -1), cls: "s1", n: N }], vlines: [[2.4, "s2 pl-dash"]], labels: [[2.5, 1.7, "fault", "l", "c2"]] }),
+      ], { bottom: [T("Switching in a substation makes short voltage pulses. They change mostly the height, and the limiter removes them.")] }),
+
+      /* ---------------- 6. Choosing AM, FM or PM ---------------- */
+      divider(P6, { y: [-6.2, 6.2], xaxis: "bottom", curves: [{ f: (t) => 4 + 1.5 * (0.6 + 0.4 * tone(t)) * cos(TAU * 9 * t), cls: "s2", n: N }, { f: ((w) => (t) => 1.4 * w(t))(fm(tone, 9, 5.5, 0, 2)), cls: "s1", n: N }, { f: (t) => -4 + 1.4 * pm(tone, 9, 5.5)(t), cls: "s4", n: N }] }),
+
+      { kind: "concept", part: P6, title: "Strengths and limits of AM, FM and PM",
         blocks: [
-          TB(["", "Direct FM (VCO)", "Indirect FM (Armstrong)"], [
-            ["Carrier stability", "drifts, unless a PLL locks it to a crystal", "as stable as the crystal"],
-            ["Large $\\Delta f$", "easy", "needs a multiplication of about 3000"],
-            ["Circuit", "one oscillator and a PLL", "many multiplier and mixer stages"],
-            ["Typical use", "most FM transmitters today", "older broadcasting transmitters"],
-          ], { widths: [250, null, null], full: true }),
-          T("Choose direct FM with a PLL (phase-locked loop) for a new design: it has few stages, and the PLL holds the carrier to a crystal."),
+          TB(["", "AM", "FM", "PM"], [
+            ["Strengths", "Narrow band, $2f_m$. A very simple receiver. Two stations at the same time are both heard.", "Little noise. Constant height, so the power amplifier is efficient. $\\Delta f$ does not grow with $f_m$.", "Constant height, as in FM. A phase step is exact and fast, which is good for data."],
+            ["Limits", "Noise in the height is heard. The carrier takes most of the power. The amplifier must be linear.", "Wide band. Below the threshold the sound fails suddenly. A weak station disappears.", "The band grows with $f_m$. The receiver needs a carrier with the correct phase."],
+            ["Bandwidth", "$2f_m$", "$2(\\Delta f + f_m)$", "$2(k_pA_m + 1)f_m$"],
+            ["Uses", "Medium-wave radio, aircraft radio", "FM radio, two-way radio, wireless microphones", "Data on Wi-Fi and satellite links (phase-shift keying)"],
+          ], { full: true, widths: [142, 326, 326, null] }),
         ] },
 
-      { kind: "practice", part: P4, title: "Practice: choose the FM transmitter",
-        blocks: [
-          Q("The VCO of a transmitter drifts by 2 kHz as it warms up. What keeps its carrier frequency stable?", [
-            "a PLL that compares it with a crystal", "a frequency multiplier", "a limiter", "a larger $\\Delta f$",
-          ], 0),
-          Q("Why does the Armstrong method make NBFM first and then multiply, instead of making $\\Delta f = 75\\kHz$ at once?", [
-            "NBFM needs less power", "the multipliers remove noise", "a crystal can swing only a little", "a mixer cannot pass wideband FM",
-          ], 2),
-        ] },
+      concept(P6, "When to choose AM, FM or PM", DEF([
+        ["AM", 2, "Choose AM when the band is narrow", "Also when the receivers must be cheap, or when a weak station must not disappear. Two pilots who speak at once are both heard."],
+        ["FM", 1, "Choose FM when the sound must be good", "Also near machines that make noise, and in portable radios, because the efficient amplifier saves the battery."],
+        ["PM", 4, "Choose PM for digital data", "The phase takes a few exact values, and the receiver only decides between them. For speech, FM is better."],
+      ], { rowh: 158, gap: 14 }), [
+        mini(158, { x: [0, 10], y: [0, 1.6], xaxis: "bottom", xlabel: "$f$", curves: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ f: () => 1, x: [0.6 + k, 1.35 + k], n: 2, cls: "none", fill: k === 3 ? "f2" : "fd" })), labels: [[0.6, 1.5, "many narrow channels", "tl", "c2"]] }),
+        mini(158, { y: [-1.3, 2.2], curves: [{ f: (t) => clip(3 * (1 + 0.4 * noise(t, 40)) * fm(tone, 7, 4, 0, 2)(t), 1), cls: "s1", n: 1500 }], labels: [[0.06, 2.4, "constant height", "tl", "c1"]] }),
+        mini(158, { x: [0, 4], y: [-1.3, 2.2], curves: [{ f: (t) => cos(TAU * 3 * t + PI * [0, 1, 1, 0][Math.min(3, Math.floor(t))]), cls: "s4", n: N }], vlines: [[1, "sd pl-dash"], [2, "sd pl-dash"], [3, "sd pl-dash"]], labels: [0, 1, 1, 0].map((b, k) => [k + 0.5, 2.3, b ? "180°" : "0°", "t", "c4"]) }),
+      ]),
 
-      /* ---------------- 5. FM receivers ---------------- */
-      { kind: "concept", part: P5, title: "The FM receiver",
-        blocks: [L([
-          "An FM receiver is a superheterodyne receiver (Chapter 4). Its mixer moves every station to the intermediate frequency (IF), 10.7 MHz for FM broadcasting. $\\Delta f$ does not change.",
-          "A <b>limiter</b> clips the IF signal to a constant amplitude. It removes the amplitude changes caused by noise and fading.",
-          "The <b>demodulator</b> gives an output proportional to $f_i(t) - f_c = k_f m(t)$: the message.",
-          "Three demodulators are common: the <b>discriminator</b>, the <b>zero-crossing detector</b> and the <b>phase-locked loop</b> (PLL).",
-        ])] },
+      example(P6, "Example: speech in an underground mine", "Large electric motors, radios with small batteries, speech up to <b class='c1'>3 kHz</b>, channels of <b class='c1'>25 kHz</b>.", "the method, two reasons, $\\Delta f$", [
+        ["AM", T("The motors disturb the height, so their noise is heard.")],
+        ["PM", T("The band grows with the tone.")],
+        ["FM", T("Reason 1: the limiter removes the noise in the height. Reason 2: the efficient amplifier saves the battery.")],
+        ["Band", T("With $\\Delta f = 5$ kHz it is"), "\\cT{B_T} = 2(5 + 3) = \\cT{16}\\ \\text{kHz} < 25\\ \\text{kHz}"],
+        ["ans", T("FM with $\\Delta f = 5$ kHz")],
+      ], [
+        mini(150, { y: [-1.9, 2.6], curves: [{ f: (t) => (0.8 + 0.4 * tone(t) + 0.45 * noise(t, 40)) * cos(TAU * 12 * t), cls: "s2 pl-thin", n: N }], labels: [[0.06, 2.8, "AM near a motor", "tl", "c2"]] }),
+        mini(150, { y: [-1.9, 2.6], curves: [{ f: (t) => clip(3 * (1 + 0.45 * noise(t, 40)) * fm(tone, 7, 4, 0, 2)(t), 1), cls: "s1", n: 1500 }], labels: [[0.06, 2.8, "FM after the limiter", "tl", "c1"]] }),
+      ], { gap: 12, show: [[0, 1], [1, 3]] }),
 
-      { kind: "visual", part: P5, title: "Discriminator, step 1: the limiter",
-        blocks: [
-          T("Top: the received FM signal. Noise and fading change its amplitude. Bottom: after the limiter and a band-pass filter, the amplitude is constant, and the frequency is unchanged."),
-          W("discrim", { step: "lim" }),
-        ] },
+      practice(P6, "Practice: three radio systems", "Choose AM, FM or PM for each system, and give two reasons.<br>(a) An airport controller must notice when two pilots speak at once. The channels are narrow.<br>(b) A guide in a loud factory has a small battery transmitter and a channel of 100 kHz.<br>(c) A satellite sends digital pictures. Its small amplifier works at its limit.", [
+        ["", T("<b>AM.</b> Both pilots are heard, but FM gives only the stronger one. $B_T = 2f_m$ is small: 6 kHz for speech up to 3 kHz.")],
+        ["", T("<b>FM.</b> The limiter removes the noise of the machines. The constant height allows an efficient amplifier, so the battery lasts longer.")],
+        ["", T("<b>PM.</b> A few exact phases carry the bits, and the constant height suits an amplifier at its limit.")],
+      ], [
+        W("fmUse", { kind: "airport", w: FW, h: 112 }),
+        W("fmUse", { kind: "crew", w: FW, h: 112, label: "100 kHz" }),
+        W("fmUse", { kind: "satellite", w: FW, h: 112 }),
+      ], { labelw: 0, letters: true, gap: 12 }),
 
-      { kind: "visual", part: P5, title: "Discriminator, step 2: the differentiator",
-        blocks: [
-          T("The differentiator multiplies the amplitude by $2\\pi f_i(t)$. Its output is an AM signal: the envelope (dashed) follows $f_i(t)$."),
-          W("discrim", { step: "diff" }),
-        ] },
+      practice(P6, "Practice: how many stations?", "A region has 1080 kHz of free spectrum in the medium-wave band, and 80 small towns want their own station for news. An AM station has sound up to 4.5 kHz. An FM station has sound up to 15 kHz and $\\Delta f = 75$ kHz. How many stations of each kind fit? Which method do you choose, and what does the listener lose?", [
+        ["AM", "\\cT{B_T} = 2\\cT{f_m} = 2 \\times 4.5 = \\cT{9}\\ \\text{kHz}", "1080/9 = \\cR{120}\\ \\text{stations}"],
+        ["FM", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(75 + 15) = \\cT{180}", "1080/180 = \\cR{6}\\ \\text{stations}"],
+        ["Choose", T("Only AM has enough channels for 80 towns. AM receivers are also cheap.")],
+        ["ans", T("AM. The listener loses the sounds above 4.5 kHz.")],
+      ], plot({ h: 220, x: [0, 1080], y: [0, 1.6], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [1080, blue("1080")]], xlabel: "kHz", pad: { l: 20, r: 70, t: 14, b: 42 }, curves: [{ f: () => 1, x: [0, 1080], n: 2, cls: "none", fill: "f1" }], labels: [[540, 0.5, "free spectrum", "c", "c1"]] }), { gap: 9 }),
 
-      { kind: "visual", part: P5, title: "Discriminator, step 3: the envelope detector",
-        blocks: [
-          T("An envelope detector recovers the envelope, and a capacitor removes its DC part. The output is the message $m(t)$."),
-          W("discrim", { step: "env" }),
-        ] },
+      practice(P6, "Practice: FM or PM for a pump sensor", "A vibration sensor on a pump gives tones from 100 Hz to 5 kHz, all with an amplitude of 1 V. The radio channel is 25 kHz wide. The company can buy a PM modulator with $k_p = 2$ rad/V or an FM modulator with $k_f = 7$ kHz/V. Which modulator fits into the channel for all tones? Which $k_p$ makes PM fit, and which disadvantage does it have at 100 Hz?", [
+        ["PM, 5 kHz", "2(\\cS{\\beta} + 1)\\cT{f_m} = 2(2 + 1) \\times 5 = \\cT{30}\\ \\text{kHz}"],
+        ["FM, 5 kHz", "2(\\cT{\\Delta f} + \\cT{f_m}) = 2(7 + 5) = \\cT{24}\\ \\text{kHz}"],
+        ["PM that fits", "\\cS{\\beta} = \\dfrac{\\cT{B_T}}{2\\cT{f_m}} - 1 = \\dfrac{25}{10} - 1 = \\cS{1.5}\\ \\text{rad}"],
+        ["At 100 Hz", T("PM: $\\Delta f = 1.5 \\times 0.1 = 0.15$ kHz. FM keeps 7 kHz: less noise.")],
+        ["ans", T("FM. PM needs 1.5 rad/V or less.")],
+      ], (() => {
+        const o = { h: 270, x: [0, 6], y: [0, 40], xaxis: "bottom", xticks: [[0, "0"], [5, "5"]], yticks: [[25, "25"]], xlabel: "$f_m$ (kHz)", ylabel: "$B_T$ (kHz)", pad: { l: 52, r: 116, t: 34, b: 42 }, hlines: [[25, "s3 pl-dash"]] }, lab = [0.2, 26, "channel", "bl", "c3"];
+        return DRAW(plot(Object.assign({ labels: [lab] }, o)), plot(Object.assign({ labels: [lab, [5.3, 33, "PM", "br", "c4"], [6, 21, "FM", "tr", "c1"]], curves: [{ f: (x) => 6 * x, cls: "s4" }, { f: (x) => 2 * (7 + x), cls: "s1" }] }, o)), { step: 2 });
+      })(), { labelw: 136, gap: 12 }),
 
-      { kind: "visual", part: P5, title: "The zero-crossing detector",
-        blocks: [
-          T("Top: a dot marks each upward zero crossing, one in each cycle. Bottom: a pulse of fixed width starts at each crossing, and their average (green) follows $f_i(t)$ (dashed)."),
-          W("zeroCross"),
-        ] },
+      /* ---------------- 7. Chapter review ---------------- */
+      divider(P7, { y: [-1.4, 3.8], xaxis: "bottom", curves: [{ f: (t) => 2.7 + 0.8 * sin(TAU * t), cls: "s4" }, { f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }] }),
 
-      { kind: "concept", part: P5, title: "The phase-locked loop",
-        blocks: [
-          T("A phase-locked loop (PLL) is a feedback loop with three parts:"),
-          L([
-            "The <b>phase detector</b> gives a voltage that depends on the phase difference between the input and the VCO (voltage-controlled oscillator).",
-            "The <b>loop filter</b> removes the high frequencies and gives the control voltage $v(t)$.",
-            "The <b>VCO</b> changes its frequency with $v(t)$. When the loop is <b>locked</b>, the VCO frequency equals $f_i(t)$, so $v(t)$ follows the message.",
-            "A grid-tied inverter for solar panels or batteries uses a PLL in the same way, to follow the phase and the frequency of the grid voltage.",
-          ]),
-        ] },
+      { kind: "summary", part: P7, title: "Summary",
+        cols: [[
+          DEF([
+            ["1", 1, "Angle modulation", "The frequency is the slope of the angle, divided by $2\\pi$. In FM it follows $m(t)$. In PM the phase follows $m(t)$."],
+            ["2", 4, "The modulation index", "$\\beta$ is the largest change of the phase. $\\Delta f = \\beta f_m$ in FM and in PM."],
+            ["3", 1, "Bandwidth", "Carson's rule: $B_T = 2(\\Delta f + f_m)$. Narrowband FM is like AM."],
+          ], { gap: 14 }),
+        ], [
+          DEF([
+            ["4", 0, "Transmitters and receivers", "A VCO makes FM. A limiter and a discriminator, or a phase-locked loop, recover the message."],
+            ["5", 3, "FM in practice", "Two times $\\Delta f$ gives 6 dB more SNR. A filter in the receiver lowers the noise of high sounds."],
+            ["6", 2, "The choice", "AM: narrow band. FM: little noise. PM: digital data."],
+          ], { gap: 14 }),
+        ]] },
 
-      { kind: "visual", part: P5, title: "The PLL demodulator",
-        blocks: [
-          T("Dashed: the frequency change of the input, $f_i(t) - f_c$, for $\\Delta f$ = 2 kHz. Green: the frequency change of the VCO, set by $v(t)$. The loop is locked, so the two curves overlap."),
-          W("pllTrack", { K: 10, fixed: true }),
-        ] },
-
-      { kind: "example", part: P5, title: "Example: the PLL demodulator",
-        top: [T("An FM receiver has the intermediate frequency $f_{\\text{IF}} = 10.7\\MHz$. Its PLL has $f_0 = 10.7\\MHz$ and $k_v = 50$ kHz/V. Find the peak control voltage for $\\Delta f = 75\\kHz$, and $v$ when the input is at 10.73 MHz.")],
-        blocks: [EX([
-          ["Given", "$f_0 = 10.7\\MHz$, $k_v = 50$ kHz/V, $\\Delta f = 75\\kHz$"],
-          ["Find", "the peak of $v(t)$, and $v$ at $f_i = 10.73\\MHz$"],
-          ["Model", "$k_v$ is the gain of the VCO in kHz/V. When the loop is locked, $f_0 + k_v v = f_i$, so $v = (f_i - f_0)/k_v$."],
-          ["Solve", "$v_{\\max} = 75/50 = 1.5$ V. At 10.73 MHz, $f_i - f_0 = 30\\kHz$, so $v = 30/50 = 0.6$ V."],
-          ["Check", "The output is 20 mV for each kHz of frequency change, as long as the loop stays locked."],
-        ])] },
-
-      { kind: "example", part: P5, title: "More examples: demodulator output",
-        blocks: [EX([
-          ["(a)", "A discriminator gives 10 mV for each kHz of frequency change. For $\\Delta f = 75\\kHz$, the peak output is $75 \\times 10 = 750$ mV."],
-          ["(b)", "The same discriminator gives a peak of 0.3 V, so $\\Delta f = 300/10 = 30\\kHz$."],
-          ["(c)", "A locked PLL has $f_0 = 455\\kHz$ and $k_v = 20$ kHz/V. A control voltage of 0.4 V means $f_i = 455 + 20 \\times 0.4 = 463\\kHz$."],
-          ["(d)", "A PLL with $k_v = 25$ kHz/V follows $\\Delta f = 75\\kHz$, so its control voltage swings between −3 V and +3 V."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P5, title: "Practice: the discriminator output",
-        top: [T("A discriminator gives 8 mV for each kHz of frequency change. Its output is a 2 kHz tone with a peak of 0.4 V. Find $\\Delta f$, $\\beta$ and $B_T$.")],
-        answer: [EX([
-          ["Given", "8 mV per kHz, a peak output of 0.4 V, $f_m = 2\\kHz$"],
-          ["Find", "$\\Delta f$, $\\beta$ and $B_T$"],
-          ["Model", "$\\Delta f$ = peak output / sensitivity; $\\beta = \\Delta f/f_m$; Carson's rule $B_T \\approx 2(\\Delta f + f_m)$"],
-          ["Solve", "$\\Delta f = 400/8 = 50\\kHz$; $\\beta = 50/2 = 25$; $B_T = 2(50 + 2) = 104\\kHz$"],
-          ["Check", "$\\beta = 25$ is wideband FM, so $B_T$ is close to $2\\Delta f = 100\\kHz$."],
-        ])] },
-
-      { kind: "practice", part: P5, title: "Practice: the PLL output",
-        top: [T("The control voltage of a locked PLL demodulator has a peak of 1.2 V, and $k_v = 50$ kHz/V. The audio reaches 15 kHz. Find $\\Delta f$ and the bandwidth of the FM signal.")],
-        answer: [EX([
-          ["Given", "$v_{\\max} = 1.2$ V, $k_v = 50$ kHz/V, $W = 15\\kHz$"],
-          ["Find", "$\\Delta f$ and $B_T$"],
-          ["Model", "$\\Delta f = k_v v_{\\max}$; Carson's rule $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "$\\Delta f = 50 \\times 1.2 = 60\\kHz$; $B_T = 2(60 + 15) = 150\\kHz$"],
-          ["Check", "60 kHz is less than the 75 kHz limit of FM broadcasting, so the signal fits in a broadcasting channel."],
-        ])] },
-
-      { kind: "concept", part: P5, title: "Choosing the FM demodulator",
-        blocks: [
-          TB(["Demodulator", "Strengths", "Limits", "Used in"], [
-            ["Discriminator", "simple, low cost", "needs a good limiter; its tuned circuit drifts", "low-cost broadcast receivers"],
-            ["Zero-crossing detector", "very linear; no tuned circuit", "needs a low carrier frequency or IF", "frequency meters, grid frequency relays"],
-            ["PLL", "works with weaker signals; one IC (integrated circuit)", "must stay locked", "receivers for weak signals"],
-          ], { widths: [230, 290, 300, null], full: true }),
-          T("Choose a discriminator for a simple receiver, a PLL for weak signals, and a zero-crossing detector for the measurement of frequency."),
-        ] },
-
-      { kind: "practice", part: P5, title: "Practice: FM receivers",
-        blocks: [
-          Q("A car drives under a bridge. The FM signal becomes 6 dB weaker for a moment, but it stays strong enough for good reception. What does the listener hear?", [
-            "no change: the limiter removes it", "the sound becomes 6 dB quieter", "the pitch of the sound falls", "a short silence",
-          ], 0),
-          Q("A receiver must demodulate very weak FM signals from a satellite. Which demodulator suits it best?", [
-            "a slope detector", "a zero-crossing detector", "a PLL", "an envelope detector",
-          ], 2),
-        ] },
-
-      /* ---------------- 6. FM in practice ---------------- */
-      { kind: "concept", part: P6, title: "FM and noise",
-        blocks: [L([
-          "Noise adds amplitude changes and small phase changes to the received FM signal. The limiter removes the amplitude changes.",
-          "When the signal is strong, the phase changes are small, so the output noise is small.",
-          "Above a <b>threshold</b>, the output signal-to-noise ratio (SNR) grows with $\\beta^2$: doubling $\\Delta f$ gives about 6 dB more SNR, but needs about twice the bandwidth.",
-          "Below the threshold, a carrier-to-noise ratio (CNR) of about 10 dB, clicks appear and the output SNR falls quickly.",
-          "<b>Capture effect</b>: of two FM signals on one frequency, the receiver gives only the stronger one.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "Trading bandwidth for SNR",
-        blocks: [
-          T("Above the threshold, with the same received power, noise and audio bandwidth $W$, the output SNR grows with the square of the deviation:"),
-          M("\\frac{\\text{SNR}_2}{\\text{SNR}_1} = \\left(\\frac{\\Delta f_2}{\\Delta f_1}\\right)^2, \\qquad \\text{gain in dB} = 20\\log_{10}\\frac{\\Delta f_2}{\\Delta f_1}"),
-          L([
-            "Doubling $\\Delta f$ gives $20\\log_{10}2 = 6$ dB more SNR.",
-            "The price is bandwidth: Carson's rule gives $B_T \\approx 2(\\Delta f + W)$.",
-            "A wider band also lets in more noise, so the carrier-to-noise ratio falls and the signal reaches the threshold sooner.",
-          ]),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: trading bandwidth for SNR",
-        top: [T("An FM link with audio up to $W = 15\\kHz$ has an output SNR of 35 dB with $\\Delta f = 25\\kHz$. The deviation is raised to 75 kHz with the same received power. Find the new SNR and both bandwidths.")],
-        blocks: [EX([
-          ["Given", "$W = 15\\kHz$; 35 dB at $\\Delta f_1 = 25\\kHz$; $\\Delta f_2 = 75\\kHz$"],
-          ["Find", "the new output SNR, and $B_T$ before and after"],
-          ["Model", "gain $= 20\\log_{10}(\\Delta f_2/\\Delta f_1)$ dB; Carson's rule $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "gain $= 20\\log_{10}3 = 9.5$ dB, so the SNR is $35 + 9.5 = 44.5$ dB. $B_T$ grows from $2(25 + 15) = 80\\kHz$ to $2(75 + 15) = 180\\kHz$."],
-          ["Check", "9.5 dB more SNR costs 2.25 times the bandwidth. This trade is why FM broadcasting uses $\\Delta f = 75\\kHz$."],
-        ])] },
-
-      { kind: "example", part: P6, title: "More examples: bandwidth and SNR",
-        blocks: [EX([
-          ["(a)", "A two-way radio with $W = 3\\kHz$ raises $\\Delta f$ from 2.5 kHz to 5 kHz: 6.0 dB more SNR, and $B_T$ grows from 11 kHz to 16 kHz."],
-          ["(b)", "A utility moves its radios from 25 kHz to 12.5 kHz channels and halves $\\Delta f$ from 5 kHz to 2.5 kHz. The SNR falls by $20\\log_{10}2 = 6.0$ dB."],
-          ["(c)", "An SNR gain of 12 dB needs $\\Delta f_2/\\Delta f_1 = 10^{12/20} = 3.98$, about four times the deviation."],
-          ["(d)", "An SNR of 30 dB is the power ratio $10^{30/10} = 1000$. Doubling $\\Delta f$ multiplies it by 4, to 4000, which is 36 dB."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P6, title: "Practice: a wider deviation",
-        top: [T("An FM link with audio up to $W = 15\\kHz$ has an output SNR of 40 dB with $\\Delta f = 25\\kHz$. The deviation is raised to 50 kHz with the same received power. Find the new SNR and the new $B_T$.")],
-        answer: [EX([
-          ["Given", "$W = 15\\kHz$; 40 dB at $\\Delta f_1 = 25\\kHz$; $\\Delta f_2 = 50\\kHz$"],
-          ["Find", "the new output SNR and $B_T$"],
-          ["Model", "gain $= 20\\log_{10}(\\Delta f_2/\\Delta f_1)$ dB; $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "gain $= 20\\log_{10}2 = 6.0$ dB, so the SNR is 46.0 dB; $B_T$ grows from 80 kHz to $2(50 + 15) = 130\\kHz$"],
-          ["Check", "Twice the deviation gives four times the SNR power ratio, but needs 1.6 times the bandwidth."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: the deviation for a target SNR",
-        top: [T("A two-way radio with $\\Delta f = 5\\kHz$ and speech up to $W = 3\\kHz$ needs 12 dB more output SNR. Find the new $\\Delta f$ and $B_T$. Does the signal still fit in a 25 kHz channel?")],
-        answer: [EX([
-          ["Given", "$\\Delta f_1 = 5\\kHz$, $W = 3\\kHz$, a gain of 12 dB, a channel 25 kHz wide"],
-          ["Find", "$\\Delta f_2$ and $B_T$, and compare $B_T$ with 25 kHz"],
-          ["Model", "$\\Delta f_2/\\Delta f_1 = 10^{\\text{gain}/20}$; Carson's rule $B_T \\approx 2(\\Delta f + W)$"],
-          ["Solve", "$\\Delta f_2 = 5 \\times 10^{12/20} = 5 \\times 3.98 = 19.9\\kHz$; $B_T = 2(19.9 + 3) = 45.8\\kHz$"],
-          ["Check", "45.8 kHz is wider than the 25 kHz channel. The radio needs a better antenna or more power instead."],
-        ])] },
-
-      { kind: "concept", part: P6, title: "Noise at the discriminator output",
-        blocks: [
-          T("The discriminator output follows the frequency. A small noise phase changes the frequency more when it changes fast, so the output noise is larger at high audio frequencies:"),
-          M("\\text{output noise power density} \\propto f^2, \\qquad 0 \\le f \\le W"),
-          L([
-            "The high audio frequencies, the treble, get the most noise.",
-            "Speech and music have little power at high frequencies, so their SNR is poorest there.",
-          ]),
-        ] },
-
-      { kind: "concept", part: P6, title: "Why FM broadcasting uses pre-emphasis",
-        blocks: [L([
-          "<b>Pre-emphasis</b>: before the modulator, a filter raises the high message frequencies above the corner frequency $f_1 = 1/(2\\pi\\tau)$.",
-          "<b>De-emphasis</b>: after the demodulator, an RC low-pass filter with the same time constant $\\tau = RC$ lowers them again.",
-          "The message comes out unchanged, but the de-emphasis filter also lowers the noise in the treble, where it is largest.",
-          "The SNR improves by about 10 dB, with the same bandwidth and the same transmitter power.",
-          "FM broadcasting uses $\\tau = 50\\us$ in Thailand and Europe, and $\\tau = 75\\us$ in the United States and South Korea.",
-        ])] },
-
-      { kind: "visual", part: P6, title: "De-emphasis with a 50 µs time constant",
-        blocks: [
-          T("Dashed: the noise power density at the discriminator output, for audio up to 15 kHz. Green: the de-emphasis filter. Red: the noise after the filter."),
-          W("preEmph", { tau: 50, fixed: true }),
-        ] },
-
-      { kind: "visual", part: P6, title: "50 µs and 75 µs compared",
-        blocks: [
-          T("Green: 50 µs. Purple: 75 µs. A longer time constant removes more noise, but loud high notes then reach the deviation limit of the transmitter sooner."),
-          W("preEmph", { all: true }),
-        ] },
-
-      { kind: "example", part: P6, title: "Example: a de-emphasis filter",
-        top: [T("A de-emphasis filter for $\\tau = 50\\us$ uses $R = 10$ kΩ. Find $C$ and the corner frequency $f_1$.")],
-        blocks: [EX([
-          ["Given", "$\\tau = 50\\us$, $R = 10$ kΩ"],
-          ["Find", "$C$ and $f_1$"],
-          ["Model", "$\\tau = RC$, so $C = \\tau/R$; and $f_1 = 1/(2\\pi\\tau)$"],
-          ["Solve", "$C = 50 \\times 10^{-6}/10^4 = 5$ nF; $f_1 = 1/(2\\pi \\times 50 \\times 10^{-6}) = 3.18\\kHz$"],
-          ["Check", "Above 3.18 kHz, the filter lowers the treble and its noise. The pre-emphasis raised the treble by the same amount."],
-        ])] },
-
-      { kind: "example", part: P6, title: "More examples: de-emphasis filters",
-        blocks: [EX([
-          ["(a)", "$\\tau = 75\\us$: $f_1 = 1/(2\\pi \\times 75 \\times 10^{-6}) = 2.12\\kHz$."],
-          ["(b)", "$R = 7.5$ kΩ and $C = 10$ nF: $\\tau = RC = 75\\us$, the value used in the United States."],
-          ["(c)", "$\\tau = 75\\us$ with $C = 5$ nF: $R = \\tau/C = 15$ kΩ."],
-          ["(d)", "$R = 5$ kΩ and $C = 10$ nF: $\\tau = RC = 50\\us$, the value used in Thailand."],
-        ], { labelw: 60 })] },
-
-      { kind: "practice", part: P6, title: "Practice: a de-emphasis filter",
-        top: [T("An FM receiver for Thailand uses a de-emphasis capacitor $C = 2.2$ nF. Find $R$ and $f_1$.")],
-        answer: [EX([
-          ["Given", "$\\tau = 50\\us$ (Thailand), $C = 2.2$ nF"],
-          ["Find", "$R$ and $f_1$"],
-          ["Model", "$\\tau = RC$, so $R = \\tau/C$; and $f_1 = 1/(2\\pi\\tau)$"],
-          ["Solve", "$R = 50 \\times 10^{-6}/(2.2 \\times 10^{-9}) = 22.7$ kΩ; $f_1 = 3.18\\kHz$"],
-          ["Check", "The unit is ohms. A standard 22 kΩ resistor gives $\\tau = 48\\us$, which is close enough."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: check a de-emphasis filter",
-        top: [T("A de-emphasis filter has $R = 3.3$ kΩ and $C = 22$ nF. Find $\\tau$ and $f_1$, and say whether the filter suits FM receivers in Thailand.")],
-        answer: [EX([
-          ["Given", "$R = 3.3$ kΩ, $C = 22$ nF"],
-          ["Find", "$\\tau$ and $f_1$, and the country that the filter suits"],
-          ["Model", "$\\tau = RC$ and $f_1 = 1/(2\\pi\\tau)$. Thailand uses 50 µs; the United States uses 75 µs."],
-          ["Solve", "$\\tau = 3300 \\times 22 \\times 10^{-9} = 72.6\\us$; $f_1 = 1/(2\\pi \\times 72.6 \\times 10^{-6}) = 2.19\\kHz$"],
-          ["Check", "72.6 µs is close to 75 µs, so the filter suits the United States. In Thailand the treble would be about 3 dB too weak."],
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: pre-emphasis",
-        blocks: [
-          Q("A radio made for the United States, with de-emphasis of 75 µs, receives a Thai station with pre-emphasis of 50 µs. What does the listener hear?", [
-            "normal sound", "the treble about 3 dB too weak", "the treble about 3 dB too strong", "no sound",
-          ], 1),
-          Q("A broadcaster wants less noise in the treble, with no more bandwidth and no more power. What can it do?", [
-            "use pre-emphasis and de-emphasis", "lower $\\Delta f$", "change to AM", "remove the limiter",
-          ], 0),
-        ] },
-
-      { kind: "concept", part: P6, title: "FM stereo",
-        blocks: [L([
-          "A stereo station sends a left signal $L$ and a right signal $R$. A mono receiver must still give $L + R$.",
-          "The baseband has $L + R$ from 30 Hz to 15 kHz, a <b>pilot</b> tone at 19 kHz, and $L - R$ as DSB-SC (double-sideband suppressed-carrier) on a 38 kHz subcarrier.",
-          "The receiver doubles the pilot to get 38 kHz, and recovers $L - R$ with a coherent detector (Chapter 4).",
-          "$(L + R) + (L - R) = 2L$ and $(L + R) - (L - R) = 2R$.",
-        ])] },
-
-      { kind: "visual", part: P6, title: "The FM stereo baseband",
-        blocks: [
-          T("The spectrum of the stereo baseband signal that modulates the FM carrier. LSB and USB: the lower and the upper sideband. The 38 kHz subcarrier itself is not sent."),
-          W("fnplot", { w: App.BW, h: 380, x: [0, 60], y: [0, 1.25], xticks: [0, 15, 19, 23, 38, 53], yticks: [], yaxisLine: false, xlabel: "$f$ (kHz)", xlabelAnchor: "bl", grid: false, pad: { l: 30, r: 110, t: 50, b: 44 },
-            curves: [{ f: (f) => 1 - 0.4 * f / 15, x: [0.03, 15], fill: "f1", cls: "s1" },
-              { f: (f) => 0.5 * (1 - 0.4 * (38 - f) / 15), x: [23, 38], fill: "f3", cls: "s3" },
-              { f: (f) => 0.5 * (1 - 0.4 * (f - 38) / 15), x: [38, 53], fill: "f3", cls: "s3" }],
-            stems: [{ x: [19], y: [0.3], cls: "2", arrow: true }],
-            labels: [[7.5, 0.4, "$L + R$", "c", "c1"], [19, 0.3, "pilot", "b", "c2"], [30.5, 0.2, "LSB", "c", "c3"], [45.5, 0.2, "USB", "c", "c3"], [38, 0.56, "$L - R$ (DSB-SC)", "b", "c3"]] }),
-        ] },
-
-      { kind: "practice", part: P6, title: "Practice: FM stereo",
-        blocks: [
-          Q("A mono FM receiver receives a stereo station. What does it give?", [
-            "only $L$", "$L + R$: both channels mixed", "only $L - R$", "no sound",
-          ], 1),
-          Q("A car radio changes a weak station from stereo to mono, and the noise falls. Why?", [
-            "the noisy $L - R$ part is not used", "the station uses less bandwidth", "the pilot tone stops", "the capture effect starts",
-          ], 0),
-        ] },
-
-      { kind: "concept", part: P6, title: "AM and FM compared",
-        blocks: [
-          T("AM: amplitude modulation. FM: frequency modulation. MW: the medium-wave band."),
-          TB(["", "AM", "FM"], [
-            ["Bandwidth", "$2W$: 9 kHz in MW", "$2(\\Delta f + W)$: about 200 kHz"],
-            ["Noise", "adds directly to the output", "much less, above the threshold"],
-            ["Power amplifier", "linear, less efficient", "nonlinear (class C), efficient"],
-            ["Interference", "both stations are heard", "only the stronger is heard (capture effect)"],
-            ["Receiver", "a simple envelope detector", "a limiter and a discriminator"],
-            ["Typical use", "MW broadcasting, aircraft radio", "FM broadcasting, two-way radio"],
-          ], { widths: [270, null, null], full: true }),
-        ] },
-
-      { kind: "concept", part: P6, title: "Choosing AM or FM",
-        blocks: [L([
-          "Choose FM when sound quality and resistance to noise matter, and the band has room for wide channels: FM broadcasting, two-way radio, wireless microphones.",
-          "Choose AM when the band is narrow. The MW (medium-wave) band, about 1 MHz wide, holds about 120 AM stations, but only 5 FM broadcasting stations.",
-          "Aircraft radio keeps AM on purpose. If two pilots transmit at once, the controller hears both as a whistle. With FM, the capture effect would hide the weaker pilot.",
-          "FM allows an efficient nonlinear power amplifier, which saves the battery of a portable radio.",
-        ])] },
-
-      { kind: "concept", part: P6, title: "FM and FSK in power utilities",
-        blocks: [L([
-          "Field crews of a power utility talk over two-way radios with narrowband FM in 12.5 kHz channels. Newer digital radios, such as DMR (Digital Mobile Radio), send data with FSK (frequency-shift keying).",
-          "SCADA (supervisory control and data acquisition) radios link the RTUs (remote terminal units) at substations and pole-top switches to the control centre. Many use FSK in narrow channels.",
-          "Power line carrier (PLC) for teleprotection sends FSK at about 40 kHz to 500 kHz over the high-voltage line: one frequency means guard, a shifted frequency means trip.",
-          "These links use FM or FSK because the constant amplitude passes fading and noisy paths, and a limiter removes the amplitude noise.",
-        ])] },
-
-      { kind: "practice", part: P6, title: "Practice: choose AM or FM",
-        blocks: [
-          Q("An airport ground radio must let the controller notice when two vehicles transmit at the same time. Which modulation suits it?", [
-            "AM", "wideband FM", "narrowband FM", "PM",
-          ], 0),
-          Q("A portable radio must use an efficient nonlinear power amplifier to save its battery. Which modulation can it use?", [
-            "AM", "FM", "SSB (single sideband)", "any of them",
-          ], 1),
-        ] },
-
-      /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P7, title: "Summary (1)",
-        blocks: [L([
-          "Angle modulation keeps the amplitude $A_c$ constant and puts the message in the angle of the carrier.",
-          "PM: the phase follows $m(t)$. FM: the frequency follows $m(t)$, with $f_i(t) = f_c + k_f m(t)$ and $\\Delta f = k_f|m(t)|_{\\max}$.",
-          "For a tone, $\\beta = \\Delta f/f_m$ in FM and $\\beta = k_p A_m$ in PM. In both, $\\Delta f = \\beta f_m$.",
-          "FM suits analog speech and music. PM is used mainly as PSK (phase-shift keying) for data.",
-        ])] },
-
-      { kind: "summary", part: P7, title: "Summary (2)",
-        blocks: [L([
-          "Narrowband FM ($\\beta$ below about 0.3) has a carrier and one pair of side frequencies, like AM, but the side frequencies turn the phase.",
-          "Wideband FM has lines at $f_c + nf_m$. Their amplitudes $A_c|J_n(\\beta)|$ come from the Bessel table. The power $A_c^2/(2R)$ does not depend on $\\beta$.",
-          "Carson's rule: $B_T \\approx 2(\\Delta f + W)$.",
-          "Narrowband FM saves spectrum for speech and data. Wideband FM gives better sound and less noise.",
-        ])] },
-
-      { kind: "summary", part: P7, title: "Summary (3)",
-        blocks: [L([
-          "Direct FM uses a voltage-controlled oscillator (VCO) held by a phase-locked loop (PLL). The Armstrong method uses NBFM from a crystal oscillator, multipliers and a mixer.",
-          "A multiplier $\\times n$ multiplies $f_c$ and $\\Delta f$ by $n$. A mixer changes only $f_c$.",
-          "A receiver uses a limiter and a discriminator, a zero-crossing detector or a PLL.",
-          "Above the threshold, FM has much less noise than AM. Pre-emphasis and de-emphasis with $\\tau = 50\\us$ lower the noise in the treble.",
-          "FM needs much more bandwidth than AM. AM is kept where the band is narrow, or where the capture effect must be avoided.",
-        ])] },
-
-      { kind: "formulas", part: P7, title: "Key formulas (1)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["FM", "$f_i(t) = f_c + k_f m(t)$, $\\Delta f = k_f|m(t)|_{\\max}$"],
-          ["PM", "$\\phi(t) = k_p m(t)$, $\\Delta\\phi = k_p|m(t)|_{\\max}$"],
-          ["Modulation index", "FM: $\\beta = \\Delta f/f_m$; PM: $\\beta = k_p A_m$"],
-          ["Tone FM", "$s(t) = A_c\\cos[2\\pi f_c t + \\beta\\sin(2\\pi f_m t)]$"],
-          ["Spectrum lines", "amplitude $A_c|J_n(\\beta)|$ at $f_c + nf_m$"],
-        ], { widths: [340, null], full: true })] },
-
-      { kind: "formulas", part: P7, title: "Key formulas (2)",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["Power", "$P_T = A_c^2/(2R)$ for every $\\beta$"],
-          ["Carson's rule", "$B_T \\approx 2(\\Delta f + W)$"],
-          ["Frequency multiplier", "$f_c \\to nf_c$, $\\Delta f \\to n\\Delta f$"],
-          ["Mixer", "$f_c \\to f_c - f_{\\text{LO}}$, $\\Delta f$ unchanged"],
-          ["De-emphasis", "$\\tau = RC$, $f_1 = 1/(2\\pi\\tau)$"],
-          ["PLL output", "$v = (f_i - f_0)/k_v$"],
-          ["SNR and deviation", "gain $= 20\\log_{10}(\\Delta f_2/\\Delta f_1)$ dB"],
-        ], { widths: [340, null], full: true })] },
+      { kind: "formulas", part: P7, title: "Key formulas",
+        cols: [[
+          KEY("\\cT{f_i(t)} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\theta}}{dt} = \\cT{f_c} + \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\phi}}{dt}"),
+          KEY("\\text{FM: } \\cT{f_i} = \\cT{f_c} + k_f\\cH{m(t)}, \\quad \\cT{\\Delta f} = k_f\\cH{A_m}"),
+          KEY("\\text{PM: } \\cS{\\phi} = k_p\\cH{m(t)}, \\quad \\cS{\\beta} = k_p\\cH{A_m}"),
+          KEY("s_{\\text{FM}} = \\cH{A_c}\\cos[2\\pi\\cT{f_c}t + \\cS{\\beta}\\sin(2\\pi\\cT{f_m}t)]"),
+          KEY("s_{\\text{PM}} = \\cH{A_c}\\cos[2\\pi\\cT{f_c}t + \\cS{\\beta}\\cos(2\\pi\\cT{f_m}t)]"),
+        ], [
+          KEY("\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} \\quad \\text{(FM and PM)}"),
+          KEY("\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(\\cS{\\beta} + 1)\\cT{f_m}"),
+          KEY("P = \\dfrac{\\cH{A_c}^2}{2R}, \\qquad \\cT{f} = \\dfrac{\\omega}{2\\pi}"),
+          KEY("\\text{output SNR gain} = 20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}} \\ \\text{dB}"),
+          KEY("\\cT{\\tau} = RC, \\qquad \\cT{f_1} = \\dfrac{1}{2\\pi\\cT{\\tau}}"),
+        ]] },
 
       { kind: "terms", part: P7, title: "Key terms (1)",
         blocks: [TB(["Term", "Meaning"], [
-          ["Instantaneous frequency", "the rate of change of the angle, divided by $2\\pi$"],
-          ["Frequency deviation", "$\\Delta f$, the largest change of $f_i(t)$ from $f_c$"],
-          ["Modulation index", "$\\beta$, the peak phase deviation in rad"],
-          ["Narrowband FM", "FM with a small $\\beta$: a carrier and two side frequencies"],
-          ["Wideband FM", "FM with $\\beta$ above about 1: many side frequencies"],
-          ["Carson's rule", "the bandwidth that holds about 98 % of the power"],
-          ["Carrier null", "$\\beta = 2.405$, where the carrier line is zero"],
-        ], { widths: [360, null], full: true })] },
+          ["angle modulation", "FM and PM: the message changes the angle of the carrier"],
+          ["instantaneous frequency $f_i(t)$", "the frequency at one moment: the slope of the angle ÷ $2\\pi$"],
+          ["peak frequency deviation $\\Delta f$", "the largest distance of $f_i$ from $f_c$"],
+          ["frequency sensitivity $k_f$", "the change of the frequency for 1 V of message, in Hz/V"],
+          ["phase sensitivity $k_p$", "the change of the phase for 1 V of message, in rad/V"],
+          ["modulation index $\\beta$", "the largest change of the phase, in rad"],
+          ["Carson's rule", "$B_T = 2(\\Delta f + f_m)$, the band with about 98% of the power"],
+          ["narrowband and wideband FM", "FM with a small $\\beta$ (one pair of lines), and with a large $\\beta$ (many lines)"],
+        ], { full: true, widths: [420, null] })] },
 
       { kind: "terms", part: P7, title: "Key terms (2)",
         blocks: [TB(["Term", "Meaning"], [
-          ["VCO (voltage-controlled oscillator)", "an oscillator whose frequency follows a voltage"],
-          ["PLL (phase-locked loop)", "a loop that locks a VCO to the input"],
-          ["Limiter", "a circuit that removes the amplitude changes"],
-          ["Discriminator", "a circuit whose output follows the frequency"],
-          ["Threshold", "the carrier-to-noise ratio below which FM fails quickly"],
-          ["Capture effect", "the receiver gives only the stronger of two FM signals"],
-          ["Pre-emphasis", "raising the treble before the modulator"],
-        ], { widths: [460, null], full: true })] },
+          ["voltage-controlled oscillator (VCO)", "an oscillator whose frequency follows a voltage"],
+          ["phase-locked loop", "a circuit that makes a VCO follow the phase of its input"],
+          ["limiter", "a circuit that cuts the signal to a constant height"],
+          ["discriminator", "a circuit whose output voltage follows the frequency"],
+          ["threshold", "the input SNR of about 10 dB, below which FM fails suddenly"],
+          ["capture effect", "of two FM stations, only the stronger one is heard"],
+          ["pre-emphasis and de-emphasis", "high sounds are raised before the modulator and lowered in the receiver"],
+          ["frequency-shift keying (FSK)", "FM with a digital message: one frequency for each bit value"],
+        ], { full: true, widths: [450, null] })] },
 
-      { kind: "review", part: P7, title: "Review questions (1)",
-        blocks: [
-          Q("1. An FM signal with $f_c = 30\\MHz$ and $\\Delta f = 5\\kHz$ goes through a frequency multiplier ×3. What comes out?", ["90 MHz with 5 kHz", "90 MHz with 15 kHz", "30 MHz with 15 kHz", "10 MHz with 5 kHz"], 1),
-          Q("2. Tone FM has $\\Delta f = 50\\kHz$ and $f_m = 10\\kHz$. What bandwidth does Carson's rule give?", ["20 kHz", "100 kHz", "120 kHz", "140 kHz"], 2),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (2)",
-        blocks: [
-          Q("3. The tone amplitude of an FM transmitter is doubled. Which statement is true?", ["the power doubles", "$\\Delta f$ grows, the power stays", "$f_c$ doubles", "nothing changes"], 1),
-          Q("4. A 1 kHz tone is raised until the carrier line of the FM signal disappears for the first time. What is $\\Delta f$?", ["1 kHz", "2.405 kHz", "5.52 kHz", "0 Hz"], 1),
-        ] },
-
-      { kind: "review", part: P7, title: "Review questions (3)",
+      { kind: "review", part: P7, title: "Review questions",
         blocks: [L([
-          "Explain why FM broadcasting has less noise than AM broadcasting, and what it pays for this.",
-          "Explain why FM broadcasting uses pre-emphasis and de-emphasis.",
-        ], { ordered: true, start: 5 })],
+          "The message is at its peak. Is the frequency at its highest value in FM, and in PM? Explain.",
+          "The tone at an FM transmitter doubles its frequency. What happens to $\\Delta f$, $\\beta$ and $B_T$?",
+          "Why does the power of an FM transmitter not change when nobody speaks?",
+          "Why can an FM receiver cut the height of the signal, and an AM receiver cannot?",
+          "A station wants less noise without more power. What can it change, and what is the price?",
+          "Why do aircraft radios use AM, although FM has less noise?",
+        ], { ordered: true })],
         answer: [L([
-          "The limiter removes the amplitude noise, and above the threshold the output SNR grows with $\\beta^2$. The price is bandwidth: about 200 kHz for one FM station, against 9 kHz for one AM station.",
-          "The discriminator output noise grows with $f^2$, but music has little power in the treble. Pre-emphasis raises the treble before the modulator; de-emphasis lowers it again, together with the noise.",
-        ], { ordered: true, start: 5 })] },
-
-      { kind: "review", part: P7, title: "Review questions (4)",
-        top: [T("7. The message $m(t) = 2\\cos(2\\pi \\cdot 4000t)$ V drives an FM transmitter with $k_f = 10$ kHz/V. Find $\\Delta f$, $\\beta$ and $B_T$.")],
-        answer: [EX([
-          ["Given", "$A_m = 2$ V, $f_m = 4\\kHz$, $k_f = 10$ kHz/V"],
-          ["Find", "$\\Delta f$, $\\beta$ and $B_T$"],
-          ["Model", "$\\Delta f = k_f A_m$, $\\beta = \\Delta f/f_m$, and Carson's rule $B_T \\approx 2(\\Delta f + f_m)$"],
-          ["Solve", "$\\Delta f = 10 \\times 2 = 20\\kHz$; $\\beta = 20/4 = 5$; $B_T = 2(20 + 4) = 48\\kHz$"],
-          ["Check", "$\\beta = 5$ is wideband FM, so $B_T$ is a little more than $2\\Delta f = 40\\kHz$."],
-        ])] },
-
-      { kind: "review", part: P7, title: "Review questions (5)",
-        blocks: [
-          Q("8. Which is NOT an advantage of FM over AM?", ["less noise above the threshold", "an efficient nonlinear power amplifier", "less bandwidth", "the capture effect"], 2),
-          Q("9. A frequency multiplier ×n acts on an FM signal. Which quantity does NOT change?", ["$f_c$", "$\\Delta f$", "$\\beta$", "the message frequency $f_m$"], 3),
-        ] },
+          "FM: yes, $f_i$ follows $m(t)$. PM: no, $f_i$ follows the slope, which is 0 at the peak.",
+          "$\\Delta f = k_fA_m$ stays, $\\beta = \\Delta f/f_m$ becomes half, $B_T = 2(\\Delta f + f_m)$ grows, but not to double.",
+          "The amplitude is always $A_c$, so the power is always $A_c^2/(2R)$.",
+          "In FM the message is in the frequency. In AM the height is the message.",
+          "A larger $\\Delta f$. The signal needs more bandwidth.",
+          "Two pilots at the same time are both heard. FM would give only the stronger one.",
+        ], { ordered: true })] },
 
       { kind: "homework", part: P7, title: "Homework (1)",
         blocks: [L([
-          "An FM transmitter has $f_c = 92.5\\MHz$ and $k_f = 20$ kHz/V. The message is $m(t) = 2.5\\cos(2\\pi \\cdot 4000t)$ V. Find $\\Delta f$, $\\beta$, the range of $f_i(t)$ and $B_T$.",
-          "Tone FM has $A_c = 8$ V, $\\beta = 1$, $f_m = 5\\kHz$ and $f_c = 10\\MHz$. Use the Bessel table to find the amplitude of each line up to $n = 3$.",
-          "A utility needs a radio link for data from 50 pole-top switches, in one channel 12.5 kHz wide. Choose narrowband or wideband FM, and explain why.",
-        ], { ordered: true })],
+          "A two-way radio sends $s(t) = 15\\cos\\big(2\\pi \\cdot 162 \\times 10^6\\,t + 3\\sin(2\\pi \\cdot 800\\,t)\\big)$ V into 50 Ω. The test tone has the amplitude 0.6 V. Find $f_c$, $f_m$, $\\Delta f$, $k_f$, the bandwidth and the transmitted power.",
+          "The phase of the voltage at a wind farm falls by 27° in 1.5 s against a 50 Hz reference. Find the frequency at the wind farm. After how many seconds has the phase fallen by one full cycle?",
+        ], { ordered: true, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "$\\Delta f = k_f A_m = 50\\kHz$; $\\beta = \\Delta f/f_m = 12.5$; $f_i$ from 92.45 MHz to 92.55 MHz; $B_T = 2(50 + 4) = 108\\kHz$.",
-          "$A_c|J_n(1)|$: 6.12 V at $f_c$; 3.52 V at $\\pm 5\\kHz$; 0.92 V at $\\pm 10\\kHz$; 0.16 V at $\\pm 15\\kHz$.",
-          "Narrowband FM or FSK: wideband FM needs about 200 kHz. Switch data needs a low rate, so 12.5 kHz is enough.",
+          "162 MHz, 800 Hz. $\\Delta f = \\beta f_m = 3 \\times 800 = 2.4$ kHz, $k_f = 2.4/0.6 = 4$ kHz/V. $B_T = 2(2.4 + 0.8) = 6.4$ kHz. $P = 15^2/(2 \\times 50) = 2.25$ W.",
+          "The slope is $-27°/1.5 = -18°$ per second, and $-18/360 = -0.05$ Hz: $f = 49.95$ Hz. One cycle: $360/18 = 20$ s.",
         ], { ordered: true })] },
 
       { kind: "homework", part: P7, title: "Homework (2)",
         blocks: [L([
-          "An Armstrong transmitter makes NBFM at 100 kHz with $\\Delta f = 25\\Hz$. It has a multiplier ×30, a mixer with $f_{\\text{LO}} = 2.02\\MHz$ (difference frequency) and a multiplier ×100. Find $f_c$ and $\\Delta f$ at the output.",
-          "A de-emphasis filter for $\\tau = 75\\us$ uses $C = 1$ nF. Find $R$ and $f_1$.",
-          "Explain why aircraft radio uses AM, although FM gives less noise.",
-        ], { ordered: true, start: 4 })],
+          "A level sensor at a dam sends a tone by PM: $s(t) = 6\\cos\\big(140\\,000\\pi t + 1.8\\cos(4000\\pi t)\\big)$ V. The tone has the amplitude 1.2 V. Find $f_c$, $f_m$, $k_p$, $\\Delta f$ and the bandwidth. How large may the tone become when the channel is 16 kHz wide?",
+          "A concert hall has a free band of 8 MHz. Each wireless microphone uses FM with $\\Delta f = 45$ kHz for sound up to 15 kHz. A gap of 50 kHz must stay free between two microphones. How many microphones can work at the same time?",
+        ], { ordered: true, start: 3, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "After ×30: 3 MHz and 750 Hz. After the mixer: $3 - 2.02 = 0.98\\MHz$. After ×100: $f_c = 98\\MHz$, $\\Delta f = 75\\kHz$.",
-          "$R = \\tau/C = 75 \\times 10^{-6}/10^{-9} = 75$ kΩ; $f_1 = 1/(2\\pi\\tau) = 2.12\\kHz$.",
-          "With FM, the capture effect would hide a weaker pilot who talks at the same time. With AM, both are heard as a whistle, so the controller knows that a message was lost.",
-        ], { ordered: true, start: 4 })] },
+          "70 kHz, 2 kHz, $k_p = 1.8/1.2 = 1.5$ rad/V, $\\Delta f = 1.8 \\times 2 = 3.6$ kHz, $B_T = 2(3.6 + 2) = 11.2$ kHz. For 16 kHz: $\\beta = 16/(2 \\times 2) - 1 = 3$ rad, so $A_m = 3/1.5 = 2$ V.",
+          "$B_T = 2(45 + 15) = 120$ kHz. $n$ microphones need $120n + 50(n - 1) \\le 8000$ kHz, so $n \\le 8050/170 = 47.4$: 47 microphones.",
+        ], { ordered: true, start: 3 })] },
 
       { kind: "homework", part: P7, title: "Homework (3)",
         blocks: [L([
-          "Tone FM with $A_c = 20$ V and $\\beta = 1$ is sent into $R = 50$ Ω. Find the total power, the carrier power and the side-frequency power.",
-          "A PMU (phasor measurement unit) sees the phase angle of the grid voltage fall by 18° each second, against a 50 Hz reference. Find the grid frequency.",
-          "An FM link has an SNR of 32 dB with $\\Delta f = 10\\kHz$ and $W = 5\\kHz$. Find the SNR and $B_T$ for $\\Delta f = 30\\kHz$.",
-        ], { ordered: true, start: 7 })],
+          "The VCO of a transmitter gives 88.6 MHz at 2 V and 89.0 MHz at 6 V. Which fixed voltage gives $f_c = 88.9$ MHz? Which message amplitude gives $\\Delta f = 60$ kHz? How wide is the signal for music up to 15 kHz?",
+          "A repair team uses FM with $\\Delta f = 2.5$ kHz and speech up to 3 kHz. The SNR at the receiver output is 30 dB. Which SNR does $\\Delta f = 5$ kHz give? Does the new signal fit into a channel of 12.5 kHz? The team moves to a hill, and the received power grows by 8 dB. Which SNR does the old signal now have?",
+        ], { ordered: true, start: 5, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "$P_T = 20^2/100 = 4$ W; carrier $0.765^2 \\times 4 = 2.34$ W; side frequencies $4 - 2.34 = 1.66$ W.",
-          "$18/360 = 0.05$ cycle per second, falling, so $f = 50 - 0.05 = 49.95\\Hz$.",
-          "Gain $= 20\\log_{10}3 = 9.5$ dB, so 41.5 dB; $B_T$ from $2(10 + 5) = 30\\kHz$ to $2(30 + 5) = 70\\kHz$.",
+          "$k_f = 0.4/4 = 0.1$ MHz/V. Fixed voltage: $2 + 0.3/0.1 = 5$ V. $A_m = 60/100 = 0.6$ V. $B_T = 2(60 + 15) = 150$ kHz.",
+          "$20\\log_{10}(5/2.5) = 6$ dB, so 36 dB. $B_T = 2(5 + 3) = 16$ kHz does not fit. With 8 dB more power: 30 + 8 = 38 dB, and the band stays 11 kHz.",
+        ], { ordered: true, start: 5 })] },
+
+      { kind: "homework", part: P7, title: "Homework (4)",
+        blocks: [L([
+          "A modulator gives $\\Delta f = 4$ kHz for a tone of 0.5 V at 1 kHz, and also for a tone of 0.5 V at 2 kHz. Is it FM or PM? Find its sensitivity, and the bandwidth for both tones. What would the other method give for the second tone?",
+          "A port needs radio for 30 crane drivers. The cranes have large motors, the radios run on batteries, and the port has 500 kHz of spectrum. Choose AM, FM or PM, give two reasons, and show with numbers that 30 channels fit. Why is wideband FM with $\\Delta f = 75$ kHz not possible?",
+        ], { ordered: true, start: 7, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "FM: $\\Delta f$ does not change with $f_m$. $k_f = 4/0.5 = 8$ kHz/V. $B_T = 2(4 + 1) = 10$ kHz and $2(4 + 2) = 12$ kHz. PM keeps $\\beta = 4$: $B_T = 2(4 + 1) \\times 2 = 20$ kHz.",
+          "Narrowband FM: the limiter removes the noise of the motors, and the constant height saves the battery. 30 × 12.5 = 375 kHz fits. Wideband, with sound up to 15 kHz: $B_T = 180$ kHz, so only 2 channels fit.",
         ], { ordered: true, start: 7 })] },
     ],
   });

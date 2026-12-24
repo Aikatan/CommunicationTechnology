@@ -1,545 +1,874 @@
-/* Chapter 8 - Multiplexing */
+/* Chapter 8 - Multiplexing
+   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   Colours in equations: orange = bits and power, blue = time, frequency, bandwidth and rates, green = result.
+   Colours in figures: the users A, B, C, D are blue, orange, purple and dark in the whole chapter; green = a filter or a result.
+   One letter, one meaning: N = number of signals, n = bits of one signal in a frame, b = framing bits, F = frames per second,
+   R_b = bit rate of one signal, R_T = bit rate of the line, L = chips per bit, K = number of subcarriers,
+   w = a code, s = the sum on the channel, delta f = the spacing between neighbours (WDM and OFDM).
+   A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, TB, M, W, EX, Q } = App.B;
-  const P1 = "Sharing a channel", P2 = "FDM", P3 = "TDM", P4 = "T1 and E1", P5 = "WDM", P6 = "CDMA",
-    P7 = "OFDM", P8 = "Comparison", P9 = "Chapter review";
+  const { T, L, N, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const P1 = "Sharing a channel", P2 = "Frequency-division multiplexing", P3 = "Time-division multiplexing", P4 = "E1 and T1 lines",
+    P5 = "Wavelength-division multiplexing", P6 = "Code-division multiple access", P7 = "Orthogonal frequency-division multiplexing",
+    P8 = "Choosing a method", P9 = "Chapter review";
+  const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, abs = Math.abs, floor = Math.floor, { sinc } = App.dsp;
+
+  /* ---- slides: text on the left, figure on the right ---- */
+  const FW = 434, COLW = [652, FW];
+  const two = (kind, part, title, left, fig, o) => Object.assign({ kind, part, title, colw: COLW, cols: [[].concat(left), [].concat(fig)] }, o);
+  const concept = (part, title, left, fig, o) => two("concept", part, title, left, fig, o);
+  // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
+  const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
+  const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
+  // a rule that a step uses, in grey (never only a code)
+  const rule = (tex) => M("\\text{Rule: }" + tex, { style: { color: "var(--dim)" } });
+  // a slide that the students read at home: the kicker says so
+  const selfStudy = (x) => Object.assign(x, { kicker: "Self-study · " + (App.KINDS[x.kind] || x.kind) + " · " + x.part });
+
+  /* ---- figures ---- */
+  const plot = (o) => W("fnplot", Object.assign({ w: FW, h: 320, xlabelAnchor: "bl", xaxis: "zero", pad: { l: 58, r: 88, t: 34, b: 42 } }, o));
+  // a small graph without numbers
+  const mini = (h, o) => W("fnplot", Object.assign({ w: FW, h, x: [0, 4], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", xlabelAnchor: "bl", pad: { l: 10, r: 40, t: 18, b: 4 } }, o));
+  // a small spectrum
+  const spec = (h, o) => mini(h, Object.assign({ x: [0, 10], y: [0, 1.35], xaxis: "bottom", xlabel: "$f$", pad: { l: 10, r: 40, t: 12, b: 10 } }, o));
+  const plane = (kind, h) => W("tfPlane", { w: FW, h, kind });
+  const bar = (h, o) => W("slotBar", Object.assign({ w: FW, h }, o));
+  const range = (a, b, d) => Array.from({ length: Math.round((b - a) / d) + 1 }, (_, k) => a + k * d);
+  // the colours of the users A, B, C, D
+  const U = [1, 2, 4, 0], NAME = ["A", "B", "C", "D"];
+  // the band of one channel: a trapezoid around c with the half width hw
+  const band = (c, hw, k, top, o) => Object.assign({ f: (f) => (top || 1) * Math.max(0, Math.min(1, (hw - abs(f - c)) / (0.22 * hw))), x: [c - hw, c + hw], n: 200, cls: "s" + k, fill: "f" + k }, o);
+  // values that last one unit of time each: chips and bits
+  const steps = (v, cls, o) => Object.assign({ f: (t) => v[Math.min(v.length - 1, Math.max(0, floor(t)))], x: [0, v.length - 1e-6], n: 2400, cls }, o);
+
+  /* ---- codes ---- */
+  const w1 = [1, 1, 1, 1], w2 = [1, -1, 1, -1], w3 = [1, 1, -1, -1], w4 = [1, -1, -1, 1];
+  const spread = (d, c) => d.flatMap((b) => c.map((x) => b * x)), add = (...v) => v[0].map((_, k) => v.reduce((s, x) => s + x[k], 0));
+
+  // the slide before each part
+  const ALL = [P1, P2, P3, P4, P5, P6, P7, P8, P9];
+  const divider = (part, body) => two("divider", part, part, PARTS(ALL, ALL.indexOf(part), { style: { gap: "13px" } }), body.type ? body : W("fnplot", Object.assign({ w: FW, h: 360, x: [0, 4], y: [-1.3, 1.3], xticks: [], yticks: [], grid: false, xaxis: "zero", pad: { l: 14, r: 30, t: 24, b: 10 } }, body)),
+    { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
+
+  // the 32 slots of an E1 frame in four rows; use(k) = [colour, opacity]
+  const e1Grid = (h, use) => bar(h, { T: 8, rows: [0, 1, 2, 3].map((r) => ({ y: 6 + r * (h - 8) / 4, h: (h - 8) / 4 - 6, slots: range(0, 7, 1).map((c) => { const k = 8 * r + c, [col, op] = use(k); return [c, 1, col, String(k), op]; }) })) });
 
   App.registerChapter({
-    id: "08", week: 9, title: "Multiplexing",
+    id: "08", week: 9, title: "Multiplexing", pt: 18,
     slides: [
+
       /* ---------------- 1. Sharing a channel ---------------- */
-      { kind: "concept", part: P1, title: "Multiplexing",
-        blocks: [L([
-          "<b>Multiplexing</b> sends several messages over one channel at the same time. A <b>multiplexer</b> (MUX) combines them, and a <b>demultiplexer</b> (DEMUX) separates them again.",
-          "The messages must not disturb each other, so each one gets its own part of the frequency, the time or a code.",
-          "<b>FDM</b> gives each message its own frequency band. <b>TDM</b> gives each message its own time slots.",
-          "<b>WDM</b> is FDM for light in an optical fibre. <b>CDMA</b> gives each message its own code. <b>OFDM</b> splits one fast signal into many slow subcarriers.",
-          "When the messages come from different users, the methods are called <b>multiple access</b>: FDMA, TDMA, CDMA and OFDMA.",
-        ])] },
+      divider(P1, W("muxSys", { w: FW, h: 340, lw: 34, in: NAME, box: ["", ""] })),
 
-      { kind: "visual", part: P1, title: "Frequency, time and code",
-        blocks: [
-          T("How four users A, B, C and D share a channel. Each box is the time and the band used by one user."),
-          W("muxPlane", { start: "fdm" }),
-        ] },
+      concept(P1, "What multiplexing is", DEF([
+        ["1", 0, "Multiplexer (MUX)", "It combines the signals of several sources into one signal for the channel."],
+        ["2", 0, "Channel", "One cable, one fibre or one frequency band carries all the signals together."],
+        ["3", 0, "Demultiplexer (DEMUX)", "It separates the signals again, and gives each one to its own receiver."],
+      ], { rowh: 114, gap: 14 }), W("muxSys", { w: FW, h: 370, lw: 88, rw: 88, in: ["relay", "meter", "phone", "camera"], out: ["relay", "meter", "phone", "camera"], mid: "one channel" }),
+        { top: [T("<b>Multiplexing</b> sends several signals over one channel. The signals must not disturb each other, so that the receiver can separate them.")],
+          bottom: [T("When the users are in different places, such as mobile phones, the same methods are called <b>multiple access</b>.")] }),
 
-      { kind: "practice", part: P1, title: "Practice: which multiplexing method",
-        blocks: [
-          Q("Four FM stations broadcast at the same time on 88.5, 91.0, 95.5 and 101.0 MHz. Which method do they use?", [
-            "FDM", "TDM", "WDM", "CDMA",
-          ], 0),
-          Q("Two users send in the same band at the same time. The receiver separates them by multiplying by a code. Which method is this?", [
-            "FDM", "TDM", "WDM", "CDMA",
-          ], 3),
-        ] },
+      concept(P1, "Why several signals share one channel", DEF([
+        ["1", 0, "A channel costs more than the equipment", "A new cable between two substations needs work along the whole line. A multiplexer is only one box at each end."],
+        ["2", 1, "There is only one radio spectrum", "All radio services use the same air. Each service can only have a part of the frequencies."],
+        ["3", 2, "One signal does not fill the channel", "A protection relay sends 64 kb/s. One fibre can carry 10 Gb/s: more than 150 000 times as much."],
+      ], { rowh: 154, gap: 14 }), [
+        W("site", { kind: "line", w: FW, h: 156, label: "30 km" }),
+        spec(156, { y: [0, 1.8], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [band(1.2, 0.8, 1), band(3.6, 1, 2), band(6.1, 0.9, 4), band(8.6, 0.8, 0)], labels: [[1.2, 1.06, "FM", "b", "c1"], [3.6, 1.06, "TV", "b", "c2"], [6.1, 1.06, "5G", "b", "c4"], [8.6, 1.06, "Wi-Fi", "b"]] }),
+        bar(156, { T: 100, rows: [{ y: 46, h: 60, slots: [[0, 100, "n", "not used"], [0, 1.4, 2, "", 0.9]] }], labels: [[0, 24, "one relay", "l", "c2"], [100, 130, "one fibre", "r", ""]] }),
+      ]),
+
+      concept(P1, "Four ways to divide a channel", DEF([
+        ["$f$", 0, "Frequency-division multiplexing (FDM)", "Each signal has its own band all the time. For light: wavelength-division multiplexing (WDM)."],
+        ["$t$", 0, "Time-division multiplexing (TDM)", "Each signal has the whole band, but only in its own time slots."],
+        ["±1", 0, "Code-division multiple access (CDMA)", "All signals use the whole band all the time. Each signal has its own code."],
+        ["$\\Delta f$", 0, "Orthogonal FDM (OFDM)", "The band has many narrow subcarriers. Each user gets some of them for a short time."],
+      ], { rowh: 121, gap: 10 }), ["fdm", "tdm", "cdma", "ofdma"].map((k) => plane(k, 123))),
+
+      practice(P1, "Practice: draw how three systems share", "Three radio systems have four users A, B, C and D. (a) Four sensors send at the same time on the same frequency, and each multiplies its bits by its own code. (b) Four repair teams speak on one channel in turn: A, B, C, D, then A again. (c) Four stations send music all day, each on its own frequency. Draw each system in the time-frequency plane. Which method is it, and why?", [
+        ["", T("CDMA: the time and the band are the same for all. Only the code is different.")],
+        ["", T("TDM: one user at a time, and each one has the whole channel in its turn.")],
+        ["", T("FDM: all send at the same time, but each has its own band.")],
+      ], ["cdma", "tdm", "fdm"].map((k, i) => DRAW(plane("blank", 104), plane(k, 104), { step: i + 1 })), { labelw: 0, letters: true, rowh: 104, gap: 8 }),
 
       /* ---------------- 2. FDM ---------------- */
-      { kind: "concept", part: P2, title: "Frequency-division multiplexing (FDM)",
-        blocks: [L([
-          "Each message modulates its own carrier $f_1, f_2, \\dots, f_N$. The modulated signals are added and sent together.",
-          "The bands must not overlap. A <b>guard band</b> $B_g$ between neighbouring bands lets real filters separate them.",
-          "The receiver selects one band with a band-pass filter, and then demodulates it (Chapters 4 and 5).",
-          "Each message uses its band all the time. Radio and TV broadcasting, cable TV and the old analog telephone network use FDM.",
-        ])] },
+      divider(P2, { x: [0, 10], y: [0, 1.6], xaxis: "bottom", curves: [band(1.8, 1.2, 1), band(5, 1.2, 2), band(8.2, 1.2, 4)] }),
 
-      { kind: "concept", part: P2, title: "Bandwidth of an FDM signal",
-        blocks: [
-          T("$N$ channels, each with the bandwidth $B_s$, and a guard band $B_g$ between neighbouring channels need the total bandwidth"),
-          M("B_T = NB_s + (N - 1)B_g"),
-          L([
-            "There are $N - 1$ guard bands between $N$ channels. Some systems also put a guard band at each edge; then there are $N + 1$.",
-            "In a given band $B_T$, the number of channels is the largest whole number $N$ with $NB_s + (N - 1)B_g \\le B_T$.",
-            "SSB uses $B_s = W$, and AM or DSB uses $B_s = 2W$. SSB fits twice as many channels.",
-          ]),
-        ] },
+      concept(P2, "From four messages to one signal", DEF([
+        ["1", 2, "Modulate", "Each message gets its own carrier frequency. Modulation moves its spectrum there."],
+        ["2", 0, "Add", "The channel carries the sum of all the modulated signals."],
+        ["3", 3, "Filter", "In the receiver, a band-pass filter passes one channel and stops the others."],
+        ["4", 2, "Demodulate", "The demodulator moves this channel back to 0 Hz. The message is there again."],
+      ], { rowh: 121, gap: 10 }), (() => {
+        const base = { f: (f) => Math.max(0, 1 - Math.pow(f / 1.1, 2) * 0.6) * (f < 1.1 ? 1 : 0), x: [0, 1.11], n: 600, cls: "s2", fill: "f2" }, fs = [2.3, 4.7, 7.1, 9.5], X = [0, 10.8];
+        const four = (g) => fs.map((c, i) => band(c, 0.95, g && i !== 1 ? "d" : U[i], g ? 0.78 : 1));
+        return [
+          spec(123, { x: X, curves: [Object.assign({}, base, { cls: "s2 pl-dash", fill: null }), band(4.7, 0.95, 2)], arrows: [[1.3, 0.5, 3.5, 0.5, 2]], labels: [[4.7, 1.02, "$f_2$", "b", "c2"], [0.52, 0.42, "B", "c", "c2"]] }),
+          spec(123, { x: X, curves: four(false), labels: fs.map((c, i) => [c, 1.02, "$f_" + (i + 1) + "$", "b", "c" + U[i]]) }),
+          spec(123, { x: X, curves: four(true).concat({ f: (f) => (abs(f - 4.7) < 1.15 ? 1.22 : 0), x: [3.3, 6.1], n: 1400, cls: "s3 pl-dash" }), labels: [[6.05, 1.42, "filter", "tl", "c3"]] }),
+          spec(123, { x: X, curves: [base], labels: [[1.4, 0.75, "message B", "l", "c2"]] }),
+        ];
+      })()),
 
-      { kind: "visual", part: P2, title: "Building an FDM signal",
-        blocks: [
-          T("The spectrum of $N$ channels of 200 kHz. The grey bands are the guard bands."),
-          W("fdmBuild", { n: 6, g: 50 }),
-        ] },
+      (() => {
+        const X = [0, 10], H = (f, bw, p) => 1.18 / (1 + Math.pow(abs(f - 5) / bw, p));
+        const row = (gap, ideal) => {
+          const c = 2.6 + gap, near = [5 - c, 5 + c], leak = (k) => { const b = band(near[k], 1.3, 5); return { f: (f) => Math.min(b.f(f), H(f, 1.5, 10)), x: b.x, n: 500, cls: "none", fill: "f5" }; };
+          return spec(150, { x: X, pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [band(near[0], 1.3, "d"), band(5, 1.3, 2), band(near[1], 1.3, "d")].concat(ideal ? [{ f: (f) => (abs(f - 5) < 1.3 ? 1.18 : 0), n: 2400, cls: "s3" }] : [{ f: (f) => H(f, 1.5, 10), n: 900, cls: "s3" }].concat(gap ? [] : [leak(0), leak(1), leak(0), leak(1)])),
+            labels: [[near[0], 0.45, "1", "c"], [5, 0.45, "2", "c", "c2"], [near[1], 0.45, "3", "c"]].concat(ideal ? [[6.5, 1.36, "filter", "tl", "c3"]] : []) });
+        };
+        return concept(P2, "Why FDM needs guard bands", DEF([
+          ["1", 3, "An ideal filter: no gap is necessary", "It passes channel 2 and stops the others exactly at the edge. Nobody can build this filter."],
+          ["2", 2, "A real filter without a gap", "Its curve falls slowly, so a part of channels 1 and 3 (red) also passes. This disturbance is called <b>crosstalk</b>."],
+          ["3", 1, "A real filter with guard bands", "A <b>guard band</b> is an empty band between two channels. The curve falls inside it, so the neighbours are stopped."],
+        ], { rowh: 146, gap: 14 }), [row(0, true), row(0, false), row(0.75, false)]);
+      })(),
 
-      { kind: "example", part: P2, title: "Example: channels in a band",
-        top: [T("A band of 5 MHz carries channels of 200 kHz, with guard bands of 25 kHz between them. Find the largest number of channels.")],
-        blocks: [EX([
-          ["Given", "$B_T = 5\\MHz$, $B_s = 200\\kHz$, $B_g = 25\\kHz$"],
-          ["Find", "the largest number of channels $N$"],
-          ["Model", "$NB_s + (N - 1)B_g \\le B_T$, so $N \\le (B_T + B_g)/(B_s + B_g)$"],
-          ["Solve", M("N \\le \\frac{5000 + 25}{200 + 25} = \\frac{5025}{225} = 22.3 \\;\\Rightarrow\\; N = 22")],
-          ["Check", "22 channels use $22 \\times 200 + 21 \\times 25 = 4925$ kHz, which fits. 23 channels would need 5150 kHz."],
-        ])] },
+      concept(P2, "The bandwidth of N channels", [
+        FL([
+          ["Channels", T("$N$ channels, each with the bandwidth $B_s$"), "\\cT{NB_s}"],
+          ["Gaps", T("4 channels have 3 gaps, so $N$ channels have $N - 1$ guard bands $B_g$."), "\\cT{(N - 1)B_g}"],
+        ], { labelw: 112, gap: 14, frag: false }),
+        KEY("\\cT{B_T} = N\\cT{B_s} + (N - 1)\\cT{B_g}", { tone: "ans" }),
+        T("The total bandwidth $B_T$ is often given. Add one more $B_g$ on both sides: now each channel has its own gap. Round $N$ down."),
+        KEY("\\cT{B_T + B_g} = N(\\cT{B_s + B_g}) \\;\\Rightarrow\\; N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}}"),
+      ], [
+        plot({ h: 240, x: [0, 10.4], y: [0, 2.1], xaxis: "bottom", xticks: [], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$", pad: { l: 10, r: 40, t: 40, b: 46 },
+          curves: range(0, 3, 1).map((i) => band(1 + 2.8 * i, 1, 1)), spans: [[0, 10.4, 2, 1, "$B_T$"], [0, 2, 1.25, 1, "$B_s$"], [4.8, 5.6, 1.25, 1, "$B_g$"]] }),
+        T("The bandwidth $B_s$ of one channel comes from its modulation. $W$ is the highest message frequency."),
+        DEF([["AM", 1, "$B_s = 2W$", "two sidebands"], ["SSB", 1, "$B_s = W$", "single sideband"]], { gap: 8 }),
+      ]),
 
-      { kind: "example", part: P2, title: "Example: a telephone group",
-        top: [T("A telephone group puts 12 voice channels of 4 kHz on the carriers $f_k = 60 + 4k$ kHz ($k$ = 1 to 12), with the lower sideband. Find the band of the group and of channel 5.")],
-        blocks: [EX([
-          ["Given", "12 channels of 4 kHz, $f_k = 60 + 4k$ kHz, lower sideband (SSB); speech from 0.3 kHz to 3.4 kHz"],
-          ["Find", "the band of the group, and the band of channel 5"],
-          ["Model", "The lower sideband of $f_k$ is from $f_k - 4$ kHz to $f_k$. Speech uses $f_k - 3.4$ to $f_k - 0.3$ kHz."],
-          ["Solve", M(["f_1 = 64\\kHz,\\ f_{12} = 108\\kHz \\;\\Rightarrow\\; \\text{group: } 60 \\text{ to } 108\\kHz", "f_5 = 80\\kHz \\;\\Rightarrow\\; \\text{channel 5: } 76 \\text{ to } 80\\kHz \\ \\ (\\text{speech: } 76.6 \\text{ to } 79.7\\kHz)"])],
-          ["Check", "$12 \\times 4 = 48$ kHz $= 108 - 60$ kHz. Around the 3.1 kHz of speech, each slot keeps 0.9 kHz as a guard band."],
-        ])] },
+      { kind: "visual", part: P2, title: "The number of channels in a licence of 2 MHz",
+        blocks: [T("Each channel needs 200 kHz. More channels or wider guard bands make $B_T$ larger. On the website, the sliders change $N$ and $B_g$."), W("fdmBuild", { n: 8, g: 50 }),
+          T("Without guard bands, 10 channels fit, but no real filter can separate them.")] },
 
-      { kind: "example", part: P2, title: "Example: the largest guard band",
-        top: [T("A band of 120 MHz must carry 14 TV channels of 8 MHz. Find the largest guard band between neighbouring channels.")],
-        blocks: [EX([
-          ["Given", "$B_T = 120\\MHz$, $N = 14$, $B_s = 8\\MHz$"],
-          ["Find", "the largest $B_g$"],
-          ["Model", "$(N - 1)B_g \\le B_T - NB_s$"],
-          ["Solve", M("B_g \\le \\frac{120 - 14 \\times 8}{13} = \\frac{8}{13} = 0.615\\MHz")],
-          ["Check", "$14 \\times 8 + 13 \\times 0.615 = 120$ MHz. The guard band is 615 kHz."],
-        ])] },
+      example(P2, "Example: the channels of a radio licence", "A company may use <b class='c1'>451.0 to 452.2 MHz</b>. One channel needs <b class='c1'>100 kHz</b>, and a guard band <b class='c1'>20 kHz</b>.", "$N$, and the band of channel 4", [
+        ["Variables", T("$B_T = 1200$, $B_s = 100$, $B_g = 20$ (in kHz)")],
+        ["Equation", "N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}}"],
+        ["Substitute", "N \\le \\dfrac{\\cT{1200 + 20}}{\\cT{100 + 20}} = 10.2 \\;\\Rightarrow\\; N = 10"],
+        ["Channel 4", T("3 channels and 3 gaps are below it:"), "\\cT{451.0} + 3 \\times \\cT{0.12} = \\cT{451.36}\\ \\text{MHz}"],
+        ["ans", T("10 channels. The band of channel 4 is 451.36 to 451.46 MHz.")],
+      ], plot({ h: 300, x: [0, 1240], y: [0, 1.6], xaxis: "bottom", xticks: [[0, "451.0"], [1200, "452.2"]], yticks: [], yaxisLine: false, grid: false, xlabel: "MHz", pad: { l: 40, r: 74, t: 24, b: 42 }, curves: range(0, 9, 1).map((i) => band(50 + 120 * i, 50, i === 3 ? 2 : 1)), labels: [[410, 1.03, "4", "b", "c2"], [50, 1.03, "1", "b", "c1"], [1130, 1.03, "10", "b", "c1"]] }), { gap: 16, show: [[0, 3]] }),
 
-      { kind: "practice", part: P2, title: "Practice: FDM",
-        blocks: [L([
-          "Ten radio stations each need 180 kHz, with guard bands of 20 kHz between them. Find the total bandwidth.",
-          "A band of 2 MHz carries channels of 150 kHz with guard bands of 10 kHz. Find the number of channels.",
-          "Explain why SSB fits twice as many voice channels as DSB in the same band.",
-        ], { ordered: true })],
-        answer: [L([
-          "$10 \\times 180 + 9 \\times 20 = 1980$ kHz",
-          "$N \\le 2010/160 = 12.6$, so 12 channels",
-          "An SSB channel needs $B_s = W$, and a DSB channel needs $B_s = 2W$.",
-        ], { ordered: true })] },
+      practice(P2, "Practice: telephone calls for an island", "A radio link carries the telephone calls of an island. Speech has frequencies up to 3.4 kHz, and the link may use 100 kHz. Guard bands of 1.2 kHz stand between the channels and also at both edges of the band. The island needs 18 calls at the same time. Is AM with two sidebands possible, or must the link use SSB (single sideband)? What is the price of this choice?", [
+        ["Variables", T("$B_s$: 6.8 (AM), 3.4 (SSB) kHz, $N + 1$ gaps")],
+        ["Equation", "N\\cT{B_s} + (N + 1)\\cT{B_g} \\le \\cT{B_T} \\;\\Rightarrow\\; N \\le \\dfrac{\\cT{B_T - B_g}}{\\cT{B_s + B_g}}"],
+        ["AM", "N \\le \\dfrac{\\cT{100 - 1.2}}{\\cT{6.8 + 1.2}} = 12.4 \\;\\Rightarrow\\; \\cR{12}\\ \\text{calls}"],
+        ["SSB", "N \\le \\dfrac{\\cT{100 - 1.2}}{\\cT{3.4 + 1.2}} = 21.5 \\;\\Rightarrow\\; \\cR{21}\\ \\text{calls}"],
+        ["ans", T("SSB: 21 calls. The price is a receiver that makes its own exact carrier.")],
+      ], [
+        spec(140, { y: [0, 1.7], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [band(3.9, 1.1, 1, 0.8), band(6.1, 1.1, 1, 0.8)], stems: [{ x: [5], y: [1.25], cls: "1", arrow: true }], labels: [[0.1, 1.75, "one AM channel", "tl"]] }),
+        spec(140, { y: [0, 1.7], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [band(5, 1.1, 1, 0.8)], labels: [[0.1, 1.75, "one SSB channel", "tl"]] }),
+      ], { labelw: 104, gap: 10 }),
+
+      (() => {
+        const ax = { h: 280, x: [0, 4.2], y: [0, 1.7], xaxis: "bottom", xticks: [0, 1, [2.2, "2.2"], [3.8, "3.8"]], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 24, r: 66, t: 24, b: 42 } };
+        const speech = band(1.15, 0.85, 1), lab = [[1.15, 0.5, "speech", "c", "c1"]];
+        return practice(P2, "Practice: speech and data on one power line", "A power line carrier has a band of 4 kHz on a 115 kV line. A filter ends the speech at 2.0 kHz. The part from 2.2 to 3.8 kHz is free for the data channels of the remote control. Each data channel needs 240 Hz, with guard bands of 80 Hz between them. How many data channels fit, and where is the last one? How narrow must the guard bands be for one more channel?", [
+          ["Variables", T("$B_T = 1600$, $B_s = 240$, $B_g = 80$ (in Hz)")],
+          ["Number", "N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}} = \\dfrac{\\cT{1680}}{\\cT{320}} = 5.25 \\;\\Rightarrow\\; N = 5"],
+          ["Last", "\\text{lower edge: } \\cT{2200} + 4 \\times \\cT{320} = \\cT{3480}\\ \\text{Hz}"],
+          ["Sixth", "6 \\times \\cT{240} + 5\\cT{B_g} \\le \\cT{1600} \\;\\Rightarrow\\; \\cT{B_g} \\le \\cT{32}\\ \\text{Hz}"],
+          ["ans", T("5 channels, the last from 3480 to 3720 Hz. Six need gaps of 32 Hz.")],
+        ], DRAW(plot(Object.assign({ curves: [speech, { f: (f) => (f > 2.2 && f < 3.8 ? 1 : 0), x: [2.19, 3.81], n: 1600, cls: "sd pl-dash" }], labels: lab.concat([[3, 0.5, "free", "c", "dim"]]) }, ax)),
+          plot(Object.assign({ curves: [speech].concat(range(0, 4, 1).map((i) => band(2.32 + 0.32 * i, 0.12, 2))), labels: lab.concat([[2.32, 1.04, "1", "b", "c2"], [3.6, 1.04, "5", "b", "c2"]]) }, ax)), { step: 2 }), { labelw: 112, gap: 12 });
+      })(),
+
+      practice(P2, "Practice: a neighbour that is too strong", "At a receiver, the neighbouring channel arrives 15 dB stronger than the wanted one. Behind the filter, it must be 40 dB weaker than the wanted one. Outside its channel, the filter attenuates 2.5 dB more for each kilohertz. How wide must the guard band be, and how many channels of 50 kHz fit into 1 MHz? Is a better filter with 5 dB per kilohertz useful?", [
+        ["Needed", T("The filter must take away $15 + 40 = 55$ dB.")],
+        ["Equation", "\\cT{B_g} = \\dfrac{\\cH{55\\ \\text{dB}}}{\\cH{\\text{dB per kHz}}}, \\qquad N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}}"],
+        ["2.5 dB", "\\cT{B_g} = \\dfrac{\\cH{55}}{\\cH{2.5}} = \\cT{22}\\ \\text{kHz}, \\qquad N \\le \\dfrac{\\cT{1022}}{\\cT{72}} = 14.2"],
+        ["5 dB", "\\cT{B_g} = \\dfrac{\\cH{55}}{\\cH{5}} = \\cT{11}\\ \\text{kHz}, \\qquad N \\le \\dfrac{\\cT{1011}}{\\cT{61}} = 16.6"],
+        ["ans", T("22 kHz and 14 channels. Yes: the better filter allows 16 channels.")],
+      ], plot({ h: 280, x: [0, 10], y: [0, 1.7], xaxis: "bottom", xticks: [], yticks: [], grid: false, xlabel: "$f$", ylabel: "level in dB", pad: { l: 14, r: 50, t: 34, b: 14 }, curves: [band(2.6, 1.8, 2, 0.75), band(7.6, 1.8, "d", 1.3)], labels: [[2.6, 0.35, "wanted", "c", "c2"], [7.6, 1.33, "neighbour", "b"]], rises: [[4.95, 0.75, 1.3, 5, ""]], hlines: [[0.75, "sd pl-dash"]] }), { labelw: 108, gap: 12 }),
 
       /* ---------------- 3. TDM ---------------- */
-      { kind: "concept", part: P3, title: "Time-division multiplexing (TDM)",
-        blocks: [L([
-          "In <b>TDM</b>, the messages take turns. A switch called a <b>commutator</b> takes one sample from each of the $N$ messages in turn.",
-          "One sample from each message forms a <b>frame</b>. Frames repeat at the sampling rate $f_s$, so a frame lasts $T_f = 1/f_s$.",
-          "Each message gets one <b>time slot</b> of $T_f/N$ in every frame. It uses the whole bandwidth, but only in its own slots.",
-          "The receiver must know where each frame starts. <b>Framing bits</b> mark the start of each frame (synchronization).",
-        ])] },
+      divider(P3, W("slotBar", { w: FW, h: 330, T: 8, rows: [0, 1, 2].map((r) => ({ y: 50 + 90 * r, h: 56, slots: range(0, 7, 1).map((k) => [k, 1, U[(k + r * 8) % 4], NAME[(k + r * 8) % 4]]) })) })),
 
-      { kind: "visual", part: P3, title: "A four-channel TDM system",
+      (() => {
+        const m = [(t) => 0.42 * sin(TAU * t / 5.2 + 0.4), (t) => 0.38 * cos(TAU * t / 3.7 + 0.5), (t) => 0.4 * sin(TAU * t / 7 + 2)], at = range(0.5, 8.5, 1), k3 = (i) => i % 3;
+        const col = [1, 2, 4], ax = { x: [0, 9] };
+        return concept(P3, "The signals take turns", DEF([
+          ["1", 0, "Sample in turn", "A fast switch takes one sample of A, then one of B, then one of C. Then it starts again with A."],
+          ["2", 0, "Send one after another", "Each sample uses the whole bandwidth of the line, but only for a short time."],
+          ["3", 1, "Frame and time slot", "One round of all the signals is a <b>frame</b>. The part of one signal in it is its <b>time slot</b>."],
+        ], { rowh: 134, gap: 14 }), [
+          mini(140, Object.assign({ y: [-0.5, 2.55], xaxis: "bottom", pad: { l: 10, r: 40, t: 6, b: 8 }, curves: m.map((f, i) => ({ f: (t) => 2 - i + f(t), cls: "s" + col[i] + " pl-thin" })), dots: at.map((t, i) => [t, 2 - k3(i) + m[k3(i)](t), "f" + col[k3(i)] + " s" + col[k3(i)]]), labels: [] }, ax)),
+          mini(140, Object.assign({ y: [-0.5, 0.5], pad: { l: 10, r: 40, t: 8, b: 8 }, curves: at.map((t, i) => ({ f: () => m[k3(i)](t), x: [t - 0.36, t + 0.36], n: 2, cls: "s" + col[k3(i)], fill: "f" + col[k3(i)] })) }, ax)),
+          bar(140, { T: 9, lw: 10, r: 40, rows: [{ y: 14, h: 58, axis: true, slots: at.map((t, i) => [t - 0.5, 1, col[k3(i)], NAME[k3(i)]]), spans: [[0, 3, "one frame", 1], [6, 7, "slot", 1]] }], labels: [[9.35, 66, "$t$", "bl"]] }),
+        ], { top: [T("<b>Time-division multiplexing</b> sends the signals one after another, in short pieces.")],
+          bottom: [T("A piece can be one pulse with the height of the sample, or a group of bits. All the systems of today send bits.")] });
+      })(),
+
+      concept(P3, "The numbers of a frame", [
+        KEY("\\cT{R_T} = \\underbrace{(\\cH{Nn + b})}_{\\text{bits in one frame}} \\times \\underbrace{\\cT{F}}_{\\text{frames per second}}"),
+        DEF([
+          ["$N, n$", 2, "$N$ signals, and $n$ bits of each one in a frame", "For example, $n$ is the number of bits of one sample."],
+          ["$b$", 2, "Framing bits", "They mark the start of the frame."],
+          ["$F$", 1, "Frame rate: a frame lasts $T_f = 1/F$", "With one sample of each signal in a frame, $F$ is the sampling rate $f_s$."],
+          ["$R_T$", 1, "Bit rate of the line, in b/s", "One bit lasts $T_b = 1/R_T$. One slot lasts $nT_b$."],
+        ], { gap: 8 }),
+      ], [
+        bar(330, { T: 14.6, rows: [
+          { y: 56, h: 60, slots: [[0, 1, "d", "", 0.7], [1, 3, 1, "A"], [4, 3, 2, "B"], [7, 3, 4, "C"], [10, 3, 0, "D"], [13, 1, "d", "", 0.7], [14, 0.6, 1, ""]], spans: [[0, 13, "$T_f$", 1, "b"], [10, 13, "slot", 1]] },
+          { y: 214, h: 54, slots: [1, 0, 1, 1, 0, 0, 1, 0].map((v, k) => [1.4 + k * 1.45, 1.45, 1, String(v), v ? 0.45 : 0.12]), spans: [[1.4, 1.4 + 8 * 1.45, "$n = 8$ bits", 2]] },
+        ], zoom: [[1, 4, 0, 1.4, 13, 1]] }),
+        T("The <b>efficiency</b> is the part of the bits that belongs to the signals:"),
+        KEY("\\cR{\\eta} = \\dfrac{\\cH{Nn}}{\\cH{Nn + b}}", { tone: "ans" }),
+      ]),
+
+      concept(P3, "How long one frame lasts", [
+        FL([
+          ["Arrive", T("Each signal brings $R_b$ bits per second. During one frame, these bits arrive:"), "\\cT{R_b}\\,\\cT{T_f}"],
+          ["Leave", T("They must all fit into the slot of $n$ bits in the next frame:"), "\\cH{n} = \\cT{R_b}\\,\\cT{T_f}"],
+        ], { labelw: 96, gap: 10, frag: false }),
+        KEY("\\cT{T_f} = \\dfrac{\\cH{n}}{\\cT{R_b}}, \\qquad \\cT{R_T} = N\\cT{R_b} \\;\\;\\text{(without framing bits)}", { tone: "ans" }),
+        T("$N$ signals bring $N$ times as many bits, so the line must be $N$ times faster. $T_f$ does not depend on $N$."),
+        T("With $R_b = 64$ kb/s and 8 bits in each frame, $T_f = 8/64\\,000$ s. This is 125 µs, as in the telephone network."),
+      ], bar(390, { T: 3.1, lw: 64, r: 26, rows: [
+        { y: 24, h: 46, name: "A", c: 1, slots: [[0, 1, 1, "8 bits"], [1, 1, 1, "8 bits", 0.12], [2, 1, 1, "", 0.12]] },
+        { y: 84, h: 46, name: "B", c: 2, slots: [[0, 1, 2, "8 bits"], [1, 1, 2, "8 bits", 0.12], [2, 1, 2, "", 0.12]] },
+        { y: 144, h: 46, name: "C", c: 4, slots: [[0, 1, 4, "8 bits"], [1, 1, 4, "8 bits", 0.12], [2, 1, 4, "", 0.12]] },
+        { y: 258, h: 60, name: "line", axis: true, slots: [0, 1, 2].flatMap((r) => [1, 2, 4].map((c, i) => [r + i / 3, 1 / 3, r === 1 ? c : c, r === 0 ? "" : NAME[i], r === 1 ? 0.3 : 0.12])), spans: [[1, 2, "$T_f$", 1]] },
+      ], zoom: [[0, 1, 2, 1, 2, 3]], labels: [[3.1, 312, "$t$", "bl"]] })),
+
+      example(P3, "Example: six remote terminals on one line", "<b>Six</b> remote terminal units send <b class='c1'>19.2 kb/s</b> each. One frame has <b class='c2'>one byte</b> of each unit, and no framing bits.", "$R_T$, and the time of a frame, a slot, a bit", [
+        ["Variables", T("$N = 6$, $R_b = 19\\,200$ b/s, $n = 8$ bits, $b = 0$")],
+        ["Equation", "\\cT{R_T} = N\\cT{R_b}, \\qquad \\cT{T_f} = \\dfrac{\\cH{n}}{\\cT{R_b}}, \\qquad \\cT{T_b} = \\dfrac{1}{\\cT{R_T}}"],
+        ["Line", "\\cT{R_T} = 6 \\times \\cT{19.2} = \\cT{115.2}\\ \\text{kb/s}"],
+        ["Frame", "\\cT{T_f} = \\dfrac{\\cH{8}}{\\cT{19\\,200}} = \\cT{417}\\ \\text{µs}"],
+        ["Slot, bit", "\\dfrac{\\cT{417}}{6} = \\cT{69.4}\\ \\text{µs}, \\qquad \\cT{T_b} = \\dfrac{1}{\\cT{115\\,200}} = \\cT{8.68}\\ \\text{µs}"],
+        ["ans", T("115.2 kb/s. A frame lasts 417 µs, a slot 69.4 µs, a bit 8.68 µs.")],
+      ], bar(260, { T: 7, rows: [
+        { y: 60, h: 60, slots: range(1, 6, 1).map((k) => [k - 1, 1, 1, String(k), k % 2 ? 0.35 : 0.15]).concat([[6, 1, 1, "1", 0.35]]), spans: [[0, 6, "417 µs", 1, "b"], [2, 3, "69.4 µs", 1]] },
+      ] }), { labelw: 112, gap: 10, show: [[0, 4]] }),
+
+      example(P3, "Example: currents and voltages in one frame", "In a substation, a merging unit turns <b>8 currents and voltages</b> into numbers: <b class='c1'>4 kSa/s</b> with <b class='c2'>16 bits</b>. Each frame has <b class='c2'>16 framing bits</b>.", "$R_T$, $\\eta$ and the bandwidth", [
+        ["Variables", T("$N = 8$, $n = 16$, $b = 16$, $F = f_s = 4000$")],
+        ["Equation", "\\cT{R_T} = (\\cH{Nn + b})\\cT{F}, \\qquad \\cR{\\eta} = \\dfrac{\\cH{Nn}}{\\cH{Nn + b}}", rule("\\cT{B_{\\min}} = \\cT{R_T}/2 \\;\\text{(two bits per cycle)}")],
+        ["Substitute", "\\cH{8 \\times 16 + 16} = \\cH{144}\\ \\text{bits}, \\quad \\cT{R_T} = \\cH{144} \\times \\cT{4000}"],
+        ["Calculate", "\\cT{R_T} = \\cT{576}\\ \\text{kb/s}, \\qquad \\cR{\\eta} = \\cH{128}/\\cH{144} = \\cR{0.889}", "\\cT{B_{\\min}} = \\cT{576}/2 = \\cT{288}\\ \\text{kHz}"],
+        ["ans", T("576 kb/s in at least 288 kHz. 89% of the bits are samples.")],
+      ], [
+        mini(170, { x: [0, 4], y: [-1.2, 1.2], curves: [0, 1, 2].map((k) => ({ f: (t) => sin(TAU * t / 2 - k * TAU / 3), cls: "s" + U[k] })) }),
+        bar(110, { T: 9, rows: [{ y: 10, h: 54, slots: [[0, 1, "d", "", 0.7]].concat(range(1, 8, 1).map((k) => [k, 1, U[(k - 1) % 4], String(k)])), spans: [[0, 9, "one frame: 250 µs", 1]] }] }),
+      ], { labelw: 116, gap: 8 }),
+
+      (() => {
+        const bits = [1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1], col = (k) => (k < 3 || k > 14 ? "d" : [1, 2, 4][floor((k - 3) / 4)]);
+        return concept(P3, "The receiver must find the start of the frame", [
+          DEF([
+            ["1", 3, "The right start", "Each receiver gets its own 4 bits: 5, 8 and 3."],
+            ["2", 2, "One bit too late", "All the values are wrong: 11, 0 and 7."],
+            ["3", 0, "The framing pattern", "Every frame starts with the same known bits, here 1 1 0. The receiver looks for them."],
+          ], { gap: 12 }),
+          T("Data can look like the pattern: 3 given bits appear by chance in 1 of $2^3 = 8$ places. So the receiver checks the same place in several frames."),
+          T("Transmitter and receiver need the same bit clock and the same start. This is <b>synchronization</b>. Without it, TDM does not work."),
+        ], bar(420, { T: 16, rows: [
+          { y: 46, h: 52, slots: bits.map((v, k) => [k, 1, col(k), String(v), k < 3 || k > 14 ? 0.55 : 0.2]) },
+          { y: 180, h: 52, slots: [[3, 4, 1, "5"], [7, 4, 2, "8"], [11, 4, 4, "3"]] },
+          { y: 314, h: 52, slots: [[4, 4, 5, "11"], [8, 4, 5, "0"], [12, 4, 5, "7"]] },
+        ], labels: [[0, 24, "bits on the line", "l"], [9, 160, "right start", "c", "c3"], [10, 294, "one bit too late", "c", "c5"]], vlines: [[3, 40, 232], [4, 40, 366]] }));
+      })(),
+
+      practice(P3, "Practice: sensors on a radio modem", "A radio modem in a wind farm carries 250 kb/s. Vibration sensors have frequencies up to 800 Hz. Their signals are sampled 25% faster than the Nyquist rate, with 12 bits per sample. A frame has one sample of each sensor and 8 framing bits. How many sensors can share the modem? How long is a frame, and how many bits per second stay free?", [
+        ["Frame", "\\cT{F} = \\cT{f_s} = 1.25 \\times 2 \\times \\cT{800} = \\cT{2000}\\ \\text{Hz}"],
+        ["Bits", "\\cH{Nn + b} \\le \\dfrac{\\cT{R_T}}{\\cT{F}} = \\dfrac{\\cT{250\\,000}}{\\cT{2000}} = \\cH{125}\\ \\text{bits}"],
+        ["Number", "N \\le \\dfrac{\\cH{125 - 8}}{\\cH{12}} = 9.75 \\;\\Rightarrow\\; N = 9"],
+        ["Used", "\\cT{R_T} = (\\cH{9 \\times 12 + 8}) \\times \\cT{2000} = \\cT{232}\\ \\text{kb/s}"],
+        ["ans", T("9 sensors. A frame lasts 1/2000 s = 0.5 ms, and 18 kb/s stay free.")],
+      ], [W("chain", { w: FW, h: 80, blocks: [["Sensors", "", ""], ["MUX", "", ""], ["Modem", "", ""]] }), mini(180, { y: [-1.2, 1.2], curves: [{ f: (t) => 0.5 * sin(TAU * 1.3 * t) + 0.35 * sin(TAU * 3.7 * t + 1) + 0.15 * sin(TAU * 6.9 * t), cls: "s0", n: 1400 }] })], { labelw: 104, gap: 12 }),
+
+      example(P3, "Example: fast and slow signals in one frame", "A and B need <b class='c1'>1000 Sa/s</b>, C <b class='c1'>2000</b> and D <b class='c1'>4000 Sa/s</b>. A sample has <b class='c2'>10 bits</b>, and a frame has <b class='c2'>4 framing bits</b>.", "the slots of a frame, and $R_T$", [
+        ["Frame", T("Each slow signal has 1 slot in a frame:"), "\\cT{F} = \\cT{1000}\\ \\text{frames/s}"],
+        ["Slots", "\\text{C: } \\dfrac{\\cT{2000}}{\\cT{1000}} = 2, \\quad \\text{D: } \\dfrac{\\cT{4000}}{\\cT{1000}} = 4", "\\text{all: } 1 + 1 + 2 + 4 = 8\\ \\text{slots}"],
+        ["Equation", "\\cT{R_T} = (\\text{slots} \\times \\cH{n + b}) \\times \\cT{F}"],
+        ["Substitute", "\\cT{R_T} = (\\cH{8 \\times 10 + 4}) \\times \\cT{1000} = \\cT{84}\\ \\text{kb/s}"],
+        ["ans", T("8 slots in each frame, 84 kb/s")],
+      ], [
+        bar(150, { T: 8.5, rows: [{ y: 44, h: 56, slots: [[0, 0.5, "d", "", 0.7]].concat([3, 2, 3, 0, 3, 2, 3, 1].map((u, k) => [0.5 + k, 1, U[u], NAME[u]])), spans: [[0, 8.5, "one frame: 1 ms", 1, "t"]] }] }),
+        T("The slots of D have equal distances, because its samples come at equal times."),
+        T("With one slot for each signal, $F$ must be 4000: $(4 \\times 10 + 4) \\times 4000 = 176$ kb/s, two times as much."),
+      ], { labelw: 116, gap: 12, show: [[0, 2], [1, 2], [2, 5]] }),
+
+      practice(P3, "Practice: a trip command must not wait", "A multiplexer combines 16 channels of 64 kb/s, and each frame has 32 framing bits. One channel carries the trip command of a protection relay. A bit can wait one whole frame for its slot, and the relay allows 1 ms for this. Find the time of a frame and the efficiency with 1 byte and with 32 bytes of each channel. Which size is best, and how fast is the line then?", [
+        ["Equation", "\\cT{T_f} = \\dfrac{\\cH{n}}{\\cT{R_b}}, \\qquad \\cR{\\eta} = \\dfrac{\\cH{Nn}}{\\cH{Nn + b}} = \\dfrac{\\cH{16n}}{\\cH{16n + 32}}"],
+        ["1 byte", "\\cT{T_f} = \\dfrac{\\cH{8}}{\\cT{64\\,000}} = \\cT{0.125}\\ \\text{ms}, \\quad \\cR{\\eta} = \\dfrac{\\cH{128}}{\\cH{160}} = \\cR{80\\%}"],
+        ["32 bytes", "\\cT{T_f} = \\dfrac{\\cH{256}}{\\cT{64\\,000}} = \\cT{4}\\ \\text{ms}, \\quad \\cR{\\eta} = \\dfrac{\\cH{4096}}{\\cH{4128}} = \\cR{99\\%}"],
+        ["1 ms", "\\cH{n} = \\cT{64} \\times \\cT{1} = \\cH{64}\\ \\text{bits}, \\quad \\cR{\\eta} = \\dfrac{\\cH{1024}}{\\cH{1056}} = \\cR{97\\%}"],
+        ["ans", T("8 bytes: within 1 ms, with 97%. The line has $1056 \\times 1000 = 1.056$ Mb/s.")],
+      ], bar(230, { T: 8, rows: [
+        { y: 44, h: 44, axis: true, slots: range(0, 7, 1).flatMap((k) => [[k, 0.2, "d", "", 0.7], [k + 0.2, 0.8, 1, ""]]) },
+        { y: 156, h: 44, axis: true, slots: [[0, 0.2, "d", "", 0.7], [0.2, 3.8, 1, ""], [4, 0.2, "d", "", 0.7], [4.2, 3.8, 1, ""]] },
+      ], labels: [[0, 22, "short frames", "l"], [0, 134, "long frames", "l"]] }), { labelw: 108, gap: 13 }),
+
+      concept(P3, "Fixed slots, or slots only for data", DEF([
+        ["1", 1, "Synchronous TDM: fixed slots", "Strength: the delay is always the same, and no address is needed.<br>Limit: an empty slot (dashed) is lost."],
+        ["2", 2, "Statistical TDM: a slot only for data", "Strength: many users can share a slow line.<br>Limit: each slot needs an address (dark). Data wait in a buffer when many users send at once."],
+      ], { rowh: 178, gap: 14 }), [
+        bar(182, { T: 12, rows: [{ y: 50, h: 56, axis: true, slots: [0, -1, 2, -1, 0, 1, -1, -1, -1, 1, -1, 3].map((u, k) => (u < 0 ? [k, 1, "n", ""] : [k, 1, U[u], NAME[u]])), spans: [[0, 4, "frame", 1]] }] }),
+        bar(182, { T: 12, rows: [{ y: 50, h: 56, axis: true, slots: [0, 2, 0, 1, 1, 3].flatMap((u, k) => [[1.42 * k, 0.42, 0, "", 0.85], [1.42 * k + 0.42, 1, U[u], NAME[u]]]) }], labels: [[10.3, 78, "free", "c", "dim"]] }),
+      ], { top: [T("A computer or a meter is silent most of the time. Here, four users send only six pieces of data.")],
+        bottom: [T("Choose synchronous TDM for speech and for protection signals, because their delay must be constant. Choose statistical TDM for computer data. Ethernet and the internet work in this way.")] }),
+
+      practice(P3, "Practice: meters that are often silent", "An energy company reads 40 meters over one line of 64 kb/s. Each meter sends 9.6 kb/s, but only 10% of the time. A statistical multiplexer adds an address of 2 bytes to every 8 bytes of data. Why is synchronous TDM not possible? How full is the line on average? At midnight, all the meters send for 2 s. How long does the line then need to empty the buffer?", [
+        ["Peak", "40 \\times \\cT{9.6} = \\cT{384}\\ \\text{kb/s} > \\cT{64}\\ \\text{kb/s}"],
+        ["Average", "0.1 \\times \\cT{384} \\times \\dfrac{\\cH{8 + 2}}{\\cH{8}} = \\cT{48}\\ \\text{kb/s}, \\quad \\dfrac{\\cT{48}}{\\cT{64}} = \\cR{75\\%}"],
+        ["Midnight", T("In: $384 \\times 1.25 = 480$ kb/s. Out: 64 kb/s"), "\\text{buffer} = (\\cT{480 - 64}) \\times \\cT{2} = \\cH{832}\\ \\text{kb}"],
+        ["Empty", "\\cT{t} = \\cH{832}/\\cT{64} = \\cT{13}\\ \\text{s}"],
+        ["ans", T("Fixed slots need 384 kb/s. The line is 75% full, and later needs 13 s.")],
+      ], bar(230, { T: 12, lw: 6, r: 30, rows: [[[1, 0.8], [7.2, 0.8]], [[3.1, 0.8], [10, 0.8]], [[0.2, 0.8], [5.6, 0.8]]].map((v, k) => ({ y: 20 + 66 * k, h: 34, axis: true, slots: v.map(([a, l]) => [a, l, U[k], ""]) })), labels: [[12.35, 184, "$t$", "bl"]] }), { labelw: 104, gap: 10 }),
+
+      /* ---------------- 4. E1 and T1 ---------------- */
+      divider(P4, e1Grid(300, (k) => [k === 0 ? 2 : k === 16 ? 4 : 1, k % 2 ? 0.2 : 0.4])),
+
+      concept(P4, "E1: thirty telephone calls on one line", [
+        FL([
+          ["Voice", T("Speech up to 3.4 kHz is sampled at 8 kSa/s with 8 bits. One call needs $8000 \\times 8 = 64$ kb/s.")],
+          ["Frame", T("Each frame has one sample of each signal, so it lasts 1/8000 s = 125 µs.")],
+          ["Slots", T("A frame has 32 slots of 8 bits: $32 \\times 8 = 256$ bits.")],
+          ["Rate", T("256 bits, 8000 times per second:")],
+        ], { labelw: 96, gap: 12, frag: false }),
+        KEY("\\cT{R_T} = \\cH{32 \\times 8} \\times \\cT{8000} = \\cR{2.048}\\ \\text{Mb/s}", { tone: "ans" }),
+        T("Thailand, Europe and most other countries use E1. A slot can also carry data with 64 kb/s, for example from a protection relay."),
+      ], [
+        e1Grid(216, (k) => [k === 0 ? 2 : k === 16 ? 4 : 1, k === 0 || k === 16 ? 0.5 : 0.15]),
+        T("<b class='c2'>Slot 0: framing.</b> A fixed pattern marks the start of the frame."),
+        T("<b class='c4'>Slot 16: signalling.</b> It says who calls and when a call ends."),
+        T("<b class='c1'>The other 30 slots</b> carry calls or data."),
+      ]),
+
+      { kind: "concept", part: P4, title: "E1 and T1 side by side",
         blocks: [
-          T("Four messages share one line with TDM. Use the arrows or the forward key to see each step."),
-          W("tdmSteps"),
+          W("slotBar", { w: 1120, h: 152, T: 257, lw: 50, rows: [
+            { y: 34, h: 44, name: "E1", slots: range(0, 31, 1).map((k) => [8 * k, 8, k === 0 ? 2 : k === 16 ? 4 : 1, k === 0 || k === 16 ? "" : "", k === 0 || k === 16 ? 0.6 : k % 2 ? 0.15 : 0.32]) },
+            { y: 98, h: 44, name: "T1", slots: [[0, 1.8, 2, "", 0.9]].concat(range(0, 23, 1).map((k) => [1.8 + (254.2 / 24) * k, 254.2 / 24, 1, "", k % 2 ? 0.15 : 0.32])) },
+          ], labels: [[256, 16, "125 µs", "r", "c1"], [4, 16, "framing", "l", "c2"], [132, 16, "signalling", "c", "c4"]] }),
+          TB(["", "E1", "T1"], [
+            ["Bits in one frame", "$32 \\times 8 = 256$", "$24 \\times 8 + 1 = 193$"],
+            ["Bit rate (8000 frames/s)", "$256 \\times 8000 = 2.048$ Mb/s", "$193 \\times 8000 = 1.544$ Mb/s"],
+            ["Time of one bit, $1/R_T$", "0.488 µs", "0.648 µs"],
+            ["Calls of 64 kb/s", "30", "24"],
+            ["Efficiency", "$30 \\times 64/2048 = 93.75\\%$", "$24 \\times 64/1544 = 99.5\\%$"],
+            ["Used in", "Thailand, Europe", "North America, Japan"],
+          ], { full: true, widths: [360, 380, 380] }),
+          T("T1 has almost no overhead, but E1 has its own slot for the signalling. Both frames last 125 µs, because both systems sample speech at 8 kSa/s."),
         ] },
 
-      { kind: "concept", part: P3, title: "Bit rate and bandwidth of TDM",
-        blocks: [
-          T("$N$ messages, each sampled at $f_s$ and coded with $n$ bits (PCM), with $b$ framing bits in each frame, give"),
-          M("R_b = (Nn + b)f_s, \\qquad T_f = \\frac{1}{f_s}, \\qquad T_{\\text{slot}} = \\frac{T_f}{N}, \\qquad B_{\\min} = \\frac{R_b}{2}"),
-          L([
-            "Without framing bits, each of the $N$ users gets $R_b/N$ of the line rate.",
-            "PAM-TDM (one pulse per sample) needs at least $B_{\\min} = Nf_s/2$.",
-          ]),
-        ] },
+      example(P4, "Example: one E1 line between two substations", "An E1 line carries <b>3 data channels</b> of 64 kb/s for protection and control, <b>6 calls</b>, <b>3 meters</b> of 19.2 kb/s and a <b>camera</b> of 512 kb/s.", "the slots that stay free", [
+        ["Equation", "\\text{slots} = \\dfrac{\\cT{\\text{bit rate}}}{\\cT{64\\ \\text{kb/s}}} \\;\\;\\text{(rounded up)}"],
+        ["Data", T("3 channels of 64 kb/s: 3 slots")],
+        ["Calls", T("6 calls of 64 kb/s: 6 slots")],
+        ["Meters", T("$3 \\times 19.2 = 57.6$ kb/s: together 1 slot")],
+        ["Camera", T("$512/64 = 8$ slots")],
+        ["Sum", T("$3 + 6 + 1 + 8 = 18$ of the 30 slots")],
+        ["ans", T("12 slots are free: $12 \\times 64 = 768$ kb/s")],
+      ], [
+        e1Grid(236, (k) => { const j = k > 16 ? k - 1 : k; return k === 0 || k === 16 ? ["d", 0.6] : j <= 3 ? [2, 0.4] : j <= 9 ? [1, 0.3] : j === 10 ? [3, 0.4] : j <= 18 ? [4, 0.35] : ["n"]; }),
+        T("<b class='c2'>Data</b>, <b class='c1'>calls</b>, <b class='c3'>meters</b>, <b class='c4'>camera</b>. Dashed: free. Grey: framing and signalling"),
+      ], { labelw: 110, gap: 10, show: [[0, 7], [1, 7]] }),
 
-      { kind: "example", part: P3, title: "Example: a sensor multiplexer",
-        top: [T("Four sensor signals with $W = 1\\kHz$ are sampled at 2.5 kHz with 10 bits. Each frame has one framing bit. Find the frame size, $T_f$, $R_b$ and $T_b$.")],
-        blocks: [EX([
-          ["Given", "$N = 4$, $f_s = 2.5\\kHz$, $n = 10$, $b = 1$"],
-          ["Find", "the bits per frame, $T_f$, $R_b$ and $T_b$"],
-          ["Model", "A frame has $Nn + b$ bits and lasts $T_f = 1/f_s$. $R_b = (Nn + b)f_s$ and $T_b = 1/R_b$."],
-          ["Solve", M(["Nn + b = 4 \\times 10 + 1 = 41\\ \\text{bits}, \\qquad T_f = \\frac{1}{2500} = 400\\us",
-            "R_b = 41 \\times 2500 = 102.5\\ \\text{kbit/s}, \\qquad T_b = \\frac{1}{102\\,500} = 9.76\\us"])],
-          ["Check", "$f_s = 2.5\\kHz > 2W$, so there is no aliasing. The framing bit adds only 2.5 kbit/s."],
-        ])] },
+      selfStudy(concept(P4, "Faster lines: four times E1, and SDH", [
+        TB(["Line", "Mb/s", "Calls", "Line", "Mb/s", "Calls"], [
+          ["E1", "2.048", "30", "T1", "1.544", "24"],
+          ["E2: 4 E1", "8.448", "120", "T2: 4 T1", "6.312", "96"],
+          ["E3: 4 E2", "34.368", "480", "T3: 7 T2", "44.736", "672"],
+        ], { full: true, center: [1, 2, 4, 5] }),
+        DEF([
+          ["+", 2, "Why E2 is faster than four E1 lines", "$4 \\times 2.048 = 8.192$ Mb/s. The other 0.256 Mb/s are framing bits, and extra bits for the small differences between the four clocks."],
+          ["1", 1, "One clock for the whole network", "In the <b>synchronous digital hierarchy</b> (SDH), all clocks follow one main clock. A frame has 2430 bytes: $2430 \\times 8 \\times 8000 = 155.52$ Mb/s. This is enough for 63 E1 lines."],
+        ], { gap: 10 }),
+      ], [
+        plot({ h: 330, x: [0, 40], y: [0, 3], xaxis: "bottom", xticks: [0, 10, 20, 30], yticks: [], grid: false, xlabel: "Mb/s", pad: { l: 14, r: 78, t: 24, b: 42 }, curves: [[2.048, 2.3, 1], [8.448, 1.3, 1], [34.368, 0.3, 1]].map(([v, y, c]) => ({ f: () => y + 0.36, x: [0, v], n: 2, base: y, cls: "s" + c, fill: "f" + c })),
+          labels: [[2.9, 2.48, "E1: 30 calls", "l", "c1"], [9.3, 1.48, "E2: 120 calls", "l", "c1"], [17, 0.48, "E3: 480 calls", "c", "c1"]] }),
+        T("One E1 can leave an SDH line without the others. In North America, the same idea is called SONET (synchronous optical network)."),
+      ])),
 
-      { kind: "example", part: P3, title: "Example: frame size",
-        top: [T("A TDM link carries 12 users of 2 Mbit/s with 4000 frames per second and no framing bits. Find the bits of each user in a frame, the frame size and the line rate.")],
-        blocks: [EX([
-          ["Given", "$N = 12$, 2 Mbit/s per user, 4000 frames/s"],
-          ["Find", "the bits per user in one frame, the frame size and $R_b$"],
-          ["Model", "bits per user in a frame = user rate / frame rate; frame size = $N$ × that; $R_b$ = frame size × frame rate"],
-          ["Solve", M(["\\frac{2\\times10^6}{4000} = 500\\ \\text{bits}, \\qquad 12 \\times 500 = 6000\\ \\text{bits per frame}",
-            "R_b = 6000 \\times 4000 = 24\\ \\text{Mbit/s}, \\qquad T_f = \\frac{1}{4000} = 250\\us"])],
-          ["Check", "$12 \\times 2 = 24$ Mbit/s, the same line rate."],
-        ])] },
+      practice(P4, "Practice: the telephone system of a ship", "A company builds a private telephone system for ships. It carries 20 calls. Each voice is filtered at 3.4 kHz, sampled at 8 kSa/s and coded with 10 bits. Each slot has one more bit for the signalling, and each frame has one framing bit. Find the bit rate of the line and the time of one bit. Is a cable that passes 1 MHz good enough? Which part of the bits is speech?", [
+        ["Variables", T("$N = 20$, $n = 11$, $b = 1$, $F = 8000$")],
+        ["Equation", "\\cT{R_T} = (\\cH{Nn + b})\\cT{F}, \\;\\; \\cT{T_b} = \\dfrac{1}{\\cT{R_T}}, \\;\\; \\cT{B_{\\min}} = \\dfrac{\\cT{R_T}}{2}"],
+        ["Substitute", "\\cT{R_T} = (\\cH{20 \\times 11 + 1}) \\times \\cT{8000} = \\cT{1.768}\\ \\text{Mb/s}"],
+        ["Calculate", "\\cT{T_b} = \\cT{0.566}\\ \\text{µs}, \\qquad \\cT{B_{\\min}} = \\cT{884}\\ \\text{kHz}", "\\text{speech: } \\cH{20 \\times 10}/\\cH{221} = \\cR{90.5\\%}"],
+        ["ans", T("1.768 Mb/s and 0.566 µs. The cable is good enough. 90.5% is speech.")],
+      ], bar(200, { T: 12, rows: [{ y: 60, h: 56, slots: range(0, 9, 1).map((k) => [0.5 + k, 1, 1, "", k % 2 ? 0.15 : 0.32]).concat([[10.5, 1, 4, "", 0.5]]), spans: [[0.5, 10.5, "speech", 1]] }], labels: [[11.5, 38, "signalling", "r", "c4"]] }), { labelw: 116, gap: 9 }),
 
-      { kind: "concept", part: P3, title: "Synchronous and statistical TDM",
-        blocks: [L([
-          "<b>Synchronous TDM</b> gives every user a fixed slot in every frame, even when the user has nothing to send. The empty slots waste capacity.",
-          "<b>Statistical TDM</b> gives slots only to users that have data. Each slot carries an address that names its user.",
-          "Statistical TDM needs a line rate near the average total rate, not the sum of the peak rates. A buffer holds the data when many users send at once.",
-          "Example: 20 terminals of 64 kbit/s, each active 25 % of the time, need 1280 kbit/s with synchronous TDM, but only about 320 kbit/s on average.",
-        ])] },
-
-      { kind: "practice", part: P3, title: "Practice: TDM",
-        blocks: [L([
-          "Six users of 48 kbit/s share a line with synchronous TDM. Find the line rate without framing bits.",
-          "A TDM frame lasts 2 ms. Find the frame rate.",
-          "Ten messages with $W = 4\\kHz$ are sampled at 10 kHz with 8 bits. Each frame has 2 framing bits. Find $R_b$ and $B_{\\min}$.",
-        ], { ordered: true })],
-        answer: [L([
-          "$6 \\times 48 = 288$ kbit/s",
-          "500 frames per second",
-          "$R_b = (10 \\times 8 + 2) \\times 10\\,000 = 820$ kbit/s; $B_{\\min} = 410\\kHz$",
-        ], { ordered: true })] },
-
-      /* ---------------- 4. T1 and E1 ---------------- */
-      { kind: "concept", part: P4, title: "The T1 carrier",
-        blocks: [L([
-          "<b>T1</b> (North America and Japan) multiplexes 24 telephone channels of 64 kbit/s (G.711 PCM, Chapter 7).",
-          "One frame has one 8-bit sample of each channel and one framing bit: $24 \\times 8 + 1 = 193$ bits.",
-          "Frames repeat 8000 times per second, so $R_b = 193 \\times 8000 = 1.544$ Mbit/s.",
-          "The line code is AMI with B8ZS, which keeps enough pulses in long runs of 0s.",
-        ])] },
-
-      { kind: "concept", part: P4, title: "The E1 carrier",
-        blocks: [L([
-          "<b>E1</b> (Europe, Thailand and most other countries) has 32 time slots of 8 bits: $32 \\times 8 = 256$ bits per frame.",
-          "Slot 0 carries the frame alignment signal, and slot 16 carries the signalling. The other 30 slots carry telephone channels.",
-          "At 8000 frames per second, $R_b = 256 \\times 8000 = 2.048$ Mbit/s. Each slot lasts $125/32 = 3.91\\us$.",
-          "The line code is HDB3, which is AMI with a rule for long runs of 0s.",
-        ])] },
-
-      { kind: "visual", part: P4, title: "T1 and E1 frames",
-        blocks: [
-          T("One frame of 125 µs. The buttons choose T1 or E1. Below the frame, slot 1 is shown as its 8 bits."),
-          W("frameView", { start: "e1" }),
-        ] },
-
-      { kind: "concept", part: P4, title: "The digital hierarchy",
-        blocks: [
-          TB(["Level", "T carrier (Mbit/s)", "E carrier (Mbit/s)", "Speech channels (E)"], [
-            ["1", "T1: 1.544", "E1: 2.048", "30"],
-            ["2", "T2: 6.312", "E2: 8.448", "120"],
-            ["3", "T3: 44.736", "E3: 34.368", "480"],
-            ["4", "", "E4: 139.264", "1920"],
-          ], { center: [0, 3], widths: [130, 300, 300, null], full: true }),
-          T("Each E level multiplexes four lines of the level below, and adds bits for framing and for small clock differences (justification). SDH carries these signals in frames of 155.52 Mbit/s (STM-1) and faster."),
-        ] },
-
-      { kind: "example", part: P4, title: "Example: overhead of T1 and E1",
-        top: [T("Find the speech rate, the overhead and the efficiency of T1 and E1. The efficiency is the speech rate divided by the line rate.")],
-        blocks: [EX([
-          ["Given", "T1: 24 channels, 1.544 Mbit/s. E1: 30 channels, 2.048 Mbit/s. 64 kbit/s per channel."],
-          ["Find", "the speech rate, the overhead and the efficiency of each"],
-          ["Model", "speech rate = channels × 64 kbit/s; overhead = line rate − speech rate"],
-          ["Solve", M(["\\text{T1: } 24 \\times 64 = 1536\\ \\text{kbit/s}, \\quad 1544 - 1536 = 8\\ \\text{kbit/s}, \\quad \\frac{1536}{1544} = 99.5\\,\\%",
-            "\\text{E1: } 30 \\times 64 = 1920\\ \\text{kbit/s}, \\quad 2048 - 1920 = 128\\ \\text{kbit/s}, \\quad \\frac{1920}{2048} = 93.8\\,\\%"])],
-          ["Check", "T1 uses one bit per frame (8 kbit/s). E1 uses two whole slots, and slot 16 carries the signalling of all 30 channels."],
-        ])] },
-
-      { kind: "example", part: P4, title: "Example: from E1 to E2",
-        top: [T("E2 multiplexes four E1 lines at 8.448 Mbit/s. Find the extra rate, and the duration of one E1 bit and of one E2 bit.")],
-        blocks: [EX([
-          ["Given", "four E1 lines of 2.048 Mbit/s; E2 at 8.448 Mbit/s"],
-          ["Find", "the extra rate, and $T_b$ of E1 and of E2"],
-          ["Model", "extra rate = E2 rate − 4 × E1 rate; $T_b = 1/R_b$"],
-          ["Solve", M(["4 \\times 2.048 = 8.192\\ \\text{Mbit/s}, \\qquad 8.448 - 8.192 = 0.256\\ \\text{Mbit/s}",
-            "T_b(\\text{E1}) = \\frac{1}{2.048\\times10^6} = 488\\ \\text{ns}, \\qquad T_b(\\text{E2}) = \\frac{1}{8.448\\times10^6} = 118\\ \\text{ns}"])],
-          ["Check", "The extra 256 kbit/s carries framing and justification bits. They absorb small differences between the four E1 clocks."],
-        ])] },
-
-      { kind: "practice", part: P4, title: "Practice: T1 and E1",
-        blocks: [L([
-          "Find the bit duration of T1 and the duration of one T1 frame.",
-          "A company needs 100 telephone lines. How many E1 lines does it need? How many T1 lines?",
-          "Explain why the E1 frame repeats 8000 times per second.",
-        ], { ordered: true })],
-        answer: [L([
-          "$T_b = 1/1.544\\MHz = 648$ ns; $T_f = 125\\us$",
-          "4 E1 lines (120 channels); 5 T1 lines (120 channels)",
-          "Each channel is speech sampled at 8 kHz, and each frame carries one sample of each channel.",
-        ], { ordered: true })] },
+      practice(P4, "Practice: the E1 lines between two offices", "Two offices of a power company need 52 calls at the same time, a video link of 512 kb/s, and ten data channels of 19.2 kb/s. Several whole data channels may share one slot. How many E1 lines with 30 free slots does the company need? A new speech coder needs only 16 kb/s for each call, and four calls share one slot. How many E1 lines are necessary now?", [
+        ["Video", "\\cT{512}/\\cT{64} = 8\\ \\text{slots}"],
+        ["Data", "\\cT{64}/\\cT{19.2} = 3.3\\text{: three in one slot, so 4 slots}"],
+        ["Lines", "\\dfrac{52 + 8 + 4}{30} = \\dfrac{64}{30} = 2.1 \\;\\Rightarrow\\; \\cR{3}\\ \\text{lines}"],
+        ["Coder", "\\dfrac{52/4 + 8 + 4}{30} = \\dfrac{25}{30} \\;\\Rightarrow\\; \\cR{1}\\ \\text{line}"],
+        ["ans", T("3 lines, but only 1 with the new coder")],
+      ], W("muxSys", { w: FW, h: 270, lw: 90, in: ["calls", "video", "data"], out: ["", "", ""], mode: "slots", mid: "E1" }), { labelw: 112, gap: 18 }),
 
       /* ---------------- 5. WDM ---------------- */
-      { kind: "concept", part: P5, title: "Wavelength-division multiplexing (WDM)",
-        blocks: [L([
-          "<b>WDM</b> sends several light signals of different wavelengths through one optical fibre. It is FDM at optical frequencies.",
-          "The frequency of light is $f = c/\\lambda$. At $\\lambda = 1550$ nm, $f = 193.5$ THz.",
-          "An optical multiplexer combines the wavelengths, and an optical filter at the receiver separates them.",
-          "Each wavelength carries its own data stream, for example 100 Gbit/s. The capacities of the wavelengths add up.",
-        ])] },
+      divider(P5, W("muxSys", { w: FW, h: 340, lw: 44, rw: 44, in: ["$\\lambda_1$", "$\\lambda_2$", "$\\lambda_3$", "$\\lambda_4$"], out: ["$\\lambda_1$", "$\\lambda_2$", "$\\lambda_3$", "$\\lambda_4$"], box: ["", ""] })),
 
-      { kind: "concept", part: P5, title: "WDM grids",
-        blocks: [L([
-          "<b>DWDM</b> (dense WDM) uses the ITU grid $f = 193.1$ THz $+ k\\Delta f$, with $\\Delta f$ = 100 GHz or 50 GHz, in the C band from 1530 nm to 1565 nm.",
-          "The wavelength step is $\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$. Near 1550 nm, a frequency step of 100 GHz is a wavelength step of 0.8 nm.",
-          "Optical amplifiers (EDFA, Chapter 12) amplify the whole C band at once, so DWDM suits long links.",
-          "<b>CWDM</b> (coarse WDM) uses 18 wavelengths from 1271 nm to 1611 nm, 20 nm apart. It is cheaper, and it is used on short links.",
-        ])] },
+      concept(P5, "Several lasers in one fibre", [
+        DEF([
+          ["1", 0, "One laser for each signal", "Each laser has its own wavelength $\\lambda$: its own colour of light."],
+          ["2", 0, "Optical multiplexer", "It guides all the light into one fibre."],
+          ["3", 0, "Optical filters", "They separate the wavelengths. A photodiode for each one turns the light into a current."],
+        ], { gap: 14 }),
+        KEY("\\cT{f} = \\dfrac{c}{\\cT{\\lambda}} = \\dfrac{3 \\times 10^8}{1550 \\times 10^{-9}} = \\cT{193.5 \\times 10^{12}}\\ \\text{Hz} = \\cT{193.5}\\ \\text{THz}"),
+        T("$c$ is the speed of light. WDM is FDM for light. Near 1550 nm (infrared), a fibre has its smallest loss."),
+      ], [
+        W("muxSys", { w: FW, h: 330, lw: 78, rw: 78, in: ["193.1", "193.2", "193.3", "193.4"], out: ["193.1", "193.2", "193.3", "193.4"], mid: "one fibre" }),
+        T("Four lasers with their frequencies in THz. The spacing between them is 0.1 THz = 100 GHz."),
+      ]),
 
-      { kind: "visual", part: P5, title: "The DWDM grid in the C band",
-        blocks: [
-          T("Each line is one wavelength channel in the C band (green). The orange line is the grid centre, 193.1 THz."),
-          W("wdmGrid", { sp: 100 }),
-        ] },
+      concept(P5, "The spacing in hertz and in nanometres", [
+        FL([
+          ["Two lasers", T("Two neighbours have the wavelengths $\\lambda_1$ and $\\lambda_2$. The spacing in hertz is"), "\\cT{\\Delta f} = \\dfrac{c}{\\cT{\\lambda_1}} - \\dfrac{c}{\\cT{\\lambda_2}} = \\dfrac{c\\,(\\cT{\\lambda_2 - \\lambda_1})}{\\cT{\\lambda_1\\lambda_2}}"],
+          ["Close", T("Both are close to $\\lambda$, so $\\lambda_1\\lambda_2 \\approx \\lambda^2$.")],
+        ], { labelw: 116, gap: 12, frag: false }),
+        KEY("\\cT{\\Delta f} = \\dfrac{c\\,\\cT{\\Delta\\lambda}}{\\cT{\\lambda}^2} \\qquad \\Rightarrow \\qquad \\cT{\\Delta\\lambda} = \\dfrac{\\cT{\\lambda}^2\\,\\cT{\\Delta f}}{c}", { tone: "ans" }),
+        T("At 1550 nm, a spacing of 100 GHz is less than one nanometre:"),
+        M("\\cT{\\Delta\\lambda} = \\dfrac{(1550 \\times 10^{-9})^2 \\times 10^{11}}{3 \\times 10^8} = \\cT{0.80 \\times 10^{-9}}\\ \\text{m}"),
+      ], [
+        plot({ h: 400, x: [1536, 1564], y: [191.6, 195.6], xaxis: "bottom", xticks: [1540, 1550, 1560], yticks: [[192.31, "192.3"], [193.55, "193.5"], [194.81, "194.8"]], xlabel: "nm", ylabel: "THz", pad: { l: 74, r: 60, t: 34, b: 42 },
+          curves: [{ f: (l) => 3e5 / l, cls: "s0" }], dots: [[1540, 3e5 / 1540, "f1 s1"], [1560, 3e5 / 1560, "f1 s1"]], spans: [[1540, 1560, 191.95, 1, "$\\Delta\\lambda$ = 20 nm"]], rises: [[1561.6, 3e5 / 1560, 3e5 / 1540, 1, ""]], labels: [[1561, 194.45, "$\\Delta f$ = 2.5 THz", "r", "c1"]] }),
+        T("A longer wavelength has a lower frequency."),
+      ]),
 
-      { kind: "example", part: P5, title: "Example: the C band",
-        top: [T("Find the frequencies of 1530 nm and 1565 nm, the width of the C band in THz, and the number of channels 50 GHz apart.")],
-        blocks: [EX([
-          ["Given", "$c = 3 \\times 10^8$ m/s, $\\lambda_1 = 1530$ nm, $\\lambda_2 = 1565$ nm, $\\Delta f = 50$ GHz"],
-          ["Find", "$f_1$, $f_2$, the width $B$ and the number of channels $N$"],
-          ["Model", "$f = c/\\lambda$; $N \\approx B/\\Delta f$"],
-          ["Solve", M(["f_1 = \\frac{3\\times10^8}{1530\\times10^{-9}} = 196.08\\ \\text{THz}, \\qquad f_2 = \\frac{3\\times10^8}{1565\\times10^{-9}} = 191.69\\ \\text{THz}",
-            "B = 196.08 - 191.69 = 4.39\\ \\text{THz}, \\qquad N \\approx \\frac{4390\\GHz}{50\\GHz} = 87.8 \\approx 88"])],
-          ["Check", "The shorter wavelength has the higher frequency. 88 channels of 100 Gbit/s carry 8.8 Tbit/s."],
-        ])] },
+      { kind: "visual", part: P5, title: "The wavelengths of dense WDM",
+        blocks: [T("Optical amplifiers work well from 1530 nm to 1565 nm: this is the C band (green). Each line is one laser. All countries use the same frequencies, counted from 193.1 THz (orange). On the website, the buttons change the spacing."),
+          W("wdmGrid", { sp: 100 }), T("Half the spacing gives twice as many channels, but needs more exact lasers and filters.")] },
 
-      { kind: "example", part: P5, title: "Example: grid spacing in nanometres",
-        top: [T("A DWDM system uses 40 channels of 10 Gbit/s, 100 GHz apart near 1550 nm. Find the spacing in nm and the total capacity.")],
-        blocks: [EX([
-          ["Given", "$\\Delta f = 100$ GHz, $\\lambda = 1550$ nm, 40 channels of 10 Gbit/s"],
-          ["Find", "$\\Delta\\lambda$ and the capacity"],
-          ["Model", "$\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$; capacity = channels × rate"],
-          ["Solve", M(["\\Delta\\lambda \\approx \\frac{(1550\\times10^{-9})^2 \\times 10^{11}}{3\\times10^8} = 0.80\\ \\text{nm}",
-            "\\text{capacity} = 40 \\times 10\\ \\text{Gbit/s} = 400\\ \\text{Gbit/s}"])],
-          ["Check", "40 channels 0.8 nm apart cover about 32 nm. This fits in the C band, which is 35 nm wide."],
-        ])] },
+      example(P5, "Example: the capacity of one fibre", "A link uses the band from <b class='c1'>1530 to 1565 nm</b>. Each channel has <b>200 Gb/s</b> and a spacing of <b class='c1'>75 GHz</b>.", "the number of channels and the bit rate", [
+        ["Equation", "\\cT{f} = \\dfrac{c}{\\cT{\\lambda}}, \\qquad N \\le \\dfrac{\\text{width of the band}}{\\cT{\\Delta f}}"],
+        ["Edges", "\\dfrac{3 \\times 10^8}{1530 \\times 10^{-9}} = \\cT{196.08}\\ \\text{THz}, \\;\\; \\cT{191.69}\\ \\text{THz}"],
+        ["Width", "\\cT{196.08 - 191.69} = \\cT{4.39}\\ \\text{THz} = \\cT{4390}\\ \\text{GHz}"],
+        ["Calculate", "N \\le \\dfrac{\\cT{4390}}{\\cT{75}} = 58.5 \\;\\Rightarrow\\; N = 58"],
+        ["ans", T("58 channels: $58 \\times 200$ Gb/s = 11.6 Tb/s")],
+      ], [
+        plot({ h: 250, x: [191.2, 196.9], y: [0, 1.5], xaxis: "bottom", xticks: [[191.69, "191.7"], [196.08, "196.1"]], yticks: [], yaxisLine: false, grid: false, xlabel: "THz", pad: { l: 24, r: 66, t: 24, b: 42 }, curves: [{ f: () => 1, x: [191.69, 196.08], n: 2, cls: "s1", fill: "f1" }], labels: [[193.9, 0.5, "4.39 THz", "c", "c1"], [191.69, 1.04, "1565 nm", "b", "c1"], [196.08, 1.04, "1530 nm", "b", "c1"]] }),
+        T("1 THz = 1000 GHz, and 1 Tb/s = 1000 Gb/s."),
+      ], { labelw: 116, gap: 14 }),
 
-      { kind: "practice", part: P5, title: "Practice: WDM",
-        blocks: [L([
-          "Find the optical frequency of light at 1310 nm.",
-          "Find the frequency spacing of channels 0.4 nm apart near 1550 nm.",
-          "A fibre carries 96 wavelengths of 400 Gbit/s. Find the capacity.",
-        ], { ordered: true })],
-        answer: [L([
-          "$f = 3\\times10^8/1310\\times10^{-9} = 229$ THz",
-          "$\\Delta f \\approx c\\Delta\\lambda/\\lambda^2 = 50$ GHz",
-          "$96 \\times 400 = 38\\,400$ Gbit/s = 38.4 Tbit/s",
-        ], { ordered: true })] },
+      { kind: "concept", part: P5, title: "Dense or coarse WDM",
+        blocks: [TB(["", "Dense WDM (DWDM)", "Coarse WDM (CWDM)"], [
+          ["Spacing", "100 or 50 GHz: 0.8 or 0.4 nm", "20 nm"],
+          ["Channels", "about 40 to 90 in one fibre", "at most 18 in one fibre"],
+          ["Lasers", "exact, with temperature control", "simple, without cooling"],
+          ["Distance", "long, with optical amplifiers", "up to about 80 km, without amplifiers"],
+          ["Cost", "higher for each channel", "lower for each channel"],
+          ["Use", "links between cities, sea cables", "networks of a city or of one company"],
+        ], { full: true, widths: [140, 490, 490] }),
+          T("A laser drifts when its temperature changes. With 20 nm between the channels, a drift of a few nanometres does not matter. With 0.8 nm, it is an error."),
+          T("Choose CWDM for a short link with few channels, because it is cheap. Choose DWDM for a long link or for many channels.")] },
+
+      practice(P5, "Practice: a laser in a hot cabinet", "A laser without cooling moves by 0.1 nm for each degree. At 25 °C it has the right wavelength, near 1550 nm. In the cabinet of a substation, the temperature rises to 60 °C. A CWDM filter passes 6.5 nm on each side of its channel, and a DWDM filter 25 GHz on each side. Does the laser stay inside each filter? How exact must its temperature be for DWDM?", [
+        ["Drift", "(60 - 25) \\times \\cT{0.1} = \\cT{3.5}\\ \\text{nm}"],
+        ["CWDM", "\\cT{3.5}\\ \\text{nm} < \\cT{6.5}\\ \\text{nm: inside}"],
+        ["DWDM", rule("\\cT{\\Delta\\lambda} = \\cT{\\lambda}^2\\,\\cT{\\Delta f}/c"), "\\cT{\\Delta\\lambda} = \\dfrac{(1550 \\times 10^{-9})^2 \\times 25 \\times 10^9}{3 \\times 10^8} = \\cT{0.20}\\ \\text{nm}"],
+        ["Control", "\\cT{0.20}/\\cT{0.1} = \\cR{2}\\ \\text{°C}"],
+        ["ans", T("CWDM: yes. DWDM: no. The laser needs cooling to 25 ± 2 °C.")],
+      ], [[1.05, "CWDM filter"], [0.45, "DWDM filter"]].map(([w, t]) => mini(140, { x: [0, 10], y: [0, 1.75], xaxis: "bottom", xlabel: "$\\lambda$", pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [{ f: (x) => 1.12 / (1 + Math.pow(abs(x - 4) / (2.4 * w), 16)), n: 900, cls: "s3" }, { f: (x) => Math.exp(-Math.pow((x - 4) / 0.09, 2)), n: 2400, cls: "s2" }], labels: [[9.6, 1.8, t, "tr", "c3"], [0.1, 1.8, "laser at 25 °C", "tl", "c2"]] })).concat(T("The two graphs have different scales.")), { labelw: 104, gap: 7 }),
+
+      practice(P5, "Practice: only one free pair of fibres", "The ground wire of a 230 kV line contains fibres, but only one pair is free. The line is 65 km long, without a building on the way. A company needs 6 channels of 10 Gb/s now and 12 later. The lasers send 0 dBm, and the receivers need −28 dBm. The fibre loses 0.25 dB per kilometre, and the optical filters lose 6 dB. Choose CWDM or DWDM, and give two reasons.", [
+        ["Channels", T("12 channels later. CWDM has up to 18.")],
+        ["Equation", "\\cH{P_{\\text{end}}} = \\cH{P_{\\text{laser}}} - \\text{loss of the fibre} - \\text{filters}"],
+        ["Calculate", "\\cH{0} - 65 \\times \\cH{0.25} - \\cH{6} = \\cH{-22.3}\\ \\text{dBm}", T("This is 5.7 dB above −28 dBm.")],
+        ["ans", T("CWDM: 12 channels fit, the power is enough without an amplifier, and the lasers need no cooling.")],
+      ], W("site", { kind: "line", w: FW, h: 160, label: "65 km" }), { gap: 12 }),
 
       /* ---------------- 6. CDMA ---------------- */
-      { kind: "concept", part: P6, title: "Code-division multiple access (CDMA)",
-        blocks: [L([
-          "In <b>CDMA</b>, all users send at the same time in the same band. Each user has its own <b>code</b>: a sequence of $N$ values $\\pm1$ called <b>chips</b>.",
-          "The transmitter multiplies each data bit ($\\pm1$) by the whole code. The chip rate is $R_c = NR_b$, so the signal is spread over a band $N$ times wider (<b>direct-sequence spread spectrum</b>).",
-          "The receiver multiplies the received sum by the code of its user and averages over each bit. This gives the bit of that user.",
-          "The other users give zero after this step, if the codes are <b>orthogonal</b>.",
-        ])] },
+      divider(P6, { x: [0, 12], y: [-2.6, 2.6], curves: [steps(add(spread([1, -1, 1], w2), spread([-1, -1, 1], w3)), "s2"), steps([1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1, 1], "s3 pl-dash")] }),
 
-      { kind: "concept", part: P6, title: "Orthogonal codes",
-        blocks: [
-          T("Two codes $c_i$ and $c_j$ of length $N$ are orthogonal if the sum of the products of their chips is zero:"),
-          M("\\sum_{k=1}^{N} c_i[k]\\,c_j[k] = 0 \\ \\ (i \\ne j), \\qquad \\frac{1}{N}\\sum_{k=1}^{N} c_i[k]^2 = 1"),
-          TB(["Code", "Chips"], [
-            ["$c_1$", "+1, +1, +1, +1"],
-            ["$c_2$", "+1, −1, +1, −1"],
-            ["$c_3$", "+1, +1, −1, −1"],
-            ["$c_4$", "+1, −1, −1, +1"],
-          ], { widths: [140, 360] }),
-          T("These are the <b>Walsh codes</b> of length 4. Codes of length $N$ allow up to $N$ users."),
-        ] },
+      (() => {
+        const c = [1, -1, 1, 1, -1, 1, -1, -1], d = [1, -1], ax = { x: [0, 16], y: [-1.35, 1.35] }, m = { vlines: [[8, "sd pl-dash pl-thin"]] };
+        return concept(P6, "Each bit becomes many chips", [
+          DEF([
+            ["1", 1, "Data: $R_b$ bits per second", "A bit is +1 or −1 during the whole bit time."],
+            ["2", 4, "Code: $L$ chips for each bit", "A chip is +1 or −1. Each user has a different code. Here, $L = 8$."],
+            ["3", 2, "Data × code", "This signal goes to the channel. The bit −1 turns the whole code upside down."],
+          ], { rowh: 114, gap: 14 }),
+          T("The signal changes $L$ times faster and needs $L$ times the bandwidth. This is <b>direct-sequence spread spectrum</b> (DSSS). In a circuit, +1 is the bit 0 and −1 is the bit 1: an XOR gate (exclusive OR) does the multiplication."),
+        ], [
+          mini(118, Object.assign({ curves: [steps(d.flatMap((b) => Array(8).fill(b)), "s1")] }, ax, m)),
+          mini(122, Object.assign({ curves: [steps(c.concat(c), "s4")] }, ax, m)),
+          mini(122, Object.assign({ curves: [steps(spread(d, c), "s2")] }, ax, m)),
+          T("$R_c$ is the <b>chip rate</b>:"),
+          KEY("\\cT{R_c} = L\\,\\cT{R_b}"),
+        ]);
+      })(),
 
-      { kind: "visual", part: P6, title: "Two CDMA users",
-        blocks: [
-          T("User A has the code $c_2$ and user B has the code $c_3$. Use the arrows to follow the signals."),
-          W("cdmaSteps"),
-        ] },
+      concept(P6, "Orthogonal codes", [
+        TB(["Code", "Chip 1", "Chip 2", "Chip 3", "Chip 4"], [["$w_1$", "+1", "+1", "+1", "+1"], ["$w_2$", "+1", "−1", "+1", "−1"], ["$w_3$", "+1", "+1", "−1", "−1"], ["$w_4$", "+1", "−1", "−1", "+1"]], { full: true, center: [1, 2, 3, 4] }),
+        T("Multiply two codes chip by chip, and add the products:"),
+        M(["w_2 \\text{ with } w_3\\text{:} \\quad 1 - 1 - 1 + 1 = \\cR{0}", "w_2 \\text{ with } w_2\\text{:} \\quad 1 + 1 + 1 + 1 = \\cR{4}"]),
+        KEY("\\textstyle\\sum w_i\\,w_j = \\cR{0} \\;\\;\\text{for two different codes}, \\qquad \\sum w_i\\,w_i = \\cR{L}", { tone: "ans" }),
+        T("Codes with the sum 0 are <b>orthogonal</b>. With 4 chips, there are 4 of them, for 4 users: the <b>Walsh codes</b>."),
+      ], [w1, w2, w3, w4].map((c, i) => mini(116, { x: [0, 4], y: [-1.4, 1.4], pad: { l: 52, r: 40, t: 10, b: 8 }, curves: [steps(c, "s4", { fill: "f4" })], labels: [[-0.13, 0, "$w_" + (i + 1) + "$", "r", "c4"]] }))),
 
-      { kind: "example", part: P6, title: "Example: decoding two users",
-        top: [T("User A sends +1 with $c_2$ = (+1, −1, +1, −1). User B sends −1 with $c_3$ = (+1, +1, −1, −1). Find the channel signal and decode both users.")],
-        blocks: [EX([
-          ["Given", "$a = +1$ with $c_2$, $b = -1$ with $c_3$"],
-          ["Find", "the channel signal $r$, and the bit found by each receiver"],
-          ["Model", "$r = a\\,c_2 + b\\,c_3$. Receiver $i$ finds $(1/N)\\sum r[k]\\,c_i[k]$."],
-          ["Solve", M(["r = (+1, -1, +1, -1) - (+1, +1, -1, -1) = (0, -2, +2, 0)",
-            "\\text{A: } \\frac{0 + 2 + 2 + 0}{4} = +1, \\qquad \\text{B: } \\frac{0 - 2 - 2 + 0}{4} = -1"])],
-          ["Check", "Both bits are correct. A receiver with the unused code $c_4$ finds $(0 + 2 - 2 + 0)/4 = 0$: no data."],
-        ])] },
+      (() => {
+        const dA = [1, -1, 1], dB = [-1, -1, 1], a = spread(dA, w2), b = spread(dB, w3), s = add(a, b), p = s.map((v, k) => v * w2[k % 4]), ax = { x: [0, 12], y: [-2.5, 2.5], pad: { l: 10, r: 40, t: 8, b: 8 }, vlines: [[4, "sd pl-dash pl-thin"], [8, "sd pl-dash pl-thin"]] };
+        return concept(P6, "Two users on one channel", DEF([
+          ["A", 1, "User A sends +1, −1, +1 with $w_2$", "Each bit is four chips of 1 V."],
+          ["B", 2, "User B sends −1, −1, +1 with $w_3$", "At the same time, and in the same band"],
+          ["$s$", 0, "The channel carries the sum $s$", "Nobody can read the bits of A or B directly."],
+          ["$\\times$", 3, "Receiver A: multiply $s$ by $w_2$", "The average over each bit (dashed) is +1, −1, +1: the bits of A. The part of B has the average 0."],
+        ], { rowh: 121, gap: 10 }), [
+          mini(123, Object.assign({ curves: [steps(a, "s1")] }, ax)), mini(123, Object.assign({ curves: [steps(b, "s2")] }, ax)), mini(123, Object.assign({ curves: [steps(s, "s0")] }, ax)),
+          mini(123, Object.assign({ curves: [steps(p, "sd"), steps(dA.flatMap((v) => [v, v, v, v]), "s3 pl-dash")] }, ax)),
+        ]);
+      })(),
 
-      { kind: "concept", part: P6, title: "Processing gain",
-        blocks: [
-          T("The <b>processing gain</b> is the ratio of the chip rate to the bit rate:"),
-          M("G_p = \\frac{R_c}{R_b} = N, \\qquad G_p(\\text{dB}) = 10\\log_{10} G_p"),
-          L([
-            "Despreading collects the power of the wanted bit, but it spreads a narrowband interferer over the wide band. The interference falls by about $G_p$.",
-            "IS-95 (2G CDMA): $R_c = 1.2288$ Mchip/s and $R_b = 9.6$ kbit/s, so $G_p = 128$ (21.1 dB). WCDMA (3G) uses 3.84 Mchip/s in a 5 MHz band.",
-          ]),
-        ] },
+      two("example", P6, "Example: separate three users", [
+        TB(["Chip", "1", "2", "3", "4", "Average"], [
+          ["A: $-w_2$", "−1", "+1", "−1", "+1", ""],
+          ["B: $+w_3$", "+1", "+1", "−1", "−1", ""],
+          ["C: $+w_4$", "+1", "−1", "−1", "+1", ""],
+          ["<b>Sum $s$</b>", "<b>+1</b>", "<b>+1</b>", "<b>−3</b>", "<b>+1</b>", ""],
+          ["$s \\times w_2$", "+1", "−1", "−3", "−1", "<b class='c3'>−4/4 = −1</b>"],
+          ["$s \\times w_3$", "+1", "+1", "+3", "−1", "<b class='c3'>4/4 = +1</b>"],
+          ["$s \\times w_4$", "+1", "−1", "+3", "+1", "<b class='c3'>4/4 = +1</b>"],
+          ["$s \\times w_1$", "+1", "+1", "−3", "+1", "<b class='c3'>0/4 = 0</b>"],
+        ], { full: true, center: [1, 2, 3, 4], widths: [118, 94, 94, 94, 94, 158] }),
+      ], [
+        mini(122, { x: [0, 4], y: [-3.6, 2.6], pad: { l: 40, r: 40, t: 30, b: 8 }, yticks: [[1, "1"], [-3, "−3"]], curves: [steps([1, 1, -3, 1], "s0", { fill: "fd" })], labels: [[0.1, 3.5, "the sum $s$", "tl"]] }),
+        T("$w_2 = (+1, -1, +1, -1)$<br>$w_3 = (+1, +1, -1, -1)$<br>$w_4 = (+1, -1, -1, +1)$"),
+        T("Each receiver multiplies the same sum by its own code."),
+        N("<b>A sent −1. B and C sent +1.<br>With $w_1$: 0, so nobody sends.</b>", "ok"),
+      ], { top: [PB("A sends the bit <b>−1</b> with $w_2$. At the same time, B sends <b>+1</b> with $w_3$, and C sends <b>+1</b> with $w_4$.", "what each receiver reads")] }),
 
-      { kind: "example", part: P6, title: "Example: processing gain",
-        top: [T("A WCDMA user sends 30 kbit/s at the chip rate 3.84 Mchip/s. Find the code length $N$ and the processing gain in dB.")],
-        blocks: [EX([
-          ["Given", "$R_b = 30$ kbit/s, $R_c = 3.84$ Mchip/s"],
-          ["Find", "$N$ and $G_p$ in dB"],
-          ["Model", "$G_p = N = R_c/R_b$ and $G_p(\\text{dB}) = 10\\log_{10} G_p$"],
-          ["Solve", M("G_p = N = \\frac{3.84\\times10^6}{30\\times10^3} = 128, \\qquad 10\\log_{10}128 = 21.1\\dB")],
-          ["Check", "A user with a higher bit rate gets a shorter code and a smaller processing gain."],
-        ])] },
+      (() => {
+        const X = [0, 10], hill = (w, h) => (f) => h * Math.pow(sinc((f - 5) / w), 2);
+        return concept(P6, "Processing gain", [
+          DEF([
+            ["1", 2, "In the channel", "The signal (orange) is wide and low. A disturbance (grey) is narrow and high."],
+            ["2", 3, "Behind the multiplication by the code", "The signal is narrow again. The disturbance is spread over $L$ times the bandwidth."],
+            ["3", 3, "Behind the filter", "The filter is as narrow as the data. It passes the signal, but only $1/L$ of the disturbance."],
+          ], { rowh: 128, gap: 12 }),
+          KEY("\\cR{G_p} = \\dfrac{\\cT{R_c}}{\\cT{R_b}} = L, \\qquad \\cR{G_{p,\\text{dB}}} = 10\\log_{10}L", { tone: "ans" }),
+        ], [
+          spec(136, { x: X, y: [0, 1.4], curves: [{ f: hill(4.6, 0.4), n: 900, cls: "s2", fill: "f2" }, { f: (f) => 1.2 * Math.exp(-Math.pow((f - 6.2) / 0.16, 2)), n: 2400, cls: "sd", fill: "fd" }] }),
+          spec(136, { x: X, y: [0, 1.4], curves: [{ f: (f) => 0.3 / (1 + Math.pow(abs(f - 6.2) / 3.4, 6)), n: 900, cls: "sd", fill: "fd" }, { f: hill(0.55, 1.2), n: 2400, cls: "s2", fill: "f2" }] }),
+          spec(136, { x: X, y: [0, 1.4], curves: [{ f: (f) => (abs(f - 5) < 0.62 ? 0.3 / (1 + Math.pow(abs(f - 6.2) / 3.4, 6)) : 0), n: 2400, cls: "none", fill: "fd" }, { f: (f) => (abs(f - 5) < 0.62 ? hill(0.55, 1.2)(f) : 0), n: 2400, cls: "s2", fill: "f2" }, { f: (f) => (abs(f - 5) < 0.62 ? 1.3 : 0), n: 2400, cls: "s3 pl-dash" }] }),
+          T("The processing gain $G_p$ says how many times the signal becomes better against the disturbance."),
+        ]);
+      })(),
 
-      { kind: "practice", part: P6, title: "Practice: CDMA",
-        blocks: [L([
-          "Users 1, 2 and 3 send +1, +1 and −1 with the codes $c_2$, $c_3$ and $c_4$. Find the channel signal and decode user 3.",
-          "Find $G_p$ in dB for a speech user of 12.2 kbit/s in WCDMA (3.84 Mchip/s).",
-          "Explain why the codes of CDMA users must be orthogonal.",
-        ], { ordered: true })],
-        answer: [L([
-          "$r = (+1, +1, +1, -3)$; user 3: $(1 - 1 - 1 - 3)/4 = -1$",
-          "$G_p = 3.84\\times10^6/12\\,200 = 315$, which is 25.0 dB",
-          "After the receiver multiplies by its code and averages, the other users give zero only if their codes are orthogonal to it.",
-        ], { ordered: true })] },
+      example(P6, "Example: the clock of a substation", "A GPS satellite sends <b class='c1'>50 b/s</b> with <b class='c1'>1.023 Mchip/s</b>. A receiver gets a signal of <b class='c2'>−130 dBm</b> and a noise of <b class='c2'>−111 dBm</b>.", "the SNR behind the code", [
+        ["Variables", T("$R_b = 50$ b/s, $R_c = 1.023 \\times 10^6$ chip/s")],
+        ["Equation", "\\cR{G_p} = \\dfrac{\\cT{R_c}}{\\cT{R_b}}, \\qquad \\text{behind} = \\text{before} + \\cR{G_{p,\\text{dB}}}"],
+        ["Before", "\\SNR = \\cH{-130} - (\\cH{-111}) = \\cH{-19}\\ \\text{dB}"],
+        ["Gain", "\\cR{G_p} = \\dfrac{1.023 \\times 10^6}{50} = 20\\,460", "10\\log_{10}20\\,460 = \\cR{43.1}\\ \\text{dB}"],
+        ["ans", T("Before −19 dB, weaker than the noise. Behind: $-19 + 43.1 = 24.1$ dB")],
+      ], [
+        plot({ h: 208, x: [0, 2], y: [-30, 40], xaxis: "zero", xticks: [], yticks: [[-19, "−19"], [0, "0"], [24.1, "24"]], ylabel: "SNR in dB", pad: { l: 52, r: 24, t: 34, b: 8 }, curves: [{ f: () => -19, x: [0.35, 0.75], n: 2, cls: "s2", fill: "f2" }, { f: () => 24.1, x: [1.25, 1.65], n: 2, cls: "s3", fill: "f3" }], labels: [[0.55, 2, "before", "b", "c2"], [1.45, -2, "behind", "t", "c3"]] }),
+        T("SNR means signal-to-noise ratio. All satellites of the Global Positioning System (GPS) use 1575.42 MHz, each with its own code. Substations take their exact time from these signals."),
+      ], { labelw: 112, gap: 12, show: [[0, 5]] }),
+
+      concept(P6, "Two kinds of spread spectrum", DEF([
+        ["1", 1, "Direct-sequence spread spectrum (DSSS)", "Each bit is multiplied by a code.<br>Strength: signals below the noise can be received.<br>Limit: the receiver must find the start of the code.<br>Uses: GPS, 3G mobile phones"],
+        ["2", 2, "Frequency-hopping spread spectrum (FHSS)", "The carrier jumps to another frequency many times per second. The code gives the order.<br>Strength: only a few hops meet a disturbance.<br>Limit: some data are lost and must be sent again.<br>Use: Bluetooth, 1600 hops per second"],
+      ], { rowh: 212, gap: 14 }), [plane("cdma", 212), plane("hop", 212)],
+        { bottom: [T("Choose DSSS for very weak signals. Choose FHSS for simple, cheap radios among many others.")] }),
+
+      (() => {
+        const late = [-1, 1, -1, 1, -1, 1, -1, 1], loc = w2.concat(w2), ax = { x: [0, 8], y: [-1.5, 1.5], pad: { l: 10, r: 40, t: 8, b: 8 } };
+        return concept(P6, "Two conditions for CDMA", [
+          DEF([
+            ["1", 4, "The codes start at the same chip", "The bit is +1, but the signal (purple) comes one chip late. Multiplied by the code in the receiver (dark), it has the average −1 (green): the bit is wrong."],
+            ["2", 2, "All users arrive with similar power", "A near phone would be much stronger than a far one. So the base station tells each phone how much power to send."],
+          ], { gap: 12 }),
+          T("Finding the start of the code is the most difficult task of the receiver. It must try many positions."),
+          T("Users that cannot start together have <b>pseudorandom noise codes</b> (PN codes). The sum of their products is small, but not exactly 0."),
+        ], [
+          mini(112, Object.assign({ curves: [steps(late, "s4")] }, ax)), mini(112, Object.assign({ curves: [steps(loc, "s0")] }, ax)), mini(112, Object.assign({ curves: [{ f: () => -1, n: 2, cls: "s3", fill: "f3" }] }, ax)),
+          mini(130, { x: [0, 10], y: [0, 1.4], xaxis: "bottom", xlabel: "power", pad: { l: 10, r: 98, t: 8, b: 8 }, curves: [{ f: () => 1.15, x: [0, 9], n: 2, base: 0.75, cls: "s2", fill: "f2" }, { f: () => 0.5, x: [0, 0.5], n: 2, base: 0.1, cls: "s1", fill: "f1" }], labels: [[4.5, 0.95, "near phone", "c", "c2"], [0.8, 0.3, "far phone", "l", "c1"]] }),
+        ]);
+      })(),
+
+      practice(P6, "Practice: what do the four sensors send?", "Four wireless sensors send in the same band at the same time. Their codes are $w_1 = (+1, +1, +1, +1)$, $w_2 = (+1, -1, +1, -1)$, $w_3 = (+1, +1, -1, -1)$ and $w_4 = (+1, -1, -1, +1)$. Each sensor sends +1 V, −1 V or nothing. A receiver measures −1, 3, 1 and 1 V for the four chips. What does each sensor send? How large can the sum be when all four send?", [
+        ["Equation", "\\text{bit} = \\tfrac{1}{4}\\textstyle\\sum s\\,w_i"],
+        ["Code 1", "(-1 + 3 + 1 + 1)/4 = \\cR{+1}"],
+        ["Code 2", "(-1 - 3 + 1 - 1)/4 = \\cR{-1}"],
+        ["Code 3", "(-1 + 3 - 1 - 1)/4 = \\cR{0}"],
+        ["Code 4", "(-1 - 3 - 1 + 1)/4 = \\cR{-1}"],
+        ["ans", T("+1, −1, nothing, −1. In chip 1, all the codes are +1: the sum can be 4 V.")],
+      ], plot({ h: 270, x: [0, 4], y: [-2, 4], xticks: [], yticks: [[-1, "−1"], [1, "1"], [3, "3"]], xlabel: "$t$", ylabel: "$s$ (V)", pad: { l: 48, r: 50, t: 34, b: 10 }, curves: [steps([-1, 3, 1, 1], "s0", { fill: "fd" })] }), { labelw: 108, gap: 8 }),
+
+      practice(P6, "Practice: a sensor beside a strong transmitter", "A wireless sensor sends 15 kb/s with DSSS. It arrives with −85 dBm, and another transmitter in the same band with −75 dBm. Behind the code, the sensor must be 10 dB stronger. A code can have 32, 64, 128 or 256 chips. Find the shortest code and the chip rate. Each chip per second needs about 1 Hz, and the band is 5 MHz wide. Which bit rate is the highest possible one?", [
+        ["Needed", "\\text{before: } \\cH{-85 + 75} = \\cH{-10}, \\;\\; \\cR{G_p} \\ge \\cH{20}\\ \\text{dB}"],
+        ["Code", rule("\\cR{G_p} = L = 10^{\\,\\text{dB}/10}"), "L \\ge 10^{\\,20/10} = 100 \\;\\Rightarrow\\; L = 128\\ \\text{chips}"],
+        ["Chip rate", "\\cT{R_c} = L\\cT{R_b} = 128 \\times \\cT{15} = \\cT{1920}\\ \\text{kchip/s}"],
+        ["Fastest", "\\cT{R_b} \\le \\cT{5 \\times 10^6}/128 = \\cT{39}\\ \\text{kb/s}"],
+        ["ans", T("128 chips, 1.92 Mchip/s, and at most 39 kb/s in 5 MHz")],
+      ], mini(260, { x: [0, 4], y: [-100, -60], xaxis: "bottom", xlabel: "", pad: { l: 14, r: 24, t: 34, b: 10 }, curves: [{ f: () => -85, x: [0.5, 1.5], n: 2, base: -100, cls: "s2", fill: "f2" }, { f: () => -75, x: [2.4, 3.4], n: 2, base: -100, cls: "sd", fill: "fd" }], labels: [[1, -84, "−85 dBm", "b", "c2"], [2.9, -74, "−75 dBm", "b"], [1, -93, "sensor", "c", "c2"], [2.9, -88, "other", "c"]] }), { labelw: 112, gap: 10 }),
 
       /* ---------------- 7. OFDM ---------------- */
-      { kind: "concept", part: P7, title: "Orthogonal frequency-division multiplexing (OFDM)",
+      divider(P7, { x: [-1.5, 5.5], y: [-0.35, 1.15], curves: range(0, 4, 1).map((k) => ({ f: (x) => sinc(x - k), n: 900, cls: "s" + [1, 2, 4, 3, 1][k] })) }),
+
+      concept(P7, "Echoes disturb fast symbols", DEF([
+        ["1", 2, "One fast carrier: 4 million symbols/s", "A symbol lasts 0.25 µs. The echo comes 0.5 µs later and falls on a different symbol (dashed line). The symbols mix: the receiver makes errors."],
+        ["8", 1, "Eight slow carriers, the same bit rate", "Each one sends only 0.5 million symbols/s, so a symbol lasts 2 µs. The echo disturbs only the first quarter of it."],
+      ], { rowh: 164, gap: 14 }), [
+        bar(166, { T: 4.4, lw: 74, r: 14, rows: [
+          { y: 12, h: 46, name: "direct", slots: range(0, 15, 1).map((k) => [k * 0.25, 0.25, 2, "", k % 2 ? 0.15 : 0.45]) },
+          { y: 88, h: 46, name: "echo", slots: range(0, 13, 1).map((k) => [0.5 + k * 0.25, 0.25, 2, "", k % 2 ? 0.15 : 0.45]) },
+        ], zoom: [[0, 0.25, 0, 0.5, 0.75, 1]], vlines: [[2, 4, 142]] }),
+        bar(166, { T: 4.4, lw: 74, r: 14, rows: [
+          { y: 12, h: 46, name: "direct", slots: [[0, 2, 1, "1", 0.45], [2, 2, 1, "2", 0.15]] },
+          { y: 88, h: 46, name: "echo", slots: [[0.5, 2, 1, "1", 0.45], [2.5, 1.5, 1, "2", 0.15]] },
+        ], vlines: [[2, 4, 142], [2.5, 4, 142]] }),
+      ], { top: [T("A radio wave takes several paths. The longer paths bring late copies: <b>echoes</b>. A <b>symbol</b> is the part of a signal that carries one bit or one group of bits.")],
+        bottom: [T("<b>OFDM</b> divides one fast stream of bits into many slow streams, and sends all of them at the same time. Each slow stream has its own carrier, a <b>subcarrier</b>.")] }),
+
+      concept(P7, "Why the subcarriers may overlap", [
+        FL([
+          ["Cycles", T("In the time $T_u$ of one symbol, each subcarrier makes 1, 2, 3 or more whole cycles.")],
+          ["Product", T("The product of two different subcarriers then has the average 0. So the receiver can take out one of them, and all the others disappear: they are <b>orthogonal</b>.")],
+          ["Spacing", T("One more cycle in $T_u$ is $1/T_u$ more hertz.")],
+        ], { labelw: 108, gap: 12, frag: false }),
+        KEY("\\cT{\\Delta f} = \\dfrac{1}{\\cT{T_u}}, \\qquad \\cT{B} \\approx K\\,\\cT{\\Delta f} \\;\\;\\text{for } K \\text{ subcarriers}", { tone: "ans" }),
+        T("No guard bands are needed between the subcarriers. In the receiver, an FFT (fast Fourier transform) separates all of them at once."),
+      ], [
+        mini(200, { x: [0, 1], y: [-1.3, 2], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [1, 2, 3].map((k, i) => ({ f: (t) => sin(TAU * k * t), cls: "s" + U[i], n: 900 })), spans: [[0, 1, 1.4, 0, "$T_u$"]] }),
+        plot({ h: 256, x: [-0.9, 4.9], y: [-0.3, 1.2], xticks: [[1, "$f_1$"], [2, "$f_2$"], [3, "$f_3$"]], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$", pad: { l: 10, r: 40, t: 12, b: 42 }, curves: [1, 2, 3].map((k, i) => ({ f: (x) => sinc(x - k), cls: "s" + U[i], n: 900 })), vlines: [[2, "sd pl-dash"]], dots: [[2, 1, "f2 s2"], [2, 0, "fb s0"]] }),
+        T("At $f_2$, the other spectra are 0."),
+      ]),
+
+      { kind: "visual", part: P7, title: "A receiver with a wrong frequency",
+        blocks: [T("The receiver reads the orange subcarrier at the dashed line. Its oscillator is wrong by 10% of the spacing, so the line is not at the centre. The other subcarriers (red dots) are not zero there. On the website, the slider changes the error."),
+          W("ofdmSub", { e: 0.1 }), T("OFDM therefore needs very exact frequencies in the transmitter and in the receiver.")] },
+
+      concept(P7, "The cyclic prefix", [
+        DEF([
+          ["1", 2, "Copy the end to the front", "The last part of each symbol is also sent before the symbol. This copy is the <b>cyclic prefix</b>."],
+          ["2", 0, "The echo of the old symbol (grey)", "It ends inside the prefix, if the prefix is longer than the delay."],
+          ["3", 3, "Read only during $T_u$", "Here the signal and its echo both have whole cycles. So the subcarriers are still orthogonal."],
+        ], { gap: 10 }),
+        KEY("\\cT{T_{\\text{sym}}} = \\cT{T_u + T_{\\text{cp}}}, \\qquad \\cR{\\eta} = \\dfrac{\\cT{T_u}}{\\cT{T_{\\text{sym}}}}", { tone: "ans" }),
+        T("The prefix carries no new data, so $\\eta$ is less than 1."),
+      ], [
+        bar(400, { T: 4.9, lw: 74, r: 8, rows: [
+          { y: 84, h: 62, name: "direct", slots: [[0, 0.8, 2, "", 0.5], [0.8, 2.4, 1, "symbol", 0.25], [3.2, 0.8, 2, "", 0.5]], spans: [[0, 0.8, "$T_{\\text{cp}}$", 2]] },
+          { y: 226, h: 62, name: "echo", slots: [[0, 0.5, "d", "", 0.35], [0.5, 0.8, 2, "", 0.5], [1.3, 2.4, 1, "symbol", 0.25], [3.7, 0.8, 2, "", 0.5]], spans: [[0.8, 4, "$T_u$: read here", 3]] },
+        ], vlines: [[0.8, 80, 300], [4, 80, 300]], labels: [[0.4, 30, "copy", "c", "c2"], [3.6, 30, "end", "c", "c2"]], arrows: [[3.6, 56, 0.4, 56]] }),
+      ]),
+
+      example(P7, "Example: Wi-Fi in a channel of 20 MHz", "Wi-Fi divides <b class='c1'>20 MHz</b> into <b>64</b> subcarriers, and $T_{\\text{cp}} = $ <b class='c1'>0.8 µs</b>. <b>48</b> subcarriers carry <b class='c2'>6 bits</b> each per symbol, and 3 of 4 bits are data.", "$\\Delta f$, $T_{\\text{sym}}$ and the bit rate", [
+        ["Equation", "\\cT{\\Delta f} = \\dfrac{\\cT{B}}{K}, \\;\\; \\cT{T_u} = \\dfrac{1}{\\cT{\\Delta f}}, \\;\\; \\cT{R_b} = \\dfrac{\\cH{\\text{data bits}}}{\\cT{T_{\\text{sym}}}}"],
+        ["Spacing", "\\cT{\\Delta f} = \\dfrac{\\cT{20\\ \\text{MHz}}}{64} = \\cT{312.5}\\ \\text{kHz}"],
+        ["Symbol", "\\cT{T_u} = \\cT{3.2}\\ \\text{µs}, \\quad \\cT{T_{\\text{sym}}} = \\cT{3.2 + 0.8} = \\cT{4}\\ \\text{µs}"],
+        ["Bits", "\\cH{48 \\times 6} \\times \\tfrac{3}{4} = \\cH{216}, \\quad \\cT{R_b} = \\dfrac{\\cH{216}}{\\cT{4\\ \\text{µs}}} = \\cT{54}\\ \\text{Mb/s}"],
+        ["ans", T("312.5 kHz, 4 µs and 54 Mb/s: the highest bit rate of the standard IEEE 802.11g")],
+      ], [
+        bar(130, { T: 4, rows: [{ y: 12, h: 54, slots: [[0, 0.8, 2, "", 0.5], [0.8, 3.2, 1, "216 data bits", 0.25]], spans: [[0, 0.8, "0.8", 2], [0.8, 4, "3.2 µs", 1]] }] }),
+        T("1 of 4 bits corrects errors. The other 16 subcarriers are pilots with known values, or stay empty as a guard band."),
+      ], { labelw: 112, gap: 12, show: [[0, 4], [1, 4]] }),
+
+      (() => {
+        const K = 8, sum = (t) => { let v = 0; for (let k = 1; k <= K; k++) v += cos(TAU * k * (t - 0.5)); return v; };
+        return concept(P7, "Strengths and limits of OFDM", DEF([
+          ["+", 3, "Echoes and narrow disturbances", "The prefix removes the echoes. A narrow disturbance (red) hits only a few subcarriers. The others still carry data."],
+          ["−", 2, "High peak-to-average power ratio (PAPR)", "When the peaks of all $K$ subcarriers meet, the voltage is $KA$. The average power is only $A^2/2$ for each one. The amplifier must be large."],
+          ["−", 1, "Exact frequencies", "A wrong oscillator or a fast car moves the spectra, and the subcarriers disturb each other."],
+        ], { rowh: 132, gap: 12 }), [
+          spec(140, { x: [0, 12], y: [0, 1.35], curves: range(1, 11, 1).map((k) => ({ f: () => 1, x: [k - 0.32, k + 0.32], n: 2, cls: "s" + (k === 7 || k === 8 ? "5" : "1"), fill: "f" + (k === 7 || k === 8 ? "5" : "1") })) }),
+          mini(144, { x: [0, 1], y: [-3.4, 9], pad: { l: 10, r: 40, t: 10, b: 8 }, curves: [{ f: sum, cls: "s2", n: 1600 }], labels: [[0.53, 8, "$KA$", "l", "c2"]] }),
+          spec(140, { x: [0.2, 5.8], y: [-0.3, 1.2], xaxis: "zero", yaxisLine: false, curves: [1, 2, 3, 4, 5].map((k) => ({ f: (x) => sinc(x - k), n: 900, cls: k === 3 ? "s2" : "s1 pl-thin" })), vlines: [[3.2, "s5 pl-dash"]] }),
+        ], { bottom: [KEY("\\dfrac{\\cH{\\text{peak power}}}{\\cH{\\text{average power}}} = \\dfrac{(K\\cH{A})^2}{K\\cH{A}^2/2} = 2K \\qquad \\text{for } K = 8\\text{: } \\; 16, \\text{ or } 10\\log_{10}16 = 12\\ \\text{dB}")] });
+      })(),
+
+      practice(P7, "Practice: electricity meters on the power line", "The meters of a town send with OFDM over the low-voltage line. The useful symbol time is 2.048 ms, and the prefix lasts 0.192 ms. Each of the 96 data subcarriers carries 1 bit per symbol on a noisy line, and 3 bits on a clean one. Find the spacing, the bandwidth and both bit rates. How long does it take to read 500 meters with 300 bytes each on a noisy line?", [
+        ["Spacing", "\\cT{\\Delta f} = \\dfrac{1}{\\cT{T_u}} = \\dfrac{1}{\\cT{2.048\\ \\text{ms}}} = \\cT{488}\\ \\text{Hz}"],
+        ["Band", "\\cT{B} = K\\,\\cT{\\Delta f} = 96 \\times \\cT{488} = \\cT{46.9}\\ \\text{kHz}"],
+        ["Bit rate", "\\cT{R_b} = \\dfrac{\\cH{96}}{\\cT{2.24\\ \\text{ms}}} = \\cT{42.9}\\ \\text{kb/s}, \\;\\; 3\\cT{R_b} = \\cT{129}"],
+        ["Reading", "\\dfrac{\\cH{500 \\times 300 \\times 8}}{\\cT{42\\,900}} = \\dfrac{\\cH{1\\,200\\,000}}{\\cT{42\\,900}} = \\cT{28}\\ \\text{s}"],
+        ["ans", T("488 Hz, 46.9 kHz, 42.9 and 129 kb/s. The reading takes 28 s.")],
+      ], [bar(110, { T: 2.24, rows: [{ y: 10, h: 50, slots: [[0, 0.192, 2, "", 0.5], [0.192, 2.048, 1, "one symbol", 0.25]] }] }),
+        mini(150, { x: [0, 1], y: [-1.1, 1.1], curves: [{ f: (t) => 0.13 * range(1, 9, 1).reduce((s, k) => s + sin(TAU * (k + 3) * t + k * k * 1.7), 0), cls: "s0", n: 1400 }] })], { labelw: 108, gap: 14 }),
+
+      practice(P7, "Practice: a camera in a mountain valley", "A camera sends its pictures through a mountain valley. The channel is 10 MHz wide, and the echoes arrive up to 12 µs late. The prefix may take at most 20% of each symbol. How long must the useful symbol be? An FFT works with 256, 512 or 1024 subcarriers: which number do you choose? 400 of them then carry 4 bits each per symbol. Find the bit rate.", [
+        ["Symbol", "\\cT{T_{\\text{sym}}} \\ge \\dfrac{\\cT{12}}{0.2} = \\cT{60}, \\quad \\cT{T_u} \\ge \\cT{60 - 12} = \\cT{48}\\ \\text{µs}"],
+        ["Number", "K = \\cT{B}/\\cT{\\Delta f} = \\cT{B}\\,\\cT{T_u} \\ge \\cT{10} \\times \\cT{48} = 480\\text{: } 512"],
+        ["New $T_u$", "\\cT{T_u} = \\dfrac{K}{\\cT{B}} = \\dfrac{512}{\\cT{10\\ \\text{MHz}}} = \\cT{51.2}\\ \\text{µs}"],
+        ["Bit rate", "\\cT{R_b} = \\dfrac{\\cH{400 \\times 4}}{\\cT{51.2 + 12}\\ \\text{µs}} = \\dfrac{\\cH{1600}}{\\cT{63.2\\ \\text{µs}}} = \\cT{25.3}\\ \\text{Mb/s}"],
+        ["ans", T("At least 48 µs. With 512 subcarriers: 51.2 µs and 25.3 Mb/s")],
+      ], bar(250, { T: 3, lw: 74, r: 30, rows: [
+        { y: 20, h: 50, name: "direct", axis: true, slots: [[0.2, 1.5, 1, "", 0.35]] },
+        { y: 100, h: 50, name: "echo", axis: true, slots: [[0.9, 1.5, 1, "", 0.15]] },
+      ], labels: [[0.55, 186, "12 µs", "c", "c1"]], vlines: [[0.2, 74, 168], [0.9, 152, 168]] }), { labelw: 108, gap: 9 }),
+
+      /* ---------------- 8. Choosing a method ---------------- */
+      divider(P8, W("tfPlane", { w: FW, h: 330, kind: "ofdma" })),
+
+      { kind: "concept", part: P8, title: "Five methods compared",
+        blocks: [TB(["", "Strength", "Limit", "Typical use"], [
+          ["FDM", "simple, no common clock, also for analog signals", "guard bands, and one filter for each channel", "radio, cable TV, power line carrier"],
+          ["TDM", "one circuit for all signals, no crosstalk", "needs synchronization, and empty slots are lost", "E1, T1, SDH, 2G phones"],
+          ["WDM", "the largest bit rate in one fibre", "exact lasers and optical filters", "links between cities"],
+          ["CDMA", "resists disturbances, no timetable for the users", "start of the code, power of each user", "GPS, 3G phones"],
+          ["OFDM", "resists echoes, no guard bands inside", "high peaks, exact frequencies", "Wi-Fi, 4G, 5G, smart meters"],
+        ], { full: true, widths: [110, 350, 360, 300] }),
+          T("Choose FDM for a few analog or independent signals. Choose TDM for digital signals with a constant bit rate. Choose WDM when a fibre is full. Choose CDMA for weak signals among disturbances, and OFDM for fast data on a channel with echoes.")] },
+
+      concept(P8, "From 1G to 5G", DEF([
+        ["1G", 0, "FDMA, in the 1980s", "Each analog call has its own FM channel, for example with 30 kHz."],
+        ["2G", 0, "FDMA and TDMA, in the 1990s", "Each carrier of 200 kHz has 8 time slots for 8 digital calls: 25 kHz for each call."],
+        ["3G", 0, "CDMA", "All users share 5 MHz. Each one has its own code with 3.84 million chips per second."],
+        ["5G", 0, "OFDMA, in 4G and 5G", "Each user gets many subcarriers for a short time, and more of them when much data wait."],
+      ], { rowh: 116, gap: 10 }), ["fdm", "gsm", "cdma", "ofdma"].map((k) => plane(k, 118)),
+        { top: [T("Mobile phones have used all the methods. G means generation, and MA means multiple access.")] }),
+
+      example(P8, "Example: 24 calls with FDM or with TDM", "<b>24 calls</b> share a cable that passes <b class='c1'>500 kHz</b>. FDM needs <b class='c1'>4 kHz</b> for each call (SSB). TDM needs <b class='c1'>64 kb/s</b> for each call.", "the bandwidth of both methods", [
+        ["FDM", "\\cT{B_T} = 24 \\times \\cT{4} = \\cT{96}\\ \\text{kHz}"],
+        ["TDM", "\\cT{R_T} = 24 \\times \\cT{64} = \\cT{1536}\\ \\text{kb/s}", rule("\\cT{B_{\\min}} = \\cT{R_T}/2 \\;\\text{(two bits per cycle)}"), "\\cT{B_{\\min}} = \\cT{1536}/2 = \\cT{768}\\ \\text{kHz}"],
+        ["ans", T("Only FDM fits into this cable. TDM needs 8 times as much bandwidth.")],
+      ], [
+        plot({ h: 236, x: [0, 850], y: [0, 3], xaxis: "bottom", xticks: [0, 96, 500, 768], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 14, r: 66, t: 14, b: 42 }, curves: [[96, 2.1, 1], [768, 1.1, 2]].map(([v, y, c]) => ({ f: () => y + 0.6, x: [0, v], n: 2, base: y, cls: "s" + c, fill: "f" + c })), vlines: [[500, "s3 pl-dash"]], labels: [[116, 2.4, "FDM", "l", "c1"], [250, 1.4, "TDM", "c", "c2"], [490, 0.45, "cable", "r", "c3"]] }),
+        T("On a fibre, bandwidth is cheap. TDM is the usual choice there, because repeaters make the bits clean again."),
+      ], { labelw: 104, gap: 14, show: [[0, 2], [1, 3]] }),
+
+      practice(P8, "Practice: choose a method for four systems", "Choose FDM, TDM, WDM, CDMA or OFDM, and give two reasons each time. (a) A radio link with one carrier brings 20 digital calls and a protection signal to a dam. (b) All the fibres between two cities are full. (c) Fast data must cross a hall with many metal walls. (d) Many small sensors send short messages without a timetable, near a strong transmitter.", [
+        ["", T("TDM: one stream of bits needs only one carrier, and the delay is constant.")],
+        ["", T("WDM: no new cable is needed, and each new laser adds a complete channel.")],
+        ["", T("OFDM: the prefix removes the echoes of the walls, and weak subcarriers can stay empty.")],
+        ["", T("CDMA: nobody waits for a slot, and the processing gain weakens the transmitter.")],
+      ], [
+        mini(80, { x: [0, 4], y: [-1.2, 1.2], pad: { l: 10, r: 40, t: 6, b: 6 }, curves: [{ f: (t) => cos(TAU * 5 * t), cls: "s0", n: 1600 }] }), W("channel", { kind: "fibre", w: FW, h: 80 }),
+        mini(80, { x: [0, 10], y: [0, 1.2], xaxis: "bottom", pad: { l: 10, r: 40, t: 6, b: 6 }, curves: [[1, 1], [2.2, 0.6], [3.7, 0.45], [5.4, 0.3], [7.2, 0.18]].map(([c, a]) => ({ f: (t) => a * Math.exp(-Math.pow((t - c) / 0.22, 2)), x: [c - 0.8, c + 0.8], n: 300, cls: "s0", fill: "fd" })) }),
+        spec(80, { y: [0, 1.3], pad: { l: 10, r: 40, t: 6, b: 6 }, curves: [1.2, 2.8, 4.4, 8.6].map((c, i) => ({ f: (f) => [0.2, 0.3, 0.16, 0.24][i] * Math.exp(-Math.pow((f - c) / 0.3, 2)), x: [c - 1, c + 1], n: 300, cls: "s2", fill: "f2" })).concat({ f: (f) => 1.15 * Math.exp(-Math.pow((f - 6.4) / 0.2, 2)), n: 2000, cls: "sd", fill: "fd" }) }),
+      ], { labelw: 0, letters: true, rowh: 80, gap: 8 }),
+
+      practice(P8, "Practice: the links of a power station", "A power station sends 8 calls of 64 kb/s, 4 control channels of 19.2 kb/s, 2 camera signals of 2 Mb/s and a protection signal of 64 kb/s to the control centre. Three links are possible: a power line carrier with 4 kHz, a radio link with one E1 line, and a fibre with 155.52 Mb/s. Which one do you choose, and why not the others? What can you do when the fibre breaks?", [
+        ["Needed", "\\cT{512} + \\cT{76.8} + \\cT{4000} + \\cT{64} = \\cT{4653}\\ \\text{kb/s}"],
+        ["Compare", T("Carrier: 4 kHz is enough for one call only.<br>E1: $30 \\times 64 = 1920$ kb/s is too slow.<br>Fibre: only $4.65/155.52$ = 3% is used.")],
+        ["Break", T("Without cameras: $4653 - 4000 = 653$ kb/s")],
+        ["ans", T("The fibre. When it breaks, all signals but the cameras use the E1 link.")],
+      ], W("muxSys", { w: FW, h: 300, lw: 104, in: ["calls", "control", "cameras", "protection"], out: ["", "", "", ""], mid: "which link?" }), { labelw: 100, gap: 10 }),
+
+      /* ---------------- 9. Chapter review ---------------- */
+      divider(P9, W("muxSys", { w: FW, h: 340, lw: 34, in: NAME, mode: "slots", box: ["", ""] })),
+
+      { kind: "summary", part: P9, title: "Summary",
+        cols: [[
+          DEF([
+            ["1", 0, "FDM: a band for each signal", "Real filters need guard bands: $B_T = NB_s + (N - 1)B_g$."],
+            ["2", 0, "TDM: time slots", "$R_T = (Nn + b)F$. The receiver must find the start of each frame."],
+            ["3", 0, "E1 and T1", "Frames of 125 µs with 32 or 24 slots: 2.048 and 1.544 Mb/s"],
+          ], { gap: 14 }),
+        ], [
+          DEF([
+            ["4", 0, "WDM: a wavelength for each signal", "It is FDM for light. DWDM has channels every 0.8 nm, CWDM every 20 nm."],
+            ["5", 0, "CDMA: a code for each user", "The receiver multiplies the sum by the code. The gain is $L = R_c/R_b$."],
+            ["6", 0, "OFDM: many slow subcarriers", "Their spacing is $1/T_u$. The cyclic prefix removes the echoes."],
+          ], { gap: 14 }),
+        ]],
+        bottom: [T("Choose by the signals (analog or bits, constant or with pauses), by the channel (echoes, disturbances, free bandwidth) and by the cost of the equipment.")] },
+
+      { kind: "formulas", part: P9, title: "Key formulas (1): FDM and TDM",
+        cols: [[
+          KEY("\\cT{B_T} = N\\cT{B_s} + (N - 1)\\cT{B_g}"),
+          KEY("N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}} \\;\\;\\text{(rounded down)}"),
+          KEY("\\text{SSB: } \\cT{B_s = W}, \\qquad \\text{AM: } \\cT{B_s = 2W}"),
+          KEY("\\text{E1: } \\cH{32 \\times 8} \\times \\cT{8000} = \\cT{2.048}\\ \\text{Mb/s}"),
+          KEY("\\text{T1: } (\\cH{24 \\times 8 + 1}) \\times \\cT{8000} = \\cT{1.544}\\ \\text{Mb/s}"),
+        ], [
+          KEY("\\cT{R_T} = (\\cH{Nn + b})\\,\\cT{F}, \\qquad \\cT{B_{\\min}} = \\dfrac{\\cT{R_T}}{2}"),
+          KEY("\\cT{T_f} = \\dfrac{1}{\\cT{F}} = \\dfrac{\\cH{n}}{\\cT{R_b}}"),
+          KEY("\\cT{T_b} = \\dfrac{1}{\\cT{R_T}}, \\qquad \\text{slot} = \\cH{n}\\cT{T_b}"),
+          KEY("\\cR{\\eta} = \\dfrac{\\cH{Nn}}{\\cH{Nn + b}}"),
+        ]] },
+
+      { kind: "formulas", part: P9, title: "Key formulas (2): WDM, CDMA and OFDM",
+        cols: [[
+          KEY("\\cT{f} = \\dfrac{c}{\\cT{\\lambda}}, \\qquad \\cT{\\Delta\\lambda} = \\dfrac{\\cT{\\lambda}^2\\,\\cT{\\Delta f}}{c}"),
+          KEY("\\cT{R_c} = L\\,\\cT{R_b}, \\qquad \\cR{G_p} = \\dfrac{\\cT{R_c}}{\\cT{R_b}} = L"),
+          KEY("\\textstyle\\sum w_i\\,w_j = \\cR{0} \\;\\;(i \\ne j), \\qquad \\sum w_i\\,w_i = \\cR{L}"),
+          KEY("\\text{bit of user } i = \\dfrac{1}{L}\\textstyle\\sum s\\,w_i"),
+        ], [
+          KEY("\\cT{\\Delta f} = \\dfrac{1}{\\cT{T_u}}, \\qquad \\cT{B} \\approx K\\,\\cT{\\Delta f}"),
+          KEY("\\cT{T_{\\text{sym}}} = \\cT{T_u + T_{\\text{cp}}}, \\qquad \\cR{\\eta} = \\dfrac{\\cT{T_u}}{\\cT{T_{\\text{sym}}}}"),
+          KEY("\\cT{R_b} = \\dfrac{\\cH{\\text{data bits of one symbol}}}{\\cT{T_{\\text{sym}}}}"),
+          KEY("\\dfrac{\\cH{\\text{peak power}}}{\\cH{\\text{average power}}} = 2K \\;\\;\\text{(at most)}"),
+        ]] },
+
+      { kind: "terms", part: P9, title: "Key terms (1)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["multiplexing", "sending several signals over one channel"],
+          ["multiple access", "sharing one channel between users in different places"],
+          ["guard band", "an empty band between two channels, in which a filter can fall"],
+          ["crosstalk", "a part of another signal at the output"],
+          ["frame and time slot", "one round of all the signals, and the part of one signal in it"],
+          ["framing bits", "known bits that mark the start of a frame"],
+          ["synchronization", "transmitter and receiver use the same clock and the same start"],
+          ["statistical TDM", "slots with an address, only for users that have data"],
+        ], { full: true, widths: [360, null] })] },
+
+      { kind: "terms", part: P9, title: "Key terms (2)",
+        blocks: [TB(["Term", "Meaning"], [
+          ["DWDM and CWDM", "dense WDM, 0.8 nm or less between channels, and coarse WDM, 20 nm"],
+          ["chip and chip rate", "one value ±1 of a code, and the number of chips per second"],
+          ["orthogonal codes", "codes whose products, chip by chip, have the sum 0"],
+          ["processing gain", "chip rate divided by bit rate: the gain against a disturbance"],
+          ["DSSS and FHSS", "spread spectrum with a fast code, or with a carrier that jumps"],
+          ["subcarrier", "one of the many slow carriers of an OFDM signal"],
+          ["cyclic prefix", "a copy of the end of an OFDM symbol, sent before the symbol"],
+          ["PAPR", "peak-to-average power ratio: high in an OFDM signal"],
+        ], { full: true, widths: [360, null] })] },
+
+      { kind: "review", part: P9, title: "Review questions",
         blocks: [L([
-          "<b>OFDM</b> splits one fast data stream into $N$ slow streams. Each slow stream modulates its own <b>subcarrier</b>.",
-          "The subcarriers are $\\Delta f$ apart, and each symbol lasts $T_u = 1/\\Delta f$. Their spectra overlap, but at the centre of each subcarrier all the others are zero: they are <b>orthogonal</b>.",
-          "No guard bands are needed between the subcarriers, so the bandwidth is only $B \\approx N\\Delta f$.",
-          "The transmitter makes all subcarriers at once with an inverse FFT, and the receiver separates them with an FFT: a fast method that computes the Fourier transform of $N$ samples.",
-        ])] },
-
-      { kind: "visual", part: P7, title: "Orthogonal subcarriers",
-        blocks: [
-          T("The spectra of six subcarriers. The receiver reads subcarrier 2 at the dashed line. The slider adds a frequency error."),
-          W("ofdmSub", { e: 0 }),
-        ] },
-
-      { kind: "concept", part: P7, title: "The cyclic prefix",
-        blocks: [L([
-          "In <b>multipath</b>, the signal reaches the receiver by several paths of different lengths, so the receiver gets delayed copies of each symbol. A delayed copy runs into the next symbol: <b>intersymbol interference</b>.",
-          "Long OFDM symbols suffer less, because the delays are small compared with $T_u$.",
-          "Each symbol starts with a <b>cyclic prefix</b>: a copy of its last part, of the duration $T_{\\text{cp}}$. If the delays are shorter than $T_{\\text{cp}}$, the receiver removes the prefix and the interference with it.",
-          "The symbol duration becomes $T_{\\text{sym}} = T_u + T_{\\text{cp}}$. The prefix carries no new data.",
-        ])] },
-
-      { kind: "example", part: P7, title: "Example: Wi-Fi (IEEE 802.11a/g)",
-        top: [T("Wi-Fi uses a 64-point FFT in a 20 MHz channel, $T_{\\text{cp}} = 0.8\\us$ and 48 data subcarriers. Find $\\Delta f$, $T_u$, $T_{\\text{sym}}$ and the rate with 6 bits per subcarrier (64-QAM) and the code rate 3/4.")],
-        blocks: [EX([
-          ["Given", "$N = 64$ in 20 MHz, $T_{\\text{cp}} = 0.8\\us$, 48 data subcarriers, 6 bits each, code rate 3/4"],
-          ["Find", "$\\Delta f$, $T_u$, $T_{\\text{sym}}$ and $R_b$"],
-          ["Model", "$\\Delta f = B/N$, $T_u = 1/\\Delta f$, $T_{\\text{sym}} = T_u + T_{\\text{cp}}$; $R_b$ = data bits per symbol / $T_{\\text{sym}}$"],
-          ["Solve", M(["\\Delta f = \\frac{20\\MHz}{64} = 312.5\\kHz, \\qquad T_u = \\frac{1}{\\Delta f} = 3.2\\us, \\qquad T_{\\text{sym}} = 3.2 + 0.8 = 4\\us",
-            "R_b = \\frac{48 \\times 6 \\times 3/4}{4\\us} = \\frac{216\\ \\text{bits}}{4\\us} = 54\\ \\text{Mbit/s}"])],
-          ["Check", "54 Mbit/s is the top rate of 802.11a/g. The code rate 3/4 means that 3 of every 4 bits are data, and 1 is for error correction."],
-        ])] },
-
-      { kind: "example", part: P7, title: "Example: LTE",
-        top: [T("LTE uses $\\Delta f = 15\\kHz$ and 1200 subcarriers in a channel of 20 MHz. Find $T_u$ and the occupied bandwidth.")],
-        blocks: [EX([
-          ["Given", "$\\Delta f = 15\\kHz$, $N = 1200$, channel 20 MHz"],
-          ["Find", "$T_u$ and $B$"],
-          ["Model", "$T_u = 1/\\Delta f$ and $B \\approx N\\Delta f$"],
-          ["Solve", M("T_u = \\frac{1}{15\\,000} = 66.7\\us, \\qquad B = 1200 \\times 15\\kHz = 18\\MHz")],
-          ["Check", "The other 2 MHz are guard bands at the two edges of the channel. LTE uses $T_{\\text{cp}} = 4.7\\us$, longer than most multipath delays in a cell."],
-        ])] },
-
-      { kind: "practice", part: P7, title: "Practice: OFDM",
-        blocks: [L([
-          "An OFDM system has 1024 subcarriers 10 kHz apart. Find the bandwidth and $T_u$.",
-          "The same system adds a cyclic prefix of $T_u/4$. Find $T_{\\text{sym}}$ and the fraction of the time that carries data.",
-          "Multipath delays reach 2 µs. Can Wi-Fi with $T_{\\text{cp}} = 0.8\\us$ remove the interference? Explain.",
+          "Why does FDM need guard bands, but OFDM does not need them between its subcarriers?",
+          "A TDM line gets twice as many channels. What happens to its bit rate, a frame and a slot?",
+          "Why does a receiver check the framing bits in several frames, and not only once?",
+          "Two CDMA users have the same code. One sends +1, the other −1. What is received?",
+          "The lasers of a DWDM link lose their cooling. Why do the CWDM lasers beside them still work?",
+          "Why is a protection signal sent in a fixed slot, and not over statistical TDM?",
         ], { ordered: true })],
         answer: [L([
-          "$B = 10.24\\MHz$, $T_u = 100\\us$",
-          "$T_{\\text{sym}} = 125\\us$; $100/125 = 80$ %",
-          "No. Delays longer than $T_{\\text{cp}}$ still run into the next symbol and cause intersymbol interference.",
+          "A real filter needs room to fall. OFDM uses no filters: the subcarriers are orthogonal.",
+          "The bit rate doubles. A frame lasts as long as before ($n/R_b$), so a slot is half as long.",
+          "Data can look like the framing bits by chance, but not at the same place again and again.",
+          "The sum is 0, so the receiver reads 0: both bits are lost.",
+          "The wavelengths drift by some nanometres. That is much for 0.8 nm, but little for 20 nm.",
+          "Its delay must be constant. In statistical TDM, a full buffer makes it wait.",
         ], { ordered: true })] },
-
-      /* ---------------- 8. Comparison ---------------- */
-      { kind: "concept", part: P8, title: "Multiplexing methods compared",
-        blocks: [TB(["Method", "Each message gets", "Separated by", "Used in"], [
-          ["FDM", "frequency band", "band-pass filters", "radio, TV, cable TV"],
-          ["TDM", "time slots", "frame timing", "T1, E1, SDH"],
-          ["WDM", "wavelength", "optical filters", "optical fibre links"],
-          ["CDMA", "code", "multiplying by the code", "2G and 3G mobile"],
-          ["OFDM", "group of subcarriers", "FFT", "Wi-Fi, 4G, 5G, DVB-T2"],
-        ], { widths: [150, 300, 330, 340], full: true })] },
-
-      { kind: "concept", part: P8, title: "Multiple access in mobile networks",
-        blocks: [L([
-          "1G (AMPS, 1980s): FDMA. Each call has its own analog FM channel of 30 kHz.",
-          "2G (GSM): FDMA and TDMA. Each carrier of 200 kHz has 8 time slots, one for each call.",
-          "3G (WCDMA): CDMA. Many users share a band of 5 MHz with different codes.",
-          "4G (LTE) and 5G (NR): OFDMA. Each user gets a group of subcarriers for a short time.",
-        ])] },
-
-      { kind: "practice", part: P8, title: "Practice: name the method",
-        top: [T("Name the multiplexing method in each system.")],
-        cols: [
-          [TB(["System"], [
-            ["Cable TV puts each channel in its own band."],
-            ["A GSM carrier carries 8 calls, one after another."],
-            ["Forty colours of laser light share one fibre."],
-            ["3G users share 5 MHz with different codes."],
-            ["A Wi-Fi router sends on many subcarriers."],
-            ["E1 sends 30 voice channels in time slots."],
-          ], { full: true })],
-          [],
-        ], colw: [3, 2], answerCol: 1,
-        answer: [TB(["Method"], [["FDM"], ["TDM"], ["WDM"], ["CDMA"], ["OFDM"], ["TDM"]], { full: true })] },
-
-      /* ---------------- Chapter review ---------------- */
-      { kind: "summary", part: P9, title: "Summary (1)",
-        blocks: [L([
-          "Multiplexing sends several messages over one channel. Each message gets its own band, time slots, wavelength or code.",
-          "FDM: $B_T = NB_s + (N - 1)B_g$. Band-pass filters separate the channels.",
-          "TDM: a frame holds one sample of each message and repeats at $f_s$, so $R_b = (Nn + b)f_s$.",
-          "T1: 193 bits per frame, 1.544 Mbit/s. E1: 32 slots of 8 bits, 2.048 Mbit/s, 30 speech channels.",
-          "Statistical TDM gives slots only to the users that have data.",
-        ])] },
-
-      { kind: "summary", part: P9, title: "Summary (2)",
-        blocks: [L([
-          "WDM is FDM for light: $f = c/\\lambda$. DWDM channels are 100 GHz or 50 GHz apart in the C band.",
-          "CDMA multiplies each bit by a code of $N$ chips. With orthogonal codes, the receiver removes the other users. $G_p = R_c/R_b$.",
-          "OFDM uses $N$ overlapping orthogonal subcarriers $\\Delta f = 1/T_u$ apart, made with an inverse FFT.",
-          "The cyclic prefix removes intersymbol interference when the multipath delays are shorter than $T_{\\text{cp}}$.",
-        ])] },
-
-      { kind: "formulas", part: P9, title: "Key formulas",
-        blocks: [TB(["Quantity", "Formula"], [
-          ["FDM bandwidth", "$B_T = NB_s + (N - 1)B_g$"],
-          ["TDM bit rate", "$R_b = (Nn + b)f_s$, $T_f = 1/f_s$"],
-          ["Time slot", "$T_{\\text{slot}} = T_f/N$"],
-          ["T1 and E1", "$193 \\times 8000 = 1.544$ Mbit/s, $256 \\times 8000 = 2.048$ Mbit/s"],
-          ["Light", "$f = c/\\lambda$, $\\Delta\\lambda \\approx \\lambda^2\\Delta f/c$"],
-          ["Processing gain", "$G_p = R_c/R_b = N$"],
-          ["OFDM", "$\\Delta f = 1/T_u$, $B \\approx N\\Delta f$, $T_{\\text{sym}} = T_u + T_{\\text{cp}}$"],
-        ], { widths: [300, null], full: true })] },
-
-      { kind: "terms", part: P9, title: "Key terms",
-        blocks: [TB(["Term", "Meaning"], [
-          ["Guard band", "an unused band between two FDM channels"],
-          ["Frame", "one slot of every TDM channel, repeated at $f_s$"],
-          ["Framing bits", "bits that mark the start of each frame"],
-          ["Chip", "one value $\\pm1$ of a CDMA code"],
-          ["Orthogonal codes", "codes whose chip-by-chip products add up to zero"],
-          ["Subcarrier", "one of the many carriers of an OFDM signal"],
-          ["Cyclic prefix", "a copy of the end of an OFDM symbol placed at its start"],
-        ], { widths: [300, null], full: true })] },
-
-      { kind: "review", part: P9, title: "Review questions (1)",
-        blocks: [
-          Q("1. Which method gives each message its own time slots?", ["FDM", "TDM", "WDM", "CDMA"], 1),
-          Q("2. A band of 1 MHz carries channels of 30 kHz, with guard bands of 5 kHz between them. The largest number of channels is", ["25", "28", "29", "33"], 1),
-        ] },
-
-      { kind: "review", part: P9, title: "Review questions (2)",
-        blocks: [
-          Q("3. The bit rate of E1 is", ["64 kbit/s", "1.544 Mbit/s", "2.048 Mbit/s", "8.448 Mbit/s"], 2),
-          Q("4. In OFDM, the subcarrier spacing $\\Delta f$ and the symbol time $T_u$ are related by", ["$\\Delta f = T_u$", "$\\Delta f = 1/T_u$", "$\\Delta f = 2/T_u$", "$\\Delta f = T_u/N$"], 1),
-        ] },
-
-      { kind: "review", part: P9, title: "Review questions (3)",
-        blocks: [L([
-          "Explain why FDM needs guard bands and OFDM does not.",
-          "User A sends −1 with $c_2$ and user B sends +1 with $c_4$ (Walsh codes of length 4). Find the channel signal and decode both users.",
-          "Eight messages with $W = 3.4\\kHz$ are sampled at 8 kHz with 8 bits, with one framing bit per frame. Find the frame size, $R_b$ and $T_{\\text{slot}}$.",
-        ], { ordered: true, start: 5 })],
-        answer: [L([
-          "Real filters cannot cut sharply, so FDM needs a gap between the bands. OFDM subcarriers are orthogonal: the FFT separates them although their spectra overlap.",
-          "$r = (0, 0, -2, +2)$; A: $(0 + 0 - 2 - 2)/4 = -1$; B: $(0 + 0 + 2 + 2)/4 = +1$",
-          "65 bits; $R_b = 65 \\times 8000 = 520$ kbit/s; $T_{\\text{slot}} = 125/8 = 15.6\\us$",
-        ], { ordered: true, start: 5 })] },
 
       { kind: "homework", part: P9, title: "Homework (1)",
         blocks: [L([
-          "A band of 2.4 MHz carries channels of 100 kHz with guard bands of 12.5 kHz between them. Find the number of channels and the unused bandwidth.",
-          "Eight channels are sampled at 8 kHz with 12 bits. Each frame has 4 framing bits. Find the frame size, $R_b$, $T_f$ and $T_b$.",
-          "A company needs 75 telephone lines over E1. Find the number of E1 lines and the number of unused speech slots.",
-        ], { ordered: true })],
+          "A water company may use the band from 420 to 425 MHz. Its radios use FM with a frequency deviation of 15 kHz and messages up to 5 kHz, and guard bands of 10 kHz separate the channels. Find the bandwidth of one channel with Carson's rule, the number of channels and the centre of channel 3. There are 45 stations, and each one needs two channels. Is the band wide enough?",
+          "A monitor in a wind turbine takes one vibration signal with 10 kSa/s, two with 5 kSa/s and four with 2.5 kSa/s. Each sample has 12 bits, and each frame has 8 framing bits and one sample of each slow signal. Find the slots of a frame, the bit rate of the line and the efficiency. How large is the bit rate if every signal gets one slot in 10 000 frames per second?",
+        ], { ordered: true, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "$N \\le 2412.5/112.5 = 21.4$, so 21 channels; they use 2350 kHz, so 50 kHz is unused",
-          "100 bits; $R_b = 800$ kbit/s; $T_f = 125\\us$; $T_b = 1.25\\us$",
-          "3 E1 lines (90 speech slots); 15 slots are unused",
+          "$B_s = 2(15 + 5) = 40$ kHz. $N \\le 5010/50 = 100.2$: 100 channels. Centre of channel 3: $420 + 2 \\times 0.05 + 0.02 = 420.12$ MHz. Yes: 90 channels are needed.",
+          "$F = 2500$. Slots: $4 + 2 \\times 2 + 4 = 12$. $(144 + 8) \\times 2500 = 380$ kb/s, $\\eta = 144/152$ = 94.7%. With equal slots: $(7 \\times 12 + 8) \\times 10\\,000 = 920$ kb/s, 2.4 times as much.",
         ], { ordered: true })] },
 
       { kind: "homework", part: P9, title: "Homework (2)",
         blocks: [L([
-          "A DWDM system uses 64 channels of 100 Gbit/s, 50 GHz apart near 1550 nm. Find the spacing in nm and the capacity.",
-          "A CDMA channel with the Walsh codes of length 4 carries $r = (+2, 0, -2, 0)$. Which users send data, and which bits?",
-          "A 5G system uses $\\Delta f = 30\\kHz$ and 3300 subcarriers. Find $T_u$ and the occupied bandwidth.",
-        ], { ordered: true, start: 4 })],
+          "A new substation needs 3 protection channels of 64 kb/s, 14 telephone calls of 64 kb/s and a camera of 1.5 Mb/s. How many E1 lines with 30 free slots are necessary, and how many slots stay free? A better camera coder needs only 768 kb/s. What changes?",
+          "A company connects 60 card readers of 19.2 kb/s to one line of 256 kb/s. Each reader sends 5% of the time. The statistical multiplexer adds 4 bytes of address to every 16 bytes of data. Compare the bit rate of synchronous TDM with the average of statistical TDM. How many readers can the company add until the line is 80% full on average?",
+        ], { ordered: true, start: 3, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
         answer: [L([
-          "$\\Delta\\lambda = 0.40$ nm; $64 \\times 100 = 6400$ Gbit/s = 6.4 Tbit/s",
-          "$c_1$: 0, $c_2$: 0, $c_3$: +1, $c_4$: +1. Users 3 and 4 send +1; users 1 and 2 send nothing.",
-          "$T_u = 33.3\\us$; $B = 3300 \\times 30\\kHz = 99\\MHz$",
-        ], { ordered: true, start: 4 })] },
+          "$1500/64 = 23.4$: 24 slots. $3 + 14 + 24 = 41$ slots: 2 lines, and 19 slots stay free. With $768/64 = 12$ slots, the sum is 29: one line is enough, and 1 slot stays free.",
+          "Synchronous: $60 \\times 19.2 = 1152$ kb/s, too much for the line. One reader needs $0.05 \\times 19.2 \\times 20/16 = 1.2$ kb/s on average, so 60 readers need 72 kb/s (28%). $0.8 \\times 256/1.2 = 170$ readers: 110 more.",
+        ], { ordered: true, start: 3 })] },
+
+      { kind: "homework", part: P9, title: "Homework (3)",
+        blocks: [L([
+          "A link between two data centres uses 40 lasers. The first one has 192.1 THz, and the spacing is 100 GHz. Each laser carries 100 Gb/s. Find the frequency of the last laser and the two wavelengths at the edges. Are all of them between 1530 and 1565 nm? How long does it take to copy 10 terabytes ($10 \\times 10^{12}$ bytes)?",
+          "Four users have the codes $w_1 = (+1, +1, +1, +1)$, $w_2 = (+1, -1, +1, -1)$, $w_3 = (+1, +1, -1, -1)$ and $w_4 = (+1, -1, -1, +1)$. A receiver measures the chips 2, 0, −4 and −2 V. Which bits do the users send, and who is silent? One user is nearer than the others. Which one is it, and by how many decibels is its signal stronger?",
+        ], { ordered: true, start: 5, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "$192.1 + 39 \\times 0.1 = 196.0$ THz. $c/f$: 1561.7 nm and 1530.6 nm, so yes. $40 \\times 100 = 4000$ Gb/s. $10^{13} \\times 8/(4 \\times 10^{12}) = 20$ s.",
+          "$w_1$: $(2 + 0 - 4 - 2)/4 = -1$. $w_2$: $(2 - 0 - 4 + 2)/4 = 0$, silent. $w_3$: $(2 + 0 + 4 + 2)/4 = +2$. $w_4$: $(2 - 0 + 4 - 2)/4 = +1$. User 3 is nearer: 2 V, not 1 V, is $20\\log_{10}2 = 6$ dB more.",
+        ], { ordered: true, start: 5 })] },
+
+      { kind: "homework", part: P9, title: "Homework (4)",
+        blocks: [L([
+          "The robots of a factory use 5G in a channel of 100 MHz, with 3276 subcarriers and a spacing of 30 kHz. The cyclic prefix lasts 2.3 µs. Which part of the channel stays empty as a guard band? Find $T_u$, the time of a symbol and the bit rate with 8 bits on each subcarrier. How many metres longer than the direct path may an echo path be?",
+          "A power line modem sends 96 subcarriers, each with an amplitude of 20 mV, into 50 Ω. Find the largest possible voltage, the average power and the ratio of peak to average power in decibels. The amplifier limits the voltage at 1 V. When is the signal distorted? Why does the company still choose OFDM, and not one fast carrier?",
+        ], { ordered: true, start: 7, style: { display: "flex", flexDirection: "column", gap: "16px" } })],
+        answer: [L([
+          "$3276 \\times 0.03 = 98.28$ MHz, so 1.72 MHz stay empty. $T_u = 1/30\\,000$ s = 33.3 µs, and $T_{\\text{sym}} = 35.6$ µs. $3276 \\times 8/35.6$ µs = 736 Mb/s. $2.3 \\times 10^{-6} \\times 3 \\times 10^8 = 690$ m.",
+          "$96 \\times 0.02 = 1.92$ V. Average: $96 \\times 0.02^2/2/50 = 0.384$ mW. The ratio is $2 \\times 96 = 192$, or 22.8 dB. $1/0.02 = 50$: distortion only when the peaks of more than 50 subcarriers meet, which is rare. The prefix removes echoes, and bad subcarriers can stay empty.",
+        ], { ordered: true, start: 7 })] },
     ],
   });
 })();

@@ -1,10 +1,10 @@
 /* Chapter 0 - Course Guide */
 (function () {
-  const { T, L, N, TB, M, EX } = App.B;
+  const { T, L, TB, W, PB, FL } = App.B;
   const P1 = "Course information", P2 = "Schedule", P3 = "Assessment", P4 = "Using the slides";
 
   App.registerChapter({
-    id: "00", week: 1, title: "Course Guide",
+    id: "00", week: 1, title: "Course Guide", pt: 18,
     slides: [
       { kind: "info", part: P1, title: "Course information",
         blocks: [TB(null, [
@@ -32,7 +32,7 @@
           T("After the course, a student can:"),
           L([
             "explain the properties of signals and the structure of a communication system (CLO1);",
-            "apply the Fourier transform to analyze signals (CLO2);",
+            "apply the Fourier transform to analyse signals (CLO2);",
             "explain modulation, demodulation and multiplexing (CLO3);",
             "select a suitable transmission medium: cable, radio, microwave, satellite or optical fibre (CLO4);",
             "research and present a modern communication technology as a team, and complete assigned work on time (CLO5, CLO6).",
@@ -98,7 +98,7 @@
           ], { full: true }),
         ] },
 
-      { kind: "info", part: P4, title: "How every chapter is organized",
+      { kind: "info", part: P4, title: "The parts of every chapter",
         cols: [[L([
           "<b>Concept</b>: the definition and the formula.",
           "<b>Illustration</b>: a figure or an interactive plot.",
@@ -108,29 +108,31 @@
           "<b>Summary</b> and <b>Key formulas</b>.",
           "<b>Key terms</b>: short definitions.",
           "<b>Review questions</b> for the examinations.",
-          "<b>Homework</b>: the last slide.",
+          "<b>Homework</b>: the last slides.",
         ])]] },
 
-      { kind: "info", part: P4, title: "How to solve a calculation problem",
+      { kind: "info", part: P4, title: "The steps of a calculation",
         blocks: [
-          T("Every worked example uses the same four steps. Use them in homework and in the examinations."),
-          TB(["Step", "What to write"], [
-            ["1. Given / Find", "List every known value with its symbol and unit. Write what the question asks for."],
-            ["2. Model", "Write the formula that connects the known values to the unknown value."],
-            ["3. Solve", "Put the numbers into the formula. Convert units first (kHz to Hz, ms to s)."],
-            ["4. Check", "Check the unit and the size of the answer. Answer in one full sentence."],
-          ], { widths: [260, null], full: true }),
+          T("Every worked example uses these steps. Use them in the homework and in the examinations."),
+          FL([
+            ["Variables", T("List every known value with its symbol and its unit. Convert the units first, for example kHz to Hz.")],
+            ["Equation", T("Write the formula that connects the known values to the unknown value, in symbols.")],
+            ["Substitute", T("Put the numbers into the formula.")],
+            ["Calculate", T("Find the value.")],
+            ["ans", T("Write the result with its unit, and one short conclusion.")],
+          ], { labelw: 128, gap: 20, frag: false }),
         ] },
 
-      { kind: "example", part: P4, title: "Example: the four steps",
-        top: [T("A radio station transmits at $f = 100\\MHz$. Find the wavelength $\\lambda$ of the carrier.")],
-        blocks: [EX([
-          ["Given", "$f = 100\\MHz = 100\\times10^{6}\\Hz$, speed of light $c = 3\\times10^{8}$ m/s"],
-          ["Find", "the wavelength $\\lambda$ in meters"],
-          ["Model", "$\\lambda = c / f$ (wavelength = speed of light divided by frequency)"],
-          ["Solve", "$\\lambda = (3\\times10^{8}) / (100\\times10^{6}) = 3\\m$"],
-          ["Check", "The unit is meters. The wavelength of the carrier is 3 m."],
-        ])] },
+      { kind: "example", part: P4, title: "Example: the wavelength of a radio station", colw: [652, 434],
+        top: [PB("A radio station transmits at <b class='c1'>100 MHz</b>.", "the wavelength $\\lambda$ of the carrier")],
+        cols: [[FL([
+          ["Variables", T("$f = 100$ MHz $= 100 \\times 10^6$ Hz<br>Speed of light: $c = 3 \\times 10^8$ m/s")],
+          ["Equation", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}}"],
+          ["Substitute", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{\\cT{100 \\times 10^6}}"],
+          ["Calculate", "\\cT{\\lambda} = \\cT{3}\\ \\text{m}"],
+          ["ans", T("3 m: the wave repeats every 3 m.")],
+        ], { labelw: 128, gap: 18 })], [W("fnplot", { w: 434, h: 300, x: [0, 7], y: [-1.5, 1.9], xticks: [0, 3, 6], yticks: [], xlabel: "m", xlabelAnchor: "bl", xaxis: "zero", pad: { l: 20, r: 60, t: 30, b: 42 },
+          curves: [{ f: (x) => Math.cos(2 * Math.PI * x / 3), cls: "s0" }], spans: [[0, 3, 1.3, "1", "$\\lambda = 3$ m"]] })]] },
 
       { kind: "info", part: P4, title: "Using the slides on the website",
         cols: [[TB(["Key", "Action"], [

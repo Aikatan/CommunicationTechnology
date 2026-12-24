@@ -56,7 +56,7 @@ practice; then a summary, the key formulas, the key terms, review questions and 
 ### Instructor mode
 Click **Instructor** in the top bar and sign in. The answers then appear on the slides, and
 **A** (or the **Answer** button) shows or hides the answer of a slide. A worked answer opens
-with only its step names (Given, Find, Model, Solve, Check): **Step ›** (or **S** or **]**) shows
+step by step (Variables, Equation, Substitute, Calculate, Answer): **Step ›** (or **S** or **]**) shows
 the next step and **‹ Step** (or **[**) hides it again, so that the class can answer each step
 first. The slide arrows still move between slides. In the instructor PowerPoint file every
 step is shown. Click the **Instructor** button again to sign out. The mode also ends when the
