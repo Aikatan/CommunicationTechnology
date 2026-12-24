@@ -189,3 +189,5 @@ body.export .w .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)) { display: none
 .b-parts .fl-lab { color: var(--dim); font-weight: 400; }
 .b-parts .p-now .fl-mark { background: var(--accent); color: #1b3a5b; }
 .b-parts .p-now .fl-lab { color: var(--text); font-weight: 700; }
+/* \cancel in an equation: a line that can be seen from the back of the room */
+.slide .katex svg line { stroke-width: 0.09em; }

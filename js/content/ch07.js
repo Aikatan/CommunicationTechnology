@@ -516,6 +516,28 @@
         plot({ h: 226, x: [0, 4], y: [-0.35, 1.9], xticks: [], yticks: [], grid: false, xlabel: "$t$", ylabel: "the fastest bits", pad: { l: 14, r: 50, t: 34, b: 8 }, curves: [pulses([[0, 1, 1], [2, 3, 1]], 1, { x: [0, 3.999], cls: "s1 pl-thin" }), { f: (t) => 0.5 + 0.62 * sin(PI * t), cls: "s0" }], spans: [[0.5, 2.5, 1.3, 1, "$2T_b$"]] }),
       ]),
 
+      concept(P5, "How many bits does a message need?", [
+        T("A meter can also send one of a fixed set of messages."),
+        DEF([
+          ["1", 2, "1 bit: 2 messages", "0 or 1"],
+          ["2", 2, "2 bits: $2 \\times 2 = 4$ messages", "00, 01, 10, 11"],
+          ["$n$", 2, "$n$ bits: $2^n$ messages", "Each further bit doubles the number."],
+        ], { gap: 10 }),
+        KEY("M = 2^{\\,\\cH{n}} \\;\\;\\to\\;\\; \\cH{n} = \\log_2 M = \\dfrac{\\log_{10} M}{\\log_{10} 2}", { tone: "ans" }),
+        T("Round up to a whole number. For 100 messages, $\\log_2 100 = 6.64$, so 7 bits: $2^6 = 64$ is too few, and $2^7 = 128$ is enough."),
+      ], [
+        plot({ h: 370, x: [0, 7.6], y: [0, 142], xaxis: "bottom", xticks: [1, 2, 3, 4, 5, 6, 7], yticks: [[16, "16"], [32, "32"], [64, "64"], [100, "100"], [128, "128"]], xlabel: "bits $n$", ylabel: "messages $2^n$", pad: { l: 58, r: 84, t: 34, b: 42 }, curves: [dashed(() => 100, { n: 2 })], stems: [{ x: [1, 2, 3, 4, 5, 6, 7], y: [2, 4, 8, 16, 32, 64, 128], cls: "2" }] }),
+      ]),
+
+      example(P5, "Example: one of 64 messages", "A source sends one of <b class='c2'>64</b> messages every <b class='c1'>3 ms</b>.", "$R_b$, and the band with two kinds of pulses", [
+        ["Bits", "\\cH{n} = \\log_2 64 = \\cH{6}, \\;\\text{ because }\\; 2^6 = 64"],
+        ["Bit rate", T("6 bits in 0.003 s:"), "\\cT{R_b} = 6/0.003 = \\cT{2000} \\text{ b/s}"],
+        ["Rectangular", T("The first zero is at $1/T_b = R_b$: 2 kHz.")],
+        ["Smallest", "\\cT{B_{\\min}} = \\cT{R_b}/2 = \\cT{1} \\text{ kHz}"],
+        ["ans", T("2000 b/s. 2 kHz with rectangular pulses, and never less than 1 kHz")],
+      ], plot({ h: 300, x: [0, 3.4], y: [-0.4, 1.75], xticks: [0, 1, 2, 3], yticks: [], xlabel: "$t$ (ms)", ylabel: "one message: 6 bits", pad: { l: 24, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => ([1, 0, 1, 1, 0, 1][Math.floor(t * 2)] || 0), cls: "s0", n: 2400 }],
+        labels: ["1", "0", "1", "1", "0", "1"].map((b, k) => [k * 0.5 + 0.25, 1.08, b, "b", "c1"]), spans: [[1, 1.5, 0.45, 1, "$T_b$"]] }), { labelw: 140, gap: 15 }),
+
       concept(P5, "More bits: better quality, wider channel", [
         DEF([
           ["+1", 0, "One more bit for each sample", "The steps are half as large, so the SQNR (signal-to-quantization-noise ratio) rises by 6 dB. The smallest bandwidth grows by $f_s/2$."],

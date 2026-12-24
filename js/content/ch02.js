@@ -400,6 +400,19 @@
         arrows: [[0, 0, 0.5, 0.866, 4]],
         labels: [[0.56, 0.92, "$e^{j\\theta}$", "bl", "c4"], [0.3, 0.14, "$\\theta$", "l", "c4"], [0.3, -0.04, "$\\cos\\theta$", "t"], [0.54, 0.5, "$\\sin\\theta$", "l"]] })),
 
+      concept(P4, "Where Euler's formula comes from", [
+        FL([
+          ["Name", "y = \\cos\\cS{\\theta} + j\\sin\\cS{\\theta}"],
+          ["Start", T("At $\\theta = 0$, cos is 1 and sin is 0:"), "y = 1 + j0 = 1"],
+          ["Change", rule("(\\cos\\theta)' = -\\sin\\theta, \\;\\; (\\sin\\theta)' = \\cos\\theta"), "y' = -\\sin\\cS{\\theta} + j\\cos\\cS{\\theta}"],
+          ["Take out $j$", T("$j \\times j = -1$, so $-\\sin\\theta = j \\times j\\sin\\theta$:"), "y' = j\\,(\\cos\\cS{\\theta} + j\\sin\\cS{\\theta}) = j\\,y"],
+          ["Compare", T("$e^{j\\theta}$ also starts at 1, and its derivative is also $j$ times itself. So it is the same function:"), "e^{j\\cS{\\theta}} = \\cos\\cS{\\theta} + j\\sin\\cS{\\theta}"],
+        ], { labelw: 124, gap: 11, frag: false }),
+      ], [
+        plane({ x: [-1.3, 1.7], y: [-1.12, 1.24], curves: circle(1), arrows: [[0, 0, 0.866, 0.5, 4], [0.866, 0.5, 0.466, 1.193, 2]], labels: [[0.42, 0.14, "$y$", "l", "c4"], [0.74, 1, "$j\\,y$", "l", "c2"]] }),
+        T("Times $j$ is a quarter turn. So the change (orange) is always at a right angle to the arrow, and the tip moves along the circle."),
+      ]),
+
       example(P4, "Example: add two arrows", "$z = 3e^{j45^\\circ} + 4e^{-j30^\\circ}$", "the length and the angle of $z$", [
         ["Variables", T("$A_1 = 3$, $\\phi_1 = 45^\\circ$, $A_2 = 4$, $\\phi_2 = -30^\\circ$")],
         ["Equation", rule("\\cos(-\\theta) = \\cos\\theta, \\; \\sin(-\\theta) = -\\sin\\theta"), "\\cH{A}e^{j\\cS{\\phi}} = \\cH{A}\\cos\\cS{\\phi} + j\\cH{A}\\sin\\cS{\\phi}"],

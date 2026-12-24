@@ -9,7 +9,7 @@
     { id: "00", week: 1, title: "Course Guide", blurb: "Course information, schedule, assessment and how to use this website." },
     { id: "01", week: 1, title: "Fundamentals of Communication Systems", blurb: "Elements of a communication system, channel impairments, limits, modulation and frequency bands." },
     { id: "02", week: 2, title: "Signal and System Analysis", blurb: "Classes of signals, shift, scale and reverse, sinusoids and standard form, line spectra, energy, power and RMS value." },
-    { id: "03", week: 3, title: "Fourier Series and Fourier Transform", blurb: "Fourier series, power and bandwidth, Fourier transform pairs and properties, modulation theorem and filtering." },
+    { id: "03", week: 3, title: "Fourier Series and Fourier Transform", blurb: "What a spectrum is, the Fourier series, the Fourier transform of a pulse, bandwidth, and how a carrier moves the spectrum." },
     { id: "04", week: 4, title: "Amplitude Modulation", blurb: "The AM signal, its spectrum and power, the envelope detector, DSB-SC, SSB and VSB, power line carrier and the superheterodyne receiver." },
     { id: "05", week: 5, title: "Angle Modulation", blurb: "FM and PM, the modulation index, Carson's rule, transmitters and receivers, noise, and the choice between AM, FM and PM." },
     { id: "06", week: 6, title: "Sampling and Quantization", blurb: "The sampling theorem, aliasing, sample and hold, reconstruction, quantization, SQNR and companding." },
