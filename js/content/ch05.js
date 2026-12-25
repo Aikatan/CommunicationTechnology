@@ -1,5 +1,5 @@
 /* Chapter 5 - Angle Modulation
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = height, blue = time and frequency, purple = phase, green = result.
    In the graphs: the message is black, an FM signal blue, a PM signal purple, an AM signal orange.
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
@@ -67,7 +67,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "05", week: 5, title: "Angle Modulation", pt: 18,
+    id: "05", week: 5, title: "Angle Modulation", pt: 16,
     slides: [
       /* ---------------- 1. Angle modulation ---------------- */
       divider(P1, { y: [-1.3, 3.6], xaxis: "bottom", curves: [{ f: (t) => 2.6 + 0.7 * tone(t), cls: "s0" }, { f: fm(tone, 9, 5.5, 0, 2), cls: "s1", n: N }] }),

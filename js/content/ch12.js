@@ -1,5 +1,5 @@
 /* Chapter 12 - Satellite and Fibre-Optic Communication
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = power, gain, loss and noise, blue = time, frequency, length and data rate, purple = angle, green = result.
    One letter, one meaning: R = radius of the earth (6378 km), h = height, r = R + h, v = speed of a satellite, T = period,
    mu = gravitational constant x mass of the earth, d = distance to the satellite, tau = delay of one hop,
@@ -50,7 +50,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "12", week: 13, title: "Satellite and Fibre-Optic Communication", pt: 18,
+    id: "12", week: 13, title: "Satellite and Fibre-Optic Communication", pt: 16,
     slides: [
 
       /* ---------------- 1. Satellite communication ---------------- */

@@ -1,5 +1,5 @@
 /* Chapter 3 - Fourier Series and Fourier Transform
-   The look of Chapter 2: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapter 2: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = height, blue = time and frequency, purple = shift and phase, green = result.
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer.
@@ -78,7 +78,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "03", week: 3, title: "Fourier Series and Fourier Transform", pt: 18,
+    id: "03", week: 3, title: "Fourier Series and Fourier Transform", pt: 16,
     slides: [
       /* ---------------- 1. What a spectrum is ---------------- */
       divider(P1, { y: [0, 1.2], stems: [{ x: [0.6, 1.4, 2.2, 3], y: [1, 0.6, 0.35, 0.2], cls: "2", arrow: true }] }),
@@ -129,9 +129,9 @@
         DEF([
           ["$A_0$", 2, "DC value", "The average of $x(t)$ over one period"],
           ["$f_0$", 1, "Fundamental frequency: $f_0 = 1/T_0$", "The signal repeats every $T_0$."],
-          ["$nf_0$", 1, "Frequency of harmonic $n$", "A sinusoid at $n$ times $f_0$, with $n = 1, 2, 3, \\dots$"],
+          ["$nf_0$", 1, "Frequency of harmonic $n$", "The sign $\\textstyle\\sum$ adds one sinusoid for each $n = 1, 2, 3, \\dots$"],
           ["$A_n$", 2, "Amplitude of harmonic $n$", "It is the height of one line in the spectrum."],
-          ["$\\phi_n$", 4, "Phase of harmonic $n$", "It moves the sinusoid to the left or to the right."],
+          ["$\\phi_n$", 4, "Phase of harmonic $n$", "It moves the sinusoid. −90° turns a cosine into a sine."],
         ], { gap: 9 }),
       ], [
         plot({ h: 250, x: [0, 2], y: [-2, 4], xticks: [[0, "0"], [1, "$T_0$"], [2, "$2T_0$"]], yticks: [], xlabel: "$t$", ylabel: "$x(t)$", pad: { l: 24, r: 60, t: 24, b: 42 },
@@ -164,13 +164,13 @@
       ], [
         mini(206, { x: [0, 2], y: [-0.6, 4.6], curves: [{ f: (t) => 3 * cos(TAU * t) ** 2, cls: "s2", fill: "f2" }, { f: () => 1.5, n: 2, cls: "s3" }], labels: [[0.08, 4.75, "$3\\cos^2\\theta$: <span class='c3'>average 1.5</span>", "tl"]] }),
         mini(214, { x: [0, 2], y: [-5.4, 8.6], curves: [{ f: (t) => 5 * cos(2 * TAU * t) * cos(TAU * t), cls: "s2", fill: "f2" }, { f: () => 0, n: 2, cls: "s3" }], labels: [[0.08, 8.9, "$5\\cos 2\\theta\\cos\\theta$: <span class='c3'>average 0</span>", "tl"]] }),
-      ], { gap: 10, show: [[0, 2], [1, 3]] }),
+      ], { gap: 12, show: [[0, 2], [1, 3]] }),
 
       concept(P2, "The same method as a formula", [
         FL([
-          ["Multiply", T("Multiply $x(t)$ by the sine of the harmonic that you want. (Or by a cosine, for a signal with cosines.)"), "x(t)\\sin(2\\pi\\cT{nf_0}t)"],
+          ["Multiply", T("Multiply $x(t)$ by the harmonic that you want. A signal that starts at 0 and goes up has sines, so use a sine:"), "x(t)\\sin(2\\pi\\cT{nf_0}t)"],
           ["Average", T("Add up over one period, and divide by the period:"), "\\dfrac{1}{\\cT{T_0}}\\int_0^{\\cT{T_0}} x(t)\\sin(2\\pi\\cT{nf_0}t)\\,dt"],
-          ["Times 2", T("The average is only half of the size, so multiply by 2:"), "\\cH{A_n} = \\dfrac{2}{\\cT{T_0}}\\int_0^{\\cT{T_0}} x(t)\\sin(2\\pi\\cT{nf_0}t)\\,dt"],
+          ["Times 2", T("$\\sin^2$ is $\\cos^2$, only moved, so its average is also ½. Multiply by 2 to get the full size:"), "\\cH{A_n} = \\dfrac{2}{\\cT{T_0}}\\int_0^{\\cT{T_0}} x(t)\\sin(2\\pi\\cT{nf_0}t)\\,dt"],
           ["DC", T("The DC value is the average of $x(t)$ itself.")],
         ], { labelw: 112, frag: false, gap: 12 }),
       ], [
@@ -185,7 +185,7 @@
         ["Half", T("In the first half, $x(t) = A$. The second half has the same area. So take the first half two times:"), "\\cH{A_n} = 2 \\times \\dfrac{2}{\\cT{T_0}}\\int_0^{\\cT{T_0/2}} \\cH{A}\\sin(2\\pi n\\cT{f_0}t)\\,dt"],
         ["ans", "A_n = \\dfrac{4A}{T_0}\\int_0^{T_0/2}\\sin(2\\pi nf_0t)\\,dt"],
       ], [plot({ h: 250, x: [0, 2], y: [-1.5, 1.75], xticks: [[0, "0"], [0.5, "$T_0/2$"], [1, "$T_0$"], [2, "$2T_0$"]], yticks: [[-1, "$-A$"], [1, "$A$"]], xlabel: "$t$", pad: { l: 58, r: 60, t: 24, b: 42 },
-        curves: [{ f: square, cls: "s0", n: 2400 }, { f: squareSum(1), cls: "s2 pl-dash" }], labels: [[0.62, 1.3, "$n = 1$", "l", "c2"]] }), T("In the second half, the wave and the sine are both negative. Minus times minus is plus, so the area is the same.")], { gap: 7 })),
+        curves: [{ f: square, cls: "s0", n: 2400 }, { f: squareSum(1), cls: "s2 pl-dash" }], labels: [[0.62, 1.3, "$n = 1$", "l", "c2"]] }), T("In the second half, the wave and the sine are both negative. Minus times minus is plus, so the area is the same.")], { gap: 16 })),
 
       origin(example(P2, "The harmonics of a square wave (2): put in the limits", "$\\displaystyle\\int_0^{T_0/2}\\sin(2\\pi nf_0t)\\,dt$, with $f_0T_0 = 1$", "the value of the integral", [
         ["Integrate", "\\left[\\dfrac{-\\cos(2\\pi n\\cT{f_0}t)}{2\\pi n\\cT{f_0}}\\right]_0^{\\cT{T_0/2}}"],
@@ -197,7 +197,7 @@
         M("\\text{Rule: } \\int\\sin(bt)\\,dt = \\dfrac{-\\cos(bt)}{b}", { style: { paddingLeft: "0", color: "var(--dim)" } }),
         plot({ h: 230, x: [0, 1.12], y: [-1.3, 1.9], xticks: [[0, "0"], [1, "$T_0/2$"]], yticks: [[-1, "−1"], [1, "1"]], xlabel: "$t$", ylabel: "$-\\cos(2\\pi f_0t)$, for $n = 1$", pad: { l: 44, r: 50, t: 28, b: 42 }, curves: [{ f: (x) => -cos(PI * x), x: [0, 1], cls: "s0" }], dots: [[0, -1, "f1 s1"], [1, 1, "f2 s2"]] }),
         T("For $n = 1$: <span class='c2'>upper 1</span>, <span class='c1'>lower −1</span>.<br>The difference is $1 - (-1) = 2$."),
-      ], { gap: 7 })),
+      ], { gap: 11 })),
 
       origin(example(P2, "The harmonics of a square wave (3): odd and even n", "$A_n = \\dfrac{4A}{T_0} \\times \\dfrac{1 - \\cos(n\\pi)}{2\\pi nf_0}$, with $f_0T_0 = 1$", "$A_n$", [
         ["Simplify", T("$T_0f_0 = 1$, and $4/2 = 2$:"), "A_n = \\dfrac{4\\cH{A}(1 - \\cos n\\pi)}{2\\pi n} = \\dfrac{2\\cH{A}}{n\\pi}(1 - \\cos n\\pi)"],
@@ -208,7 +208,19 @@
         plot({ h: 250, x: [0, 4.4], y: [-1.3, 1.9], xticks: [[1, "$\\pi$"], [2, "$2\\pi$"], [3, "$3\\pi$"], [4, "$4\\pi$"]], yticks: [[-1, "−1"], [1, "1"]], xlabel: "$\\theta$", ylabel: "$\\cos\\theta$ at $\\theta = n\\pi$", pad: { l: 44, r: 50, t: 28, b: 42 },
           curves: [{ f: (x) => cos(PI * x), cls: "s0" }], dots: [[1, -1, "f2 s2"], [3, -1, "f2 s2"], [2, 1, "f1 s1"], [4, 1, "f1 s1"]] }),
         T("<span class='c2'>At $\\pi, 3\\pi, 5\\pi, \\dots$ (odd $n$), it is −1.</span><br><span class='c1'>At $2\\pi, 4\\pi, \\dots$ (even $n$), it is 1.</span>"),
-      ], { gap: 9 })),
+      ], { gap: 16 })),
+
+      origin(example(P2, "The same steps with numbers: harmonic 1", "A square wave of <b class='c2'>±2 V</b> with the period <b class='c1'>2 ms</b>", "$A_1$, the size of harmonic 1", [
+        ["Variables", T("$A = 2$ V, $T_0 = 0.002$ s, $f_0 = 1/0.002 = 500$ Hz")],
+        ["Set up", "\\cH{A_1} = \\dfrac{4 \\times \\cH{2}}{\\cT{0.002}}\\int_0^{\\cT{0.001}}\\sin(2\\pi \\times \\cT{500}\\,t)\\,dt"],
+        ["Integrate", "4000 \\times \\left[\\dfrac{-\\cos(1000\\pi t)}{1000\\pi}\\right]_0^{\\cT{0.001}}"],
+        ["Upper", T("The angle is $1000\\pi \\times 0.001 = \\pi$, and $-\\cos\\pi = 1$.")],
+        ["Lower", T("The angle is 0, and $-\\cos 0 = -1$.")],
+        ["Subtract", "\\dfrac{1 - (-1)}{1000\\pi} = \\dfrac{2}{3142} = 0.000637"],
+        ["ans", T("$A_1 = 4000 \\times 0.000637 = 2.55$ V")],
+      ], [plot({ h: 270, x: [0, 4.2], y: [-3.4, 4.2], xticks: [[0, "0"], [1, "1"], [2, "2"], [4, "4"]], yticks: [[-2, "−2"], [2, "2"]], xlabel: "$t$ (ms)", ylabel: "V", pad: { l: 50, r: 88, t: 24, b: 42 },
+        curves: [{ f: (t) => 2 * square(t / 2), cls: "s0", n: 2400 }, { f: (t) => 8 / PI * sin(PI * t), cls: "s2 pl-dash" }], labels: [[0.75, 3.1, "2.55 V", "l", "c2"]] }),
+        T("The formula gives the same value:"), M("\\dfrac{4\\cH{A}}{n\\pi} = \\dfrac{4 \\times \\cH{2}}{1 \\times \\pi} = \\dfrac{8}{3.142} = \\cH{2.55}\\ \\text{V}", { style: { paddingLeft: "0", paddingBottom: "6px" } })], { gap: 12 })),
 
       example(P2, "Example: a square wave from 0 V to 4 V", "A square wave of <b class='c2'>0 V</b> and <b class='c2'>4 V</b> at <b class='c1'>500 Hz</b>", "$v(t)$ as a sum of sines", [
         ["DC", T("The average of 0 V and 4 V is 2 V. Around it, a square wave of ±2 V is left: $A = 2$ V.")],
@@ -236,17 +248,20 @@
         ["Variables", T("$A = 12$ V, $f_0 = 500$ Hz. The sine has only one line of 12 V.")],
         ["Equation", "\\cH{A_n} = \\dfrac{4\\cH{A}}{n\\pi} = \\dfrac{4 \\times 12}{n\\pi} = \\dfrac{48}{n\\pi}"],
         ["$n = 1$", "48/3.142 = \\cH{15.3}\\ \\text{V}, \\qquad 15.3/12 = 1.27"],
-        ["$n = 3, 5$", "\\cH{5.09}\\ \\text{V at}\\ \\cT{1500\\ \\text{Hz}}, \\quad \\cH{3.06}\\ \\text{V at}\\ \\cT{2500\\ \\text{Hz}}"],
-        ["ans", T("The square wave, 27% larger. Its high harmonics (1500, 2500 Hz, …) sound sharp.")],
-      ], plot({ h: 290, x: [0, 4.4], y: [-15, 21], xticks: [0, 1, 2, 3, 4], yticks: [[-12, "−12"], [12, "12"]], xlabel: "$t$ (ms)", ylabel: "voltage (V)", pad: { l: 54, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 12 * square(t / 2), cls: "s0", n: 2400 }, { f: (t) => 12 * sin(PI * t), cls: "sd pl-dash" }] }), { gap: 8 })),
+        ["$n = 3$", "48/(3\\pi) = 48/9.425 = \\cH{5.09}\\ \\text{V},\\; 3 \\times 500 = \\cT{1500\\ \\text{Hz}}"],
+        ["$n = 5$", "48/(5\\pi) = 48/15.71 = \\cH{3.06}\\ \\text{V},\\; 5 \\times 500 = \\cT{2500\\ \\text{Hz}}"],
+        ["ans", T("The square wave, by 27%. Its harmonics at 1500 and 2500 Hz sound sharp.")],
+      ], plot({ h: 290, x: [0, 4.4], y: [-15, 21], xticks: [0, 1, 2, 3, 4], yticks: [[-12, "−12"], [12, "12"]], xlabel: "$t$ (ms)", ylabel: "voltage (V)", pad: { l: 54, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 12 * square(t / 2), cls: "s0", n: 2400 }, { f: (t) => 12 * sin(PI * t), cls: "sd pl-dash" }] }), { gap: 12, labelw: 100 })),
 
       inClass(1, 2, 2, practice(P2, "Practice: a digital output behind a filter", "The output of a microcontroller switches between 0 V and 5 V. It is on for 0.5 ms and off for 0.5 ms, again and again. A <b>low-pass filter</b> then removes everything above 4 kHz. Write the voltage after the filter as a sum.", [
-        ["Variables", T("The DC value is the average, 2.5 V. Without it, ±2.5 V is left: $A = 2.5$ V.<br>$T_0 = 1$ ms, $f_0 = 1$ kHz")],
-        ["Equation", "\\cH{A_n} = \\dfrac{4A}{n\\pi} \\;\\; \\text{at} \\;\\; \\cT{nf_0}, \\;\\; n \\text{ odd}"],
-        ["Substitute", "\\cH{A_1} = 4 \\times 2.5/\\pi, \\quad \\cH{A_3} = 4 \\times 2.5/(3\\pi)"],
-        ["Calculate", "\\cH{3.18}\\ \\text{V at}\\ \\cT{1\\ \\text{kHz}}, \\quad \\cH{1.06}\\ \\text{V at}\\ \\cT{3\\ \\text{kHz}}", T("The filter removes 5 kHz and above.")],
+        ["DC", T("The average is $(5 + 0)/2 = 2.5$ V. Without it, ±2.5 V is left: $A = 2.5$ V.")],
+        ["Period", "\\cT{T_0} = 0.5 + 0.5 = 1\\ \\text{ms}, \\quad \\cT{f_0} = 1/\\cT{T_0} = \\cT{1\\ \\text{kHz}}"],
+        ["Equation", "\\cH{A_n} = \\dfrac{4\\cH{A}}{n\\pi} = \\dfrac{4 \\times 2.5}{n\\pi} = \\dfrac{10}{n\\pi} \\;\\; \\text{at} \\;\\; \\cT{nf_0}, \\;\\; n \\text{ odd}"],
+        ["$n = 1$", "10/3.142 = \\cH{3.18}\\ \\text{V at}\\ \\cT{1\\ \\text{kHz}}, \\;\\; 2\\pi \\times 1000 = 2000\\pi"],
+        ["$n = 3$", "10/9.425 = \\cH{1.06}\\ \\text{V at}\\ \\cT{3\\ \\text{kHz}}, \\;\\; 2\\pi \\times 3000 = 6000\\pi"],
+        ["$n = 5$", T("5 kHz is above 4 kHz: the filter removes it.")],
         ["ans", T("$2.5 + 3.18\\sin(2000\\pi t)$ $+\\ 1.06\\sin(6000\\pi t)$ V")],
-      ], plot({ h: 300, x: [0, 2.2], y: [0, 6.4], xticks: [0, 0.5, 1, 1.5, 2], yticks: [[5, "5"]], xlabel: "$t$ (ms)", ylabel: "$v(t)$ (V)", pad: { l: 40, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 2.5 + 2.5 * square(t), cls: "s0", n: 2400 }] }), { gap: 5 })),
+      ], plot({ h: 300, x: [0, 2.2], y: [0, 6.4], xticks: [0, 0.5, 1, 1.5, 2], yticks: [[5, "5"]], xlabel: "$t$ (ms)", ylabel: "$v(t)$ (V)", pad: { l: 40, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 2.5 + 2.5 * square(t), cls: "s0", n: 2400 }] }), { gap: 6, labelw: 104 })),
 
       /* ---------------- 3. One pulse ---------------- */
       divider(P3, { x: [-3.5, 3.5], y: [-0.4, 1.2], yaxis: "zero", curves: [{ f: (x) => sinc(x), cls: "s2", fill: "f2", n: 900 }] }),
@@ -280,7 +295,7 @@
 
       concept(P3, "From the average to the Fourier transform", [
         FL([
-          ["Average", T("Multiply by the arrow at $nf_0$, and take the average. Call it $c_n$:"), "c_n = \\dfrac{1}{T_0}\\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
+          ["Average", T("Multiply by the arrow at $nf_0$, and take the average over one period. A period can start anywhere, here at $-T_0/2$. Call it $c_n$, a two-sided line with half of the size $A_n$:"), "c_n = \\dfrac{1}{T_0}\\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
           ["Multiply", T("Multiply by $T_0$. Then $1/T_0$ is gone:"), "T_0\\,c_n = \\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
           ["Stretch", T("One pulse has no period, so let $T_0 \\to \\infty$. Then there is a line at every $f$:")],
         ], { labelw: 112, gap: 14, frag: false }),
@@ -310,7 +325,7 @@
       ], [
         plot({ h: 180, x: [-1.5, 1.5], y: [0, 1.35], xticks: [[-0.5, "$-\\tau/2$"], [0.5, "$\\tau/2$"]], yticks: [], yaxis: "zero", xlabel: "$t$", ylabel: "$x(t)$", pad: { l: 24, r: 60, t: 24, b: 42 }, curves: [{ f: box(1), cls: "s0", n: 2400 }], labels: [[0.56, 1, "$A$", "l", "c2"]] }),
         plot({ h: 220, x: [-1.5, 1.5], y: [-1.2, 1.6], xticks: [[-0.5, "$-\\tau/2$"], [0.5, "$\\tau/2$"]], yticks: [], yaxis: "zero", xlabel: "$t$", ylabel: "$\\sin\\theta$: equal areas", pad: { l: 24, r: 60, t: 28, b: 42 }, curves: [{ f: (t) => sin(TAU * 0.7 * t), cls: "sd pl-dash pl-thin" }, { f: (t) => sin(TAU * 0.7 * t), x: [-0.5, 0], cls: "s1", fill: "f1" }, { f: (t) => sin(TAU * 0.7 * t), x: [0, 0.5], cls: "s2", fill: "f2" }] }),
-      ], { gap: 9 })),
+      ], { gap: 16 })),
 
       origin(example(P3, "The spectrum of one pulse (2): put in the limits", "$X(f) = A\\displaystyle\\int_{-\\tau/2}^{\\tau/2}\\cos(2\\pi ft)\\,dt$", "$X(f)$ without an integral", [
         ["Integrate", "\\int_{\\cT{-\\tau/2}}^{\\cT{\\tau/2}}\\cos(2\\pi\\cT{f}t)\\,dt = \\left[\\dfrac{\\sin(2\\pi\\cT{f}t)}{2\\pi\\cT{f}}\\right]_{\\cT{-\\tau/2}}^{\\cT{\\tau/2}}"],
@@ -323,7 +338,7 @@
         M("\\text{Rule: } \\int\\cos(bt)\\,dt = \\dfrac{\\sin(bt)}{b}", { style: { paddingLeft: "0", color: "var(--dim)" } }),
         plot({ h: 210, x: [-3.3, 3.3], y: [-1.3, 1.5], xticks: [[-1, "$-x$"], [1, "$x$"]], yticks: [], yaxis: "zero", xlabel: "$x$", ylabel: "$\\sin x$", pad: { l: 24, r: 50, t: 28, b: 42 }, curves: [{ f: (x) => sin(x), cls: "s0" }], dots: [[1, sin(1), "f2 s2"], [-1, -sin(1), "f1 s1"]] }),
         T("The sine is odd: $\\sin(-x) = -\\sin x$."),
-      ], { gap: 8 })),
+      ], { gap: 16 })),
 
       origin(example(P3, "The spectrum of one pulse (3): the sinc function", "$X(f) = A\\,\\dfrac{\\sin(\\pi f\\tau)}{\\pi f}$ and $\\sinc(x) = \\dfrac{\\sin(\\pi x)}{\\pi x}$", "$X(f)$ with the sinc function", [
         ["Look", T("The sinc has the same angle at the top and at the bottom. Here $\\tau$ is missing at the bottom.")],
@@ -331,6 +346,17 @@
         ["Compare", T("This is the sinc with $x = f\\tau$.")],
         ["ans", T("$X(f) = A\\tau\\,\\sinc(f\\tau)$")],
       ], plot({ h: 320, x: [-3.3, 3.3], y: [-0.3, 1.4], xticks: [[-2, "$-2/\\tau$"], [-1, ""], [1, "$1/\\tau$"], [2, "$2/\\tau$"]], yticks: [], yaxis: "zero", xlabel: "$f$", ylabel: "$X(f)$", pad: { l: 24, r: 60, t: 30, b: 42 }, curves: [{ f: sinc, cls: "s2", fill: "f2", n: 900 }], dots: [[0, 1, "f2 s2"]], labels: [[0.3, 1, "$A\\tau$", "l", "c2"]] }), { gap: 13 })),
+
+      origin(example(P3, "The same steps with numbers: one pulse at 1 kHz", "One pulse is <b class='c2'>2 V</b> high and <b class='c1'>0.5 ms</b> wide.", "$X(f)$ at $f = 1$ kHz", [
+        ["Variables", T("$A = 2$ V, $f = 1000$ Hz, $\\tau/2 = 0.25$ ms $= 0.00025$ s")],
+        ["Set up", "X = \\cH{2}\\int_{\\cT{-0.00025}}^{\\cT{0.00025}}\\cos(2\\pi \\times \\cT{1000}\\,t)\\,dt"],
+        ["Integrate", "\\cH{2} \\times \\left[\\dfrac{\\sin(2000\\pi t)}{2000\\pi}\\right]_{\\cT{-0.00025}}^{\\cT{0.00025}}"],
+        ["Upper", T("The angle is $2000\\pi \\times 0.00025 = 0.5\\pi = 90^\\circ$, and $\\sin 90^\\circ = 1$.")],
+        ["Lower", T("The angle is $-90^\\circ$, and $\\sin(-90^\\circ) = -1$.")],
+        ["Subtract", "\\cH{2} \\times \\dfrac{1 - (-1)}{2000\\pi} = \\dfrac{4}{6283} = 0.000637"],
+        ["ans", T("$X = 0.000637$ V/Hz $= 0.637$ mV/Hz")],
+      ], [plot({ h: 270, x: [-5.2, 5.2], y: [-0.3, 1.35], xticks: [[-4, "−4"], [-2, "−2"], [0, "0"], [1, blue(1)], [2, "2"], [4, "4"]], yticks: [], yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$ (mV/Hz)", pad: { l: 14, r: 100, t: 30, b: 42 }, curves: [{ f: (f) => sinc(f / 2), cls: "s2", fill: "f2", n: 900 }], dots: [[1, 2 / PI, "f1 s1"]], labels: [[1.25, 0.7, "0.637", "l", "c1"]] }),
+        T("The formula gives the same value, with $A\\tau = 2 \\times 0.0005 = 0.001$ and $f\\tau = 1000 \\times 0.0005 = 0.5$:"), M("\\cH{A}\\cT{\\tau}\\,\\sinc(0.5) = 0.001 \\times 0.637", { style: { paddingLeft: "0", paddingBottom: "4px" } })], { gap: 8 })),
 
       concept(P3, "The zeros of the spectrum", [
         T("A pulse with the height $A$ and the width $\\tau$ has the spectrum"),
@@ -365,7 +391,7 @@
         ["ans", T("1, 0.637 and −0.212 mV/Hz")],
       ], [plot({ h: 310, x: [-5.4, 5.4], y: [-0.35, 1.3], xticks: [-4, -2, 0, 2, 4], yticks: [], yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$ (mV/Hz)", pad: { l: 14, r: 100, t: 34, b: 42 },
         curves: [{ f: (f) => sinc(f / 2), cls: "s2", fill: "f2", n: 900 }], dots: [[0, 1, "f2 s2"], [1, sinc(0.5), "f2 s2"], [3, sinc(1.5), "f2 s2"]], labels: [[1.4, 0.68, "0.637", "l", "c2"]] }),
-        T("The minus sign is a phase of 180°. The zeros are at $1/\\tau = 2$ kHz, 4 kHz, and so on.")], { gap: 7, show: [[0, 5], [1, 6]] }),
+        T("The minus sign is a phase of 180°. The zeros are at $1/\\tau = 2$ kHz, 4 kHz, and so on.")], { gap: 13, show: [[0, 5], [1, 6]] }),
 
       concept(P3, "A delay changes only the phase", [
         FL([
@@ -402,7 +428,7 @@
         ["Calculate", "\\cT{\\tau = 50}\\ \\text{µs}, \\qquad \\cH{A = 2}\\ \\text{V}"],
         ["Pulse 2", "\\cT{\\tau} = \\dfrac{1}{40\\,000} = \\cT{25}\\ \\text{µs}, \\;\\; \\cH{A} = \\dfrac{2 \\times 50}{25} = \\cH{4}\\ \\text{V}"],
         ["ans", T("2 V, 50 µs. Pulse 2: half the width and double the height.")],
-      ], plot({ h: 300, x: [-54, 54], y: [-0.032, 0.15], xticks: [[-40, "−40"], [-20, "−20"], [0, "0"], [20, "20"], [40, "40"]], yticks: [], yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$ (mV/Hz)", pad: { l: 14, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => 0.1 * sinc(f / 20), cls: "s0", n: 900 }], labels: [[6, 0.104, "0.1", "l", "tick"]] }), { gap: 10 })),
+      ], plot({ h: 300, x: [-54, 54], y: [-0.032, 0.15], xticks: [[-40, "−40"], [-20, "−20"], [0, "0"], [20, "20"], [40, "40"]], yticks: [], yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$ (mV/Hz)", pad: { l: 14, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => 0.1 * sinc(f / 20), cls: "s0", n: 900 }], labels: [[6, 0.104, "0.1", "l", "tick"]] }), { gap: 15 })),
 
       inClass(2, 2, 2, practice(P3, "Practice: the delay of a protection signal", "A protection signal with parts at 50, 150 and 250 Hz arrives 2 ms late. A student says: \"All parts have the same delay, so all phases change by the same angle.\" Is the student right? What happens to the amplitudes?", [
         ["Variables", T("$t_0 = 0.002$ s, $f = 50$, 150 and 250 Hz")],
@@ -419,16 +445,37 @@
       divider(P4, { x: [0, 3.2], y: [0, 1.2], curves: [{ f: (f) => (f < 1 ? sinc(f) ** 2 : 0), cls: "none", fill: "f2" }, { f: (f) => sinc(f) ** 2, cls: "s2" }], vlines: [[1, "s1 pl-dash"]] }),
 
       (() => {
+        const speech = (f) => (abs(f) > 0.3 && abs(f) < 3.4 ? 1 - 0.16 * (abs(f) - 0.3) : 0), ax = { yticks: [], yaxis: "zero", grid: false, xlabel: "$f$ (kHz)", pad: { l: 14, r: 100, t: 30, b: 42 } };
+        return concept(P4, "Bandwidth: the highest minus the lowest frequency", [
+          T("The <b>bandwidth</b> $B$ of a signal is the width of the band that holds its frequencies. A channel must pass this whole band. Three steps find $B$ for every signal:"),
+          FL([
+            ["Spectrum", T("Draw the spectrum. Look only at the positive side: the negative side is its mirror image.")],
+            ["Ends", T("Find the lowest frequency $f_L$ and the highest frequency $f_H$ of the signal.")],
+            ["Subtract", "\\cT{B} = \\cT{f_H} - \\cT{f_L}"],
+          ], { labelw: 122, gap: 12, frag: false }),
+          DEF([
+            ["1", 1, "Telephone speech: 300 Hz to 3400 Hz", "$B = 3400 - 300 = 3100$ Hz"],
+            ["2", 1, "A signal that starts at 0 Hz, up to 5 kHz", "$B = 5 - 0 = 5$ kHz. Here $B$ is simply $f_H$."],
+          ], { gap: 8 }),
+        ], [
+          plot(Object.assign({ h: 226, x: [-4.2, 4.2], y: [0, 1.75], xticks: [[-3.4, "−3.4"], [0.3, blue("0.3")], [3.4, blue("3.4")]], ylabel: "",
+            curves: [{ f: speech, x: [-4.2, 0], cls: "sd pl-dash pl-thin", n: 1200 }, { f: speech, x: [0, 4.2], cls: "s2", fill: "f2", n: 1200 }], spans: [[0.3, 3.4, 1.2, 1, "$B$"]], labels: [[-4.2, 1.75, "1: speech", "tl"]] }, ax)),
+          plot(Object.assign({ h: 226, x: [-6.2, 6.2], y: [0, 1.75], xticks: [[-5, "−5"], [0, "0"], [5, blue("5")]], ylabel: "",
+            curves: [{ f: (f) => tri(f / 5), x: [-6.2, 0], cls: "sd pl-dash pl-thin", n: 900 }, { f: (f) => tri(f / 5), x: [0, 6.2], cls: "s2", fill: "f2", n: 900 }], spans: [[0, 5, 1.2, 1, "$B$"]], labels: [[-6.2, 1.75, "2: from 0 Hz", "tl"]] }, ax)),
+        ]);
+      })(),
+
+      (() => {
         // the part of the energy of a rectangular pulse below f (in units of 1/tau)
         const N = 6000, E = [0]; for (let k = 1; k <= N; k++) E.push(E[k - 1] + 2 * sinc((k - 0.5) * 12 / N) ** 2 * 12 / N);
         const en = (f) => 100 * E[Math.round(Math.min(1, f / 12) * N)];
         return concept(P4, "Three ways to state a bandwidth", [
-          T("The <b>bandwidth</b> $B$ is the band that holds most of the energy. The energy is the area under $|X(f)|^2$. The spectrum of a pulse never ends, so there are three ways to say where to stop:"),
+          T("A pulse starts at 0 Hz, so $B = f_H$. But its spectrum never ends. So there are three ways to choose $f_H$. They use the energy, which is the area under $|X(f)|^2$:"),
           DEF([
             ["3 dB", 2, "Half-power bandwidth: $0.44/\\tau$", "Up to where $|X(f)|^2$ falls to one half. Choose it for filters, amplifiers and channels."],
             ["$1/\\tau$", 1, "First-null bandwidth: $1/\\tau$", "Up to the first zero: 90% of the energy. Choose it for a quick estimate of pulses."],
             ["99%", 3, "Occupied bandwidth: about $10/\\tau$", "The band with 99% of the energy or power. Choose it for a radio licence."],
-          ], { gap: 12 }),
+          ], { gap: 14 }),
         ], [
           plot({ h: 244, x: [0, 3.2], y: [0, 1.25], xticks: [[0, "0"], [0.443, "0.44"], [1, "$1/\\tau$"], [2, "$2/\\tau$"], [3, "$3/\\tau$"]], yticks: [], xlabel: "$f$", ylabel: "$|X(f)|^2$", pad: { l: 24, r: 60, t: 24, b: 42 }, grid: false,
             curves: [{ f: (f) => (f < 1 ? sinc(f) ** 2 : 0), cls: "none", fill: "f2", n: 1200 }, { f: (f) => sinc(f) ** 2, cls: "s2" }], dots: [[0.443, 0.5, "f2 s2"], [1, 0, "f1 s1"]], labels: [[0.56, 0.56, "$\\sinc^2(0.44) = ½$", "l", "c2"]] }),
@@ -437,24 +484,68 @@
         ]);
       })(),
 
-      example(P4, "Example: the bandwidth of a pulse train", "A pulse of <b class='c2'>4 V</b> and <b class='c1'>0.25 ms</b> comes every <b class='c1'>1 ms</b>.", "DC value, $B$, harmonics below $B$", [
-        ["Variables", T("$A = 4$ V, $\\tau = 0.25$ ms, $T_0 = 1$ ms<br>The first zero is at $1/\\tau$, as for one pulse.")],
-        ["Equation", rule("\\text{average} = \\text{area of one pulse}/\\text{period}"), "A_0 = \\cH{A}\\dfrac{\\cT{\\tau}}{\\cT{T_0}}, \\qquad \\cT{f_0 = \\dfrac{1}{T_0}}, \\qquad \\cT{B = \\dfrac{1}{\\tau}}"],
-        ["Substitute", "A_0 = \\dfrac{4 \\times 0.25}{1}, \\qquad \\cT{B} = \\dfrac{1}{0.00025}\\ \\text{Hz}"],
-        ["Calculate", "A_0 = \\cH{1}\\ \\text{V}, \\quad \\cT{f_0 = 1}\\ \\text{kHz}, \\quad \\cT{B = 4}\\ \\text{kHz}"],
-        ["ans", T("1 V, 4 kHz, and three harmonics below $B$: 1, 2 and 3 kHz")],
+      (() => {
+        // eight pulses of 1 ms, repeated, behind an ideal low-pass filter that ends at B (kHz)
+        const bits = [0, 1, 0, 1, 1, 0, 1, 0], P = 8;
+        const low = (B) => { const C = []; for (let n = 1; n <= B * P + 1e-6; n++) { let a = 0, b = 0; bits.forEach((v, k) => { if (v) { const w = TAU * n * (k + 0.5) / P, h = 2 * sin(PI * n / P) / (PI * n); a += h * cos(w); b += h * sin(w); } }); C.push([n, a, b]); }
+          return (t) => C.reduce((y, [n, a, b]) => y + a * cos(TAU * n * t / P) + b * sin(TAU * n * t / P), 0.5); };
+        const sent = (t) => bits[floor(t) % P];
+        return concept(P4, "The same pulses in three bands", DEF([
+          ["$r/2$", 1, "500 Hz: the smallest bandwidth (Chapter 1)", "$r/2 = 1000/2 = 500$ Hz. The edges are round, but the receiver can read each bit."],
+          ["$1/\\tau$", 2, "1000 Hz: the first-null bandwidth", "$1/\\tau = 1/0.001 = 1000$ Hz. This is two times as wide, and the pulses keep more of their shape."],
+          ["$10/\\tau$", 3, "10 000 Hz: the occupied bandwidth", "$10/\\tau = 10/0.001 = 10\\,000$ Hz. The shape is almost exact, but the band is 20 times as wide as the first one."],
+        ], { rowh: 134, gap: 12 }), [[0.5, "s1"], [1, "s2"], [10, "s3"]].map(([B, c]) => mini(136, { x: [0, 8], y: [-0.45, 1.5], curves: [{ f: sent, cls: "sd pl-dash pl-thin", n: 2400 }, { f: low(B), cls: c, n: 1200 }] })),
+        { top: [T("A link sends $r = 1000$ pulses per second. Each pulse has the width $\\tau = 1/r = 1$ ms. Dashed: the pulses that are sent.")] });
+      })(),
+
+      example(P4, "Example: the DC value of a pulse train", "A pulse of <b class='c2'>4 V</b> and <b class='c1'>0.25 ms</b> comes every <b class='c1'>1 ms</b>.", "the DC value $A_0$", [
+        ["Variables", T("$A = 4$ V, $\\tau = 0.25$ ms, $T_0 = 1$ ms")],
+        ["Equation", T("The DC value is the average over one period. Between the pulses, the voltage is 0. So take the area of one pulse, and divide it by the period:"), "A_0 = \\dfrac{\\text{area of one pulse}}{\\text{period}} = \\dfrac{\\cH{A}\\,\\cT{\\tau}}{\\cT{T_0}}"],
+        ["Substitute", "A_0 = \\dfrac{\\cH{4}\\ \\text{V} \\times \\cT{0.25}\\ \\cancel{\\text{ms}}}{\\cT{1}\\ \\cancel{\\text{ms}}}"],
+        ["Calculate", "A_0 = 4\\ \\text{V} \\times 0.25 = \\cR{1\\ \\text{V}}"],
+        ["ans", T("The DC value is 1 V.")],
       ], [
-        plot({ h: 186, x: [-1.5, 1.5], y: [0, 5.4], xticks: [-1, 0, 1], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", pad: { l: 14, r: 88, t: 20, b: 42 }, curves: [{ f: (t) => 4 * train(1, 0.25)(t), cls: "s0", n: 2400 }], labels: [[0.17, 4.2, "4 V", "l", "c2"]] }),
-        plot({ h: 232, x: [-9.5, 9.5], y: [-0.28, 1.45], xticks: [[-8, "−8"], [-4, "−4"], [0, "0"], [4, "4"], [8, "8"]], yticks: [], yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "two-sided lines (V)", pad: { l: 14, r: 100, t: 28, b: 42 }, curves: [{ f: (f) => sinc(f / 4), cls: "sd pl-dash pl-thin", n: 900 }].concat(comb(range(-9, 9, 1).map((n) => [n, sinc(n / 4)])).map((c) => Object.assign(c, { cls: "s2" }))), dots: [[4, 0, "f1 s1"], [-4, 0, "f1 s1"]] }),
-      ], { gap: 10, show: [[1, 4]] }),
+        plot({ h: 214, x: [-1.5, 1.5], y: [0, 5.4], xticks: [-1, 0, 1], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", pad: { l: 14, r: 88, t: 20, b: 42 }, curves: [{ f: (t) => 4 * train(1, 0.25)(t), cls: "s0", n: 2400 }], labels: [[0.17, 4.2, "4 V", "l", "c2"]] }),
+        plot({ h: 214, x: [-1.5, 1.5], y: [0, 5.4], xticks: [-1, 0, 1], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", pad: { l: 14, r: 88, t: 20, b: 42 }, curves: [{ f: (t) => 4 * train(1, 0.25)(t), cls: "s0", fill: "f0", n: 2400 }, { f: () => 1, n: 2, cls: "s3" }], labels: [[0.17, 1.95, "1 V", "l", "c3"]] }),
+      ], { gap: 14, show: [[1, 4]] }),
+
+      ...(() => {
+        const same = "The same pulses: <b class='c2'>4 V</b>, <b class='c1'>0.25 ms</b>, every <b class='c1'>1 ms</b>.";
+        // the two-sided lines of the pulse train; b = true: the lines below the first zero B in orange, the others in grey
+        const lines = (h, b) => plot({ h, x: [-6.5, 6.5], y: [-0.28, 1.5], xticks: [[-4, "−4"], [0, "0"], [1, blue(1)], [2, blue(2)], [3, blue(3)], [4, blue(4)]], yticks: [], yaxis: "zero", grid: false, xlabel: "$f$ (kHz)", ylabel: "two-sided lines (V)", pad: { l: 14, r: 100, t: 28, b: 42 },
+          curves: [{ f: (f) => sinc(f / 4), cls: "sd pl-dash pl-thin", n: 900 }].concat(comb(range(-3, 3, 1).map((n) => [n, sinc(n / 4)])), comb([-6, -5, 5, 6].map((n) => [n, sinc(n / 4)]), b ? "sd" : "s2")),
+          dots: b ? [[4, 0, "f1 s1"], [-4, 0, "f1 s1"]] : [], labels: b ? [[4.1, 0.34, "$B$", "c", "c1"]] : [] });
+        return [
+          example(P4, "Example: the harmonics of a pulse train", same, "the frequencies of the lines", [
+            ["Period", T("The pulses repeat every $T_0 = 1$ ms.")],
+            ["Fundamental", T("The number of repeats in one second is the fundamental frequency $f_0$:"), "\\cT{f_0} = \\dfrac{1}{\\cT{T_0}} = \\dfrac{1}{0.001\\ \\text{s}} = 1000\\ \\text{Hz} = \\cT{1\\ \\text{kHz}}"],
+            ["Harmonics", T("A signal that repeats has lines only at $f_0$, $2f_0$, $3f_0$ and so on:"), "\\cT{nf_0} = \\cT{1,\\ 2,\\ 3,\\ 4,\\ \\dots\\ \\text{kHz}}"],
+            ["ans", T("Lines at 1, 2, 3, 4, … kHz, and the DC value at 0")],
+          ], [
+            plot({ h: 200, x: [-1.5, 1.5], y: [0, 6.6], xticks: [-1, 0, 1], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", pad: { l: 14, r: 88, t: 20, b: 42 }, curves: [{ f: (t) => 4 * train(1, 0.25)(t), cls: "s0", n: 2400 }], spans: [[0, 1, 5, 1, "$T_0$"]] }),
+            lines(240, false),
+          ], { labelw: 150, gap: 14, show: [[1, 3]] }),
+
+          example(P4, "Example: the bandwidth of a pulse train", same, "$B$, and the harmonics below $B$", [
+            ["First zero", T("The lines follow the curve of one pulse, $\\sinc(f\\tau)$. Its first zero is at $f\\tau = 1$:"), "\\cT{f} = \\dfrac{1}{\\cT{\\tau}} = \\dfrac{1}{0.00025\\ \\text{s}} = 4000\\ \\text{Hz}"],
+            ["Bandwidth", T("The first-null bandwidth ends at this zero: $B = 4000$ Hz $= 4$ kHz.")],
+            ["Below $B$", T("1, 2 and 3 kHz are below 4 kHz.")],
+            ["At $B$", T("The curve is 0 at 4 kHz, so this line has the height 0. It does not count.")],
+            ["ans", T("4 kHz. Harmonics: 1, 2 and 3 kHz")],
+          ], [
+            plot({ h: 184, x: [-1.5, 1.5], y: [0, 6.8], grid: false, xticks: [-1, 0, 1], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", pad: { l: 14, r: 88, t: 20, b: 42 }, curves: [{ f: (t) => 4 * train(1, 0.25)(t), cls: "s0", n: 2400 }], labels: [[0.1, 5.7, "width $\\tau = 0.25$ ms", "l", "c1"]] }),
+            lines(256, true),
+          ], { gap: 10, show: [[1, 1]] }),
+        ];
+      })(),
 
       inClass(3, 1, 2, practice(P4, "Practice: the pulses of a level sensor", "A level sensor in a water tank sends pulses of 10 V. Each pulse lasts 0.2 ms, and the sensor sends 1000 pulses per second. What does a DC voltmeter show? How wide must the cable channel be for the first-null bandwidth, and how many harmonics lie below it?", [
-        ["Variables", T("$A = 10$ V, $\\tau = 0.2$ ms, $T_0 = 1$ ms")],
-        ["Equation", rule("\\text{average} = \\text{area of one pulse}/\\text{period}"), "A_0 = \\cH{A}\\dfrac{\\cT{\\tau}}{\\cT{T_0}}, \\qquad \\cT{B = \\dfrac{1}{\\tau}}, \\qquad \\cT{f_0 = \\dfrac{1}{T_0}}"],
-        ["Substitute", "A_0 = 10 \\times \\dfrac{0.2}{1}, \\qquad \\cT{B} = \\dfrac{1}{0.0002}"],
-        ["Calculate", "A_0 = \\cH{2}\\ \\text{V}, \\quad \\cT{B = 5}\\ \\text{kHz}, \\quad \\cT{f_0 = 1}\\ \\text{kHz}"],
-        ["ans", T("2 V and 5 kHz. Four harmonics:<br>1, 2, 3 and 4 kHz")],
-      ], plot({ h: 300, x: [0, 2.6], y: [0, 12.6], xticks: [[0.2, "0.2"], 1, 2], yticks: [[10, "10"]], xlabel: "$t$ (ms)", ylabel: "$v(t)$ (V)", curves: [{ f: (t) => (frac(t) < 0.2 ? 10 : 0), cls: "s0", n: 2400 }] }), { gap: 10 })),
+        ["Variables", T("$f_0 = 1000$ pulses per second $= 1$ kHz<br>$T_0 = 1/f_0 = 1/1000$ s $= 1$ ms")],
+        ["DC value", "A_0 = \\dfrac{\\cH{A}\\,\\cT{\\tau}}{\\cT{T_0}} = \\dfrac{\\cH{10}\\ \\text{V} \\times \\cT{0.2}\\ \\text{ms}}{\\cT{1}\\ \\text{ms}} = \\cR{2\\ \\text{V}}"],
+        ["Bandwidth", "\\cT{B} = \\dfrac{1}{\\cT{\\tau}} = \\dfrac{1}{0.0002\\ \\text{s}} = 5000\\ \\text{Hz} = \\cT{5\\ \\text{kHz}}"],
+        ["Harmonics", T("The lines at 1, 2, 3 and 4 kHz are below $B$. At 5 kHz the curve of one pulse is 0, so this line has the height 0.")],
+        ["ans", T("2 V, 5 kHz, and four harmonics")],
+      ], plot({ h: 300, x: [0, 2.6], y: [0, 12.6], xticks: [[0.2, "0.2"], 1, 2], yticks: [[10, "10"]], xlabel: "$t$ (ms)", ylabel: "$v(t)$ (V)", curves: [{ f: (t) => (frac(t) < 0.2 ? 10 : 0), cls: "s0", n: 2400 }] }), { labelw: 136, gap: 16 })),
 
       inClass(3, 2, 2, practice(P4, "Practice: choose the bandwidth", "Three people need a bandwidth: (a) an engineer buys an amplifier for music, (b) a technician quickly chooses a cable for pulses of 10 µs, and (c) a regulator checks that a transmitter stays inside its licensed band. Which definition does each one use, and what is the value for (b)?", [
         ["", T("The 3 dB bandwidth: an amplifier is described by the frequencies where its power falls to one half.")],
@@ -483,9 +574,10 @@
         T("Multiply a tone at $f_m$ by a much faster cosine at $f_c$, the <b>carrier</b>. What comes out?"),
         FL([
           ["Two rules", "\\cos(a - b) = \\cos a\\cos b + \\sin a\\sin b", "\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"],
-          ["Add", T("The parts with the sines cancel. Then divide by 2:"), "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
-          ["Put in", T("With $a = 2\\pi f_ct$ and $b = 2\\pi f_mt$, the product is"), "\\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c - f_m)}t\\big) + \\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c + f_m)}t\\big)"],
-        ], { labelw: 106, gap: 14, frag: false }),
+          ["Add", "\\cos(a - b) + \\cos(a + b)", "= 2\\cos a\\cos b + " + zero("\\sin a\\sin b - \\sin a\\sin b", "= 0")],
+          ["Halve", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
+          ["Put in", T("$a = 2\\pi f_ct$ and $b = 2\\pi f_mt$, so $a - b = 2\\pi(f_c - f_m)t$. The product is"), "\\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c - f_m)}t\\big) + \\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c + f_m)}t\\big)"],
+        ], { labelw: 106, gap: 8, frag: false }),
         KEY("\\cT{f_m} \\;\\to\\; \\cT{f_c - f_m} \\;\\text{ and }\\; \\cT{f_c + f_m}\\text{, each with } \\cH{\\tfrac{1}{2}}", { tone: "ans" }),
       ], [
         W("mixer", { w: FW, h: 112, in: "tone", lo: "$\\cos(2\\pi f_c t)$", out: "$x(t)$" }),
@@ -497,20 +589,20 @@
         T("A message is a sum of tones. Each tone moves to both sides of $f_c$, so the whole spectrum moves:"),
         KEY("m(t)\\cos(2\\pi\\cT{f_c}t) \\leftrightarrow \\tfrac{1}{2}M(f - \\cT{f_c}) + \\tfrac{1}{2}M(f + \\cT{f_c})"),
         DEF([
-          ["$+f_c$", 1, "One copy around $+f_c$", "This is the part $\\tfrac{1}{2}M(f - f_c)$."],
-          ["$-f_c$", 1, "One copy around $-f_c$", "This is the part $\\tfrac{1}{2}M(f + f_c)$."],
+          ["$+f_c$", 1, "One copy around $+f_c$", "This is $\\tfrac{1}{2}M(f - f_c)$. A minus sign moves the graph to the right, as in $x(t - t_0)$."],
+          ["$-f_c$", 1, "One copy around $-f_c$", "This is $\\tfrac{1}{2}M(f + f_c)$. A plus sign moves the graph to the left."],
           ["½", 2, "Each copy has half of the height", "Each tone becomes two tones of half the size."],
         ], { gap: 12 }),
-        T("This is the <b>modulation theorem</b>. The multiplier is a <b>modulator</b>, and $f_c$ is the <b>carrier frequency</b>."),
       ], [
         mini(210, { x: [-6.4, 6.4], y: [0, 1.3], yaxis: "zero", xlabel: "$f$", pad: { l: 10, r: 40, t: 18, b: 38 }, xticks: [[0, "0"]], curves: [{ f: tri, cls: "s2", fill: "f2", n: 1200 }], labels: [[0.8, 1, "$M(f)$", "l", "c2"]] }),
         mini(216, { x: [-6.4, 6.4], y: [0, 1.3], yaxis: "zero", xlabel: "$f$", pad: { l: 10, r: 40, t: 18, b: 44 }, xticks: [[-4.5, "$-f_c$"], [0, "0"], [4.5, "$f_c$"]], curves: [{ f: (f) => 0.5 * tri(f - 4.5) + 0.5 * tri(f + 4.5), cls: "s2", fill: "f2", n: 1200 }], labels: [[0.3, 1.2, "$X(f)$", "l", "c2"]] }),
+        T("This is the <b>modulation theorem</b>. The multiplier is a <b>modulator</b>."),
       ]),
 
       concept(P5, "Sidebands and bandwidth", [
         DEF([
           ["$W$", 1, "Baseband signal: the message", "It lies around $f = 0$. $W$ is its highest frequency."],
-          ["$2W$", 1, "Bandpass signal: after the modulator", "It goes from $f_c - W$ to $f_c + W$, a band of $2W$."],
+          ["$2W$", 1, "Bandpass signal: after the modulator", "It goes from $f_c - W$ to $f_c + W$. The highest minus the lowest frequency is $(f_c + W) - (f_c - W) = 2W$."],
           ["USB", 2, "Upper sideband", "It is the part above $f_c$."],
           ["LSB", 4, "Lower sideband", "It is the part below $f_c$, the mirror image."],
         ], { gap: 9 }),
@@ -523,15 +615,16 @@
       ]),
 
       example(P5, "Example: the lines after a modulator", "$m(t) = 4\\cos(20\\pi t) + 2\\cos(50\\pi t)$, carrier $3\\cos(200\\pi t)$", "the lines of $X(f)$", [
-        ["Variables", T("$M(f)$ has half of each amplitude:<br>2 at ±10 Hz and 1 at ±25 Hz.<br>The carrier has $A = 3$ and $f_c = 100$ Hz.")],
+        ["Variables", T("Message: $20\\pi/2\\pi = 10$, $50\\pi/2\\pi = 25$ Hz<br>Carrier: $f_c = 200\\pi/2\\pi = 100$ Hz, $A = 3$")],
+        ["Halve", T("$M(f)$ has half of each amplitude: $4/2 = 2$ at ±10 Hz, and $2/2 = 1$ at ±25 Hz")],
         ["Equation", "\\cT{f = \\pm f_c \\pm f_m}", "\\cH{\\text{height of } X = \\tfrac{A}{2} \\times \\text{height of } M}"],
-        ["Substitute", "\\cT{100 \\pm 10}: \\cH{1.5 \\times 2}, \\qquad \\cT{100 \\pm 25}: \\cH{1.5 \\times 1}"],
+        ["Substitute", "\\cH{A/2 = 3/2 = 1.5}: \\;\\; \\cT{100 \\pm 10}: \\cH{1.5 \\times 2}", "\\cH{A/2 = 3/2 = 1.5}: \\;\\; \\cT{100 \\pm 25}: \\cH{1.5 \\times 1}"],
         ["Calculate", "\\cH{3}\\ \\text{at}\\ \\cT{90, 110\\ \\text{Hz}}, \\qquad \\cH{1.5}\\ \\text{at}\\ \\cT{75, 125\\ \\text{Hz}}"],
-        ["ans", T("Four lines at positive $f$, and the same at negative $f$. The bandwidth is 125 − 75 = 50 Hz.")],
+        ["ans", T("Four lines, and the same at negative $f$. The bandwidth is 125 − 75 = 50 Hz.")],
       ], [
         lineFig([[-25, 1], [-10, 2], [10, 2], [25, 1]], { h: 206, x: [-33, 33], name: "$M(f)$" }),
         lineFig([[75, 1.5], [90, 3], [110, 3], [125, 1.5]], { h: 216, x: [66, 134], name: "$X(f)$, positive side" }),
-      ], { show: [[1, 4]] , gap: 10 }),
+      ], { show: [[1, 5]] , gap: 8 }),
 
       concept(P5, "A filter multiplies the spectrum", [
         KEY("Y(f) = \\cR{H(f)}\\,X(f)"),
@@ -552,10 +645,9 @@
       })()),
 
       inClass(4, 1, 2, practice(P5, "Practice: find the carrier of an unknown transmitter", "An engineer knows the message $m(t)$ of a small transmitter. Its two-sided spectrum is the upper figure. The lower figure shows the positive side of the transmitted spectrum. Find the frequency and the amplitude of the carrier, and the bandwidth of the transmitted signal.", [
-        ["Variables", T("$M(f)$: 2 at ±1 kHz, 1 at ±3 kHz")],
-        ["Equation", "\\cT{f = f_c \\pm f_m}, \\qquad \\cT{B = 2W}", "\\cH{\\text{height of } X = \\tfrac{A}{2} \\times \\text{height of } M}"],
-        ["Substitute", "\\cT{f_c} = \\dfrac{19 + 21}{2}, \\quad \\cH{\\dfrac{A}{2} \\times 2 = 5}, \\quad \\cT{B} = 2 \\times 3"],
-        ["Calculate", "\\cT{f_c = 20}\\ \\text{kHz}, \\quad \\cH{A = 5}, \\quad \\cT{B = 6}\\ \\text{kHz}"],
+        ["Carrier", T("The lines at 19 and 21 kHz come from ±1 kHz. The carrier is in the middle:"), "\\cT{f_c} = (19 + 21)/2 = \\cT{20}\\ \\text{kHz}"],
+        ["Amplitude", T("The lines of 2 are now 5. The factor is $A/2$:"), "\\cH{\\tfrac{A}{2} \\times 2 = 5}, \\;\\; \\text{so } \\cH{A = 5}"],
+        ["Bandwidth", T("The highest line of the message is $W = 3$ kHz:"), "\\cT{B} = 2W = 2 \\times 3 = \\cT{6}\\ \\text{kHz}"],
         ["ans", T("$f_c = 20$ kHz, $A = 5$, $B = 6$ kHz")],
       ], [
         lineFig([[-3, 1], [-1, 2], [1, 2], [3, 1]], { h: 176, x: [-4.2, 4.2], unit: "kHz", name: "$M(f)$", t: 66 }),
@@ -581,6 +673,7 @@
           ["$\\Delta f$", 1, "Frequency resolution", "The gap between two lines of the FFT"],
           ["$T_w$", 1, "A longer window", "The lines are closer, but the display is slower."],
         ], { gap: 10 }),
+        T("Example: $N = 1000$ samples, $f_s = 5000$ per second. Then $T_w = 1000/5000 = 0.2$ s, and $\\Delta f = 1/0.2 = 5$ Hz."),
       ], [
         plot({ h: 216, x: [0, 4.4], y: [-1.3, 1.8], xticks: [[0, "0"], [4, "$T_w$"]], yticks: [], grid: false, xlabel: "$t$", pad: { l: 24, r: 60, t: 20, b: 42 }, curves: [{ f: (t) => sin(PI * t), x: [0, 4], cls: "sd pl-dash pl-thin" }], stems: [Object.assign({ cls: "1" }, samples(20, (t) => sin(PI * t), 0.2))], spans: [[0, 4, 1.45, 1, ""]], labels: [[2, 1.5, "$N$ samples", "b", "c1"]] }),
         plot({ h: 216, x: [0, 6.4], y: [0, 1.5], xticks: [[0, "0"], [1, "$\\Delta f$"], [2, "$2\\Delta f$"], [4, "$4\\Delta f$"]], yticks: [], grid: false, xlabel: "$f$", pad: { l: 24, r: 60, t: 20, b: 42 }, stems: [{ x: [2, 4, 6], y: [1, 0.35, 0.2], cls: "2", arrow: true }], curves: comb([[1, 0.05], [3, 0.05], [5, 0.05]]), spans: [[2, 3, 0.62, 1, ""]], labels: [[3.12, 0.64, "$1/T_w$", "l", "c1"]] }),
@@ -620,7 +713,7 @@
           ], { gap: 8 }),
         ], [
           DEF([
-            ["5", 1, "Bandwidth", "A pulse needs about $1/\\tau$. Say which definition you use."],
+            ["5", 1, "Bandwidth", "$B = f_H - f_L$, on the positive side. A pulse needs about $1/\\tau$: say which definition you use."],
             ["6", 1, "Carrier", "A carrier moves the spectrum to $\\pm f_c$. The bandwidth becomes $2W$."],
             ["7", 3, "Filter", "A filter multiplies each line of the spectrum by its gain."],
             ["8", 0, "Instruments", "The lines of an FFT are $1/T_w$ apart. A long window separates close lines."],
@@ -637,7 +730,7 @@
           KEY("X(f) = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi\\cT{f}t}\\,dt"),
           KEY("\\text{one pulse: } X(f) = \\cH{A}\\cT{\\tau}\\,\\sinc(f\\cT{\\tau})"),
           KEY("\\sinc(x) = \\dfrac{\\sin(\\pi x)}{\\pi x}"),
-          KEY("\\text{pulse: } \\cT{B \\approx 1/\\tau}"),
+          KEY("\\cT{B} = \\cT{f_H} - \\cT{f_L}, \\qquad \\text{pulse: } \\cT{B \\approx 1/\\tau}"),
         ]] },
 
       { kind: "formulas", part: P7, title: "Key formulas (2)",
@@ -662,8 +755,8 @@
           ["Fourier series, Fourier transform", "the spectrum of a signal that repeats, and of a signal that happens once"],
           ["sinc function", "$\\sin(\\pi x)/(\\pi x)$: the shape of the spectrum of a rectangular pulse"],
           ["impulse $\\delta(t)$", "a pulse with the width 0 and the area 1"],
-          ["first-null bandwidth", "the band up to the first zero of the spectrum, $1/\\tau$ for a pulse"],
-          ["occupied bandwidth", "the band that holds 99% of the energy or power"],
+          ["bandwidth $B$", "the highest minus the lowest frequency of a signal, for $f \\ge 0$"],
+          ["first-null, occupied bandwidth", "up to the first zero ($1/\\tau$ for a pulse), and with 99% of the energy"],
           ["baseband and bandpass", "a spectrum around $f = 0$, and a spectrum around $\\pm f_c$"],
           ["sideband", "the part of a modulated spectrum above or below $f_c$"],
         ], { full: true, widths: [400, null] })] },
@@ -706,7 +799,7 @@
           "A distance sensor sends pulses of 20 µs through a cable that passes frequencies up to 60 kHz. The company now wants pulses that are four times shorter. Show with the first-null bandwidth that this does not work with the same cable. Then give two ways to solve the problem, with one disadvantage of each way.",
           "A radio station multiplies a voice with frequencies up to 3 kHz by a carrier at 1000 kHz. Draw the spectrum before and after the modulator (positive side), and mark the band of the transmitted signal. Can a second station use the carrier 1004 kHz at the same place?",
         ], [
-          "Now $1/(20\\ \\text{µs}) = 50$ kHz, which fits into 60 kHz. A pulse of 5 µs needs $1/(5\\ \\text{µs}) = 200$ kHz. Way 1: a cable with a wider band, for example a coaxial cable, but it costs more. Way 2: a longer pulse, at least $1/(60\\ \\text{kHz}) = 16.7$ µs, but this is almost the old pulse.",
+          "Now $1/(20\\ \\text{µs}) = 50$ kHz, which fits into 60 kHz. A pulse of 5 µs needs $1/(5\\ \\text{µs}) = 200$ kHz.<br>Way 1: a cable with a wider band, for example a coaxial cable, but it costs more.<br>Way 2: a longer pulse, at least $1/(60\\ \\text{kHz}) = 16.7$ µs, but this is almost the old pulse.",
           "Before: from 0 to 3 kHz. After: one sideband on each side of 1000 kHz, from 997 to 1003 kHz, a band of 6 kHz. No: the second station needs 1001 to 1007 kHz, so the two bands overlap from 1001 to 1003 kHz.",
         ]),
 
@@ -722,7 +815,7 @@
       ], [
         mini(206, { x: [0, 2], y: [-4.6, 7.4], curves: [{ f: (t) => 4 * cos(TAU * t) * cos(3 * TAU * t), cls: "s2", fill: "f2", n: 900 }, { f: () => 0, n: 2, cls: "s3" }], labels: [[0.08, 7.6, "$4\\cos\\theta\\cos 3\\theta$: <span class='c3'>average 0</span>", "tl"]] }),
         mini(206, { x: [0, 2], y: [-1, 9.6], curves: [{ f: (t) => 6 * cos(3 * TAU * t) ** 2, cls: "s2", fill: "f2", n: 900 }, { f: () => 3, n: 2, cls: "s3" }], labels: [[0.08, 9.8, "$6\\cos^2 3\\theta$: <span class='c3'>average 3</span>", "tl"]] }),
-      ], { gap: 10, show: [[0, 2], [1, 3]] })),
+      ], { gap: 14, show: [[0, 2], [1, 3]] })),
 
       home(P2, false, example(P2, "Example: the voltage of a simple inverter", "A simple inverter makes a square wave of <b class='c2'>±310 V</b> at <b class='c1'>50 Hz</b>.", "the first three harmonics", [
         ["Variables", T("$A = 310$ V, $f_0 = 50$ Hz, $n = 1, 3, 5$")],
@@ -745,7 +838,7 @@
       ], [
         lineFig([[0, 3, "3"], [1, 3.82, "3.82"], [3, 1.27, "1.27"]], { h: 204, x: [0, 5.6], unit: "kHz", name: "Amplitude (V)" }),
         plot({ h: 196, x: [0, 2.2], y: [0, 9], xticks: [0, 1, 2], yticks: [[3, "3"], [6, "6"]], xlabel: "$t$ (ms)", ylabel: "the wave (V)", pad: { l: 40, r: 88, t: 24, b: 42 }, curves: [{ f: (t) => 3 + 3 * square(t), cls: "s0", n: 2400 }, { f: () => 3, n: 2, cls: "s3 pl-dash" }] }),
-      ], { gap: 7, show: [[1, 5]] })),
+      ], { gap: 15, show: [[1, 5]] })),
 
       home(P3, false, example(P3, "Example: numbers in Euler's formula", "The angle is $\\theta = 60^\\circ$.", "$e^{j\\theta}$, $e^{-j\\theta}$, and half of their sum", [
         ["$+60^\\circ$", "e^{j60^\\circ} = \\cos 60^\\circ + j\\sin 60^\\circ = 0.5 + j0.866"],
@@ -766,7 +859,7 @@
       ], [
         plot({ h: 180, x: [-5, 5], y: [0, 7], xticks: [-2, 0, 2], yticks: [], yaxis: "zero", xlabel: "$t$ (ms)", ylabel: "$x(t)$ (V)", pad: { l: 14, r: 88, t: 24, b: 42 }, curves: [{ f: (t) => 5 * box(4)(t), cls: "s0", n: 2400 }], labels: [[2.3, 5, "5", "l", "c2"]] }),
         plot({ h: 236, x: [-620, 620], y: [-6, 27], xticks: [[-250, "−250"], [0, "0"], [250, "250"], [500, "500"]], yticks: [], yaxis: "zero", xlabel: "$f$ (Hz)", ylabel: "$X(f)$ (mV/Hz)", pad: { l: 14, r: 88, t: 28, b: 42 }, curves: [{ f: (f) => 20 * sinc(f / 250), cls: "s2", fill: "f2", n: 900 }], dots: [[0, 20, "f2 s2"], [125, 12.73, "f2 s2"], [250, 0, "fb s1"]], labels: [[150, 14, "12.7", "l", "c2"]] }),
-      ], { gap: 10, show: [[1, 4]] })),
+      ], { gap: 13, show: [[1, 4]] })),
 
       home(P3, true, example(P3, "Example: a pulse that does not disturb 400 Hz", "A sensor on a cable works at <b class='c1'>400 Hz</b>. A test pulse of <b class='c2'>6 V</b> on this cable must have nothing at 400 Hz.", "the two shortest widths", [
         ["Idea", T("The spectrum must be 0 at 400 Hz. Its zeros are at $1/\\tau$, $2/\\tau$, $3/\\tau$ and so on.")],
@@ -775,7 +868,7 @@
         ["Compare", T("The longer pulse is stronger: $X(0)$ is 30, not 15 mV/Hz. But its band is only half as wide.")],
         ["ans", T("2.5 ms or 5 ms")],
       ], [[2.5, "$\\tau = 2.5$ ms: the first zero"], [5, "$\\tau = 5$ ms: the second zero"]].map(([tau, name]) =>
-        plot({ h: 196, x: [0, 900], y: [-8, 44], xticks: [[400, "400"], [800, "800"]], yticks: [], grid: false, xlabel: "$f$ (Hz)", ylabel: name, pad: { l: 14, r: 88, t: 24, b: 42 }, curves: [{ f: (f) => 6 * tau * sinc(f * tau / 1000), cls: "s2", fill: "f2", n: 900 }], dots: [[400, 0, "fb s1"]] })), { gap: 11, show: [[0, 2], [1, 3]] })),
+        plot({ h: 196, x: [0, 900], y: [-8, 44], xticks: [[400, "400"], [800, "800"]], yticks: [], grid: false, xlabel: "$f$ (Hz)", ylabel: name, pad: { l: 14, r: 88, t: 24, b: 42 }, curves: [{ f: (f) => 6 * tau * sinc(f * tau / 1000), cls: "s2", fill: "f2", n: 900 }], dots: [[400, 0, "fb s1"]] })), { gap: 13, show: [[0, 2], [1, 3]] })),
 
       home(P3, false, example(P3, "Example: a vibration that nobody can hear", "The vibration of a pump has lines at <b class='c1'>20 Hz</b> and <b class='c1'>45 Hz</b>, too low to hear well. An engineer plays a recording of 5 minutes <b class='c1'>10 times faster</b>.", "the new lines and the new length", [
         ["Variables", T("$a = 10$, and $5 \\times 60 = 300$ s")],
@@ -793,7 +886,7 @@
         ["500 Hz", "180/360 = 0.5 \\;\\to\\; \\cS{t_0} = 0.5/500 = \\cS{1}\\ \\text{ms}"],
         ["Compare", T("The delay is the same. Only the frequencies are different, so the angles are different.")],
         ["ans", T("No: all tones have a delay of 1 ms.")],
-      ], plot({ h: 300, x: [0, 640], y: [-230, 60], xticks: [[200, "200"], [500, "500"]], yticks: [[-180, "−180°"], [-72, "−72°"]], xlabel: "$f$ (Hz)", ylabel: "phase change", pad: { l: 74, r: 88, t: 30, b: 42 }, curves: [{ f: (f) => -0.36 * f, cls: "s4", n: 2 }], dots: [[200, -72, "f4 s4"], [500, -180, "f4 s4"]] }), { gap: 9 })),
+      ], plot({ h: 300, x: [0, 640], y: [-230, 60], xticks: [[200, "200"], [500, "500"]], yticks: [[-180, "−180°"], [-72, "−72°"]], xlabel: "$f$ (Hz)", ylabel: "phase change", pad: { l: 74, r: 88, t: 30, b: 42 }, curves: [{ f: (f) => -0.36 * f, cls: "s4", n: 2 }], dots: [[200, -72, "f4 s4"], [500, -180, "f4 s4"]] }), { gap: 16 })),
 
       home(P4, false, example(P4, "Example: three pulses and three cables", "Three systems send pulses of <b class='c1'>50 µs</b>, <b class='c1'>4 µs</b> and <b class='c1'>0.5 µs</b>. In the store, there are cables for <b class='c1'>30 kHz</b>, <b class='c1'>500 kHz</b> and <b class='c1'>5 MHz</b>. A cable with a wider band costs more.", "a cable for each pulse", [
         ["Equation", "\\text{first-null bandwidth: } \\; \\cT{B} = 1/\\cT{\\tau}"],
@@ -802,7 +895,7 @@
         ["0.5 µs", "1/(0.5 \\times 10^{-6}) = \\cT{2}\\ \\text{MHz} \\;\\to\\; 5\\ \\text{MHz}"],
         ["Compare", T("Each cable must pass at least the first-null bandwidth. A wider one works too, but it costs more.")],
         ["ans", T("30 kHz, 500 kHz and 5 MHz")],
-      ], [2, 1, 0.5].map((tau) => pair(116, { x: [-1.6, 1.6], y: [-0.1, 1.4], yaxis: "zero", curves: [{ f: box(tau), cls: "s0", n: 2400 }] }, { x: [0, 4.4], y: [0, 1.3], curves: [{ f: (f) => abs(sinc(f * tau)), cls: "s2", fill: "f2", n: 900 }], dots: [[1 / tau, 0, "fb s1"]] })), { labelw: 112, gap: 8 })),
+      ], [2, 1, 0.5].map((tau) => pair(116, { x: [-1.6, 1.6], y: [-0.1, 1.4], yaxis: "zero", curves: [{ f: box(tau), cls: "s0", n: 2400 }] }, { x: [0, 4.4], y: [0, 1.3], curves: [{ f: (f) => abs(sinc(f * tau)), cls: "s2", fill: "f2", n: 900 }], dots: [[1 / tau, 0, "fb s1"]] })), { labelw: 112, gap: 11 })),
 
       home(P4, true, example(P4, "Example: find the pulses with two instruments", "A sensor sends <b class='c1'>500 pulses per second</b>. A DC voltmeter shows <b class='c2'>2 V</b>. A spectrum analyser shows the first zero at <b class='c1'>2 kHz</b>.", "width and height", [
         ["Width", T("The first zero is at $1/\\tau$:"), "\\cT{\\tau} = 1/2000 = \\cT{0.5}\\ \\text{ms}"],
@@ -813,7 +906,7 @@
       ], [
         plot({ h: 186, x: [0, 4.9], y: [0, 11.5], xticks: [0, 2, 4], yticks: [[2, "2"], [8, "8"]], xlabel: "$t$ (ms)", ylabel: "the pulses (V)", pad: { l: 40, r: 88, t: 24, b: 42 }, curves: [{ f: (t) => (t % 2 < 0.5 ? 8 : 0), cls: "s0", n: 2400 }, { f: () => 2, n: 2, cls: "s3 pl-dash" }] }),
         plot({ h: 186, x: [0, 4.4], y: [-0.28, 1.5], xticks: [[2, "2"], [4, "4"]], yticks: [], grid: false, xlabel: "$f$ (kHz)", ylabel: "the lines", pad: { l: 40, r: 102, t: 24, b: 42 }, curves: [{ f: (f) => sinc(f / 2), cls: "sd pl-dash pl-thin", n: 900 }].concat(comb(range(0, 4, 0.5).map((f) => [f, sinc(f / 2)])).map((c) => Object.assign(c, { cls: "s2" }))), dots: [[2, 0, "fb s1"]] }),
-      ], { gap: 8, show: [[0, 3]] })),
+      ], { gap: 15, show: [[0, 3]] })),
 
       home(P5, false, example(P5, "Example: from the impulses back to the signal", "$X(f)$ has impulses of <b class='c2'>3</b> at 0, <b class='c2'>2.5</b> at <b class='c1'>±60 Hz</b> and <b class='c2'>1</b> at <b class='c1'>±180 Hz</b>. All phases are 0.", "$x(t)$, and its largest value", [
         ["At 0", T("One impulse at 0 is a constant: 3.")],
@@ -845,7 +938,7 @@
       ], [
         lineFig([[-11, 2, "2"], [-9, 2, "2"], [9, 2, "2"], [11, 2, "2"]], { h: 186, x: [-16, 16], unit: "kHz", name: "After the first modulator", t: 66, ticks: [[-10, "−10"], [0, "0"], [10, "10"]] }),
         lineFig([[89, 1, "1"], [91, 1, "1"], [109, 1, "1"], [111, 1, "1"]], { h: 186, x: [84, 116], unit: "kHz", name: "After the second modulator", t: 66, ticks: [90, 100, 110] }),
-      ], { gap: 8, show: [[0, 2], [1, 3]] })),
+      ], { gap: 16, show: [[0, 2], [1, 3]] })),
 
       home(P5, true, example(P5, "Example: two filters one after the other", "A voltage of <b class='c2'>10 V</b> at 50 Hz has a disturbance of <b class='c2'>4 V</b> at 250 Hz. A filter has the gain <b class='c3'>1</b> at 50 Hz and <b class='c3'>0.25</b> at 250 Hz.", "the disturbance", [
         ["Before", "4/10 = 0.4 = 40\\%\\ \\text{of the voltage}"],
@@ -860,7 +953,7 @@
         ["Calculate", "\\cT{T_w} = \\dfrac{1}{0.5} = \\cT{2}\\ \\text{s}"],
         ["Cycles", T("In 2 s, the grid makes $50 \\times 2 = 100$ cycles.")],
         ["ans", T("At least 2 s. So the display is slow: each new picture needs 2 s of samples.")],
-      ], lineFig([[50, 1, ""], [50.5, 0.75, ""]], { h: 290, x: [49.2, 51.2], name: "What the display must show", t: 60 }), { gap: 11 })),
+      ], lineFig([[50, 1, ""], [50.5, 0.75, ""]], { h: 290, x: [49.2, 51.2], name: "What the display must show", t: 60 }), { gap: 16 })),
 
       home(P6, true, example(P6, "Example: the memory is too small", "An instrument stores <b class='c1'>5000 samples</b> and takes <b class='c1'>10 000 samples per second</b>. It cannot separate 50 Hz and 51 Hz.", "what to change", [
         ["Window", "\\cT{T_w} = \\dfrac{N}{f_s} = \\dfrac{5000}{10\\,000} = \\cT{0.5}\\ \\text{s}"],
@@ -871,7 +964,7 @@
       ], [
         lineFig([[50, 1, ""]], { h: 176, x: [45, 55], name: "Lines 2 Hz apart", t: 48, ticks: [46, 48, 50, 52, 54] }),
         lineFig([[50, 1, ""], [51, 0.8, ""]], { h: 176, x: [45, 55], name: "Lines 1 Hz apart", t: 48, ticks: [46, 48, 50, 51, 53] }),
-      ], { gap: 4, show: [[1, 5]] })),
+      ], { gap: 16, show: [[1, 5]] })),
 
       home(P6, true, example(P6, "Example: find the mistakes", "A student writes: (a) a periodic current has a continuous spectrum, (b) one lightning surge has a continuous spectrum, (c) a pulse of double height needs double bandwidth, and (d) an FFT with a longer window has lines farther apart. Which statements are wrong?", null, [
         ["", T("Wrong: a periodic signal has lines at $nf_0$ only.")],

@@ -1,5 +1,5 @@
 /* Chapter 9 - Noise and Digital Modulation
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = height (voltage, power, noise, SNR, energy), blue = time, frequency, bandwidth and rates,
    purple = phase, green = result. So ASK is orange, FSK is blue and PSK is purple.
    One letter, one meaning: k = Boltzmann's constant, n = bits per symbol, M = number of symbols, L = bits in a block,
@@ -60,7 +60,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "09", week: 10, title: "Noise and Digital Modulation", pt: 18,
+    id: "09", week: 10, title: "Noise and Digital Modulation", pt: 16,
     slides: [
 
       /* ---------------- 1. Noise ---------------- */
@@ -515,6 +515,22 @@
           labels: [[0.53, 1.0, "$\\alpha = 0$", "l", "dim"], [0.66, 0.4, "$\\alpha = 1$", "bl", "c2"], [0.42, 0.14, "0.35", "r", "c1"]] }),
         T("Each slope passes half of the height at $f_c \\pm R_s/2$. So the width there is $R_s$, for every $\\alpha$."),
       ]),
+
+      { kind: "concept", part: P4, title: "One rule for every bandwidth",
+        blocks: [
+          T("The formulas look different, but the rule is always the same: $B = f_H - f_L$, the highest frequency minus the lowest one, on the positive side."),
+          TB(["Signal", "Lowest $f_L$", "Highest $f_H$", "Bandwidth", "Where the band ends"], [
+            ["Pulse, width $\\tau$", "0", "$1/\\tau$", "<b class='c1'>$1/\\tau$</b>", "First zero, at $1/\\tau$"],
+            ["PCM (smallest)", "0", "$R_b/2$", "<b class='c1'>$R_b/2$</b>", "The fastest bits: 1 0 1 0"],
+            ["AM and DSB-SC", "$f_c - W$", "$f_c + W$", "<b class='c1'>$2W$</b>", "End of the message"],
+            ["SSB (upper)", "$f_c$", "$f_c + W$", "<b class='c1'>$W$</b>", "One sideband only"],
+            ["FM", "$f_c - (\\Delta f + f_m)$", "$f_c + (\\Delta f + f_m)$", "<b class='c1'>$2(\\Delta f + f_m)$</b>", "About 98% of the power"],
+            ["ASK and BPSK", "$f_c - R_b$", "$f_c + R_b$", "<b class='c1'>$2R_b$</b>", "First zeros beside $f_c$"],
+            ["Raised cosine", "$f_c - (1 + \\alpha)R_s/2$", "$f_c + (1 + \\alpha)R_s/2$", "<b class='c1'>$(1 + \\alpha)R_s$</b>", "The filter stops the rest"],
+          ], { full: true, widths: [236, 214, 214, 156, 300] }),
+          T("Without a carrier (the first two), the band starts at 0. A carrier moves the spectrum to $f_c$, and then both sides count. So $B$ is two times as large. Only SSB sends one side alone."),
+          T("$W$ and $f_m$: highest message frequency, $\\Delta f$: deviation, $R_b$: bit rate, $R_s$: symbol rate, $\\alpha$: roll-off", { dim: true }),
+        ] },
 
       { kind: "visual", part: P4, title: "No pulse disturbs the others",
         blocks: [

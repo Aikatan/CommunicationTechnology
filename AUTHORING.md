@@ -21,15 +21,19 @@ measurable ones; read the others before writing a slide.
 
 ## Chapter pattern (always this order)
 1. Cover (automatic): chapter title and section list. No learning-objectives slide.
-2. For each section: Concept → Illustration (figure or widget) → Example → Practice.
+2. For each section: Concept → Illustration (figure or widget) → Example. The practices stand together in 2 to 4 sessions
+   of two problems (`inClass(session, problem, 2, practice(...))`), each session at the end of a section.
+   The part before the review has 50 to 100 slides; one class covers about 75.
 3. End block, before Homework: Summary → Key formulas → Key terms → Review questions.
-4. Homework is the last slide.
+4. Homework: at most 6 problems, about 55 minutes in total.
+5. "Examples to review at home" (`home(topic, harder, solved(...))`): worked problems that use only what the lecture part
+   teaches. Ch09 to Ch12 do not have this part yet; their homework is still last.
 
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
 
 ## Compact layout (every chapter, 2026-12-24)
-`pt: 18` in `registerChapter` sets the content of a chapter to 18 pt (25.2 px); the title stays 28 pt.
+`pt: 16` in `registerChapter` sets the content of a chapter to 16 pt (22.4 px), and `pt: 18` to 18 pt (25.2 px); the title stays 28 pt.
 All chapters use it with the blocks below. Where this part and the rules above or below it differ, this part wins.
 - Text 60 : figure 40 on every slide with a figure: `colw: [652, 434]`, 24 pt between them, figures 434 px wide.
 - `PB(given, find)`: the problem band. An example has a Find box. A practice has full sentences only:

@@ -1,5 +1,5 @@
 /* Chapter 10 - Radio Wave Propagation
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = power and gain, blue = distance, height above ground, wavelength and frequency (and the direct wave),
    purple = phase and shift (and the reflected wave), green = result (and the sum of the waves).
    One letter, one meaning: S = power density, P_min = sensitivity of the receiver, M = link margin, L = a loss in dB,
@@ -46,7 +46,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "10", week: 11, title: "Radio Wave Propagation", pt: 18,
+    id: "10", week: 11, title: "Radio Wave Propagation", pt: 16,
     slides: [
 
       /* ---------------- 1. Antennas and radiated power ---------------- */

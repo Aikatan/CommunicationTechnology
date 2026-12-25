@@ -1,5 +1,5 @@
 /* Chapter 11 - Transmission Lines and Microwave Links
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure.
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure.
    Colours: orange = voltage, power, gain, loss, and the radius of the Fresnel zone; blue = frequency, wavelength,
    length, distance, height above the ground (as in Chapter 10);
    purple = the reflected wave; green = the load, a result.
@@ -48,7 +48,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "11", week: 12, title: "Transmission Lines and Microwave Links", pt: 18,
+    id: "11", week: 12, title: "Transmission Lines and Microwave Links", pt: 16,
     slides: [
 
       /* ---------------- 1. Transmission lines ---------------- */

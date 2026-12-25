@@ -1,5 +1,5 @@
 /* Chapter 4 - Amplitude Modulation
-   The look of Chapters 1 to 3: content 18 pt, text 60 : figure 40 on every slide with a figure
+   The look of Chapters 1 to 3: content 16 pt, text 60 : figure 40 on every slide with a figure
    (the power line carrier link has the picture in the wide column; the figures with sliders are full width).
    Colours: orange = height (voltage, power), blue = time, frequency and bandwidth, purple = phase, green = result.
    In the graphs: black = message, blue = AM signal, orange = envelope and spectral lines, green = output of the receiver.
@@ -73,7 +73,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "04", week: 4, title: "Amplitude Modulation", pt: 18,
+    id: "04", week: 4, title: "Amplitude Modulation", pt: 16,
     slides: [
       /* ---------------- 1. The AM signal ---------------- */
       divider(P1, { curves: amLines(0.55, 1, 12) }),
@@ -154,7 +154,7 @@
           ["Lowest", T("The cosine is −1:"), "\\cH{A_{\\min}} = A_c - A_m"],
           ["Add", T("$A_m$ cancels:"), "\\cH{A_{\\max} + A_{\\min}} = 2A_c"],
           ["Subtract", T("$A_c$ cancels:"), "\\cH{A_{\\max} - A_{\\min}} = 2A_m"],
-        ], { labelw: 108, gap: 5, frag: false }),
+        ], { labelw: 108, gap: 11, frag: false }),
         KEY("\\cH{\\mu} = \\dfrac{A_m}{A_c} = \\dfrac{2A_m}{2A_c} = \\dfrac{\\cH{A_{\\max} - A_{\\min}}}{\\cH{A_{\\max} + A_{\\min}}}", { tone: "ans" }),
       ], [
         plot({ h: 330, y: [-1.7, 1.95], x: [0, 3.35], xticks: [], yticks: [], grid: false, xlabel: "$t$", ylabel: "$s(t)$", pad: { l: 14, r: 40, t: 24, b: 10 },
@@ -179,7 +179,7 @@
         ["ans", T("$s(t) = 30[1 + 0.6\\cos(4000\\pi t)]$<br>$\\times \\cos(1\\,800\\,000\\pi t)$ V<br>Not distorted, because $\\mu < 1$")],
       ], [plot({ h: 300, x: [0, 1], y: [-54, 62], xticks: [0, 0.5, 1], yticks: [[-48, "−48"], [-12, "−12"], [12, "12"], [48, "48"]], xlabel: "$t$ (ms)", ylabel: "$s(t)$ (V)", grid: false,
         curves: [{ f: (t) => 30 * am(0.6, 14)(2 * t), cls: "s1 pl-thin", n: 3000 }, { f: (t) => 30 * env(0.6)(2 * t), cls: "s2 pl-dash" }, { f: (t) => -30 * env(0.6)(2 * t), cls: "s2 pl-dash" }] }),
-      T("The peaks are 30 + 18 = 48 V<br>and 30 − 18 = 12 V.")], { gap: 9, show: [[0, 5], [1, 5]] }),
+      T("The peaks are 30 + 18 = 48 V<br>and 30 − 18 = 12 V.")], { gap: 16, show: [[0, 5], [1, 5]] }),
 
       example(P1, "Example: read an oscilloscope", "The screen shows peak-to-peak voltages: at most <b class='c2'>36 V</b>, at least <b class='c2'>12 V</b>.", "$\\mu$, $A_c$ and $A_m$", [
         ["Variables", T("A peak is half of the peak-to-peak value:<br>$A_{\\max} = 18$ V, $A_{\\min} = 6$ V")],
@@ -258,7 +258,7 @@
         ["Needed", "\\cH{A_m} = \\mu A_c = 0.8 \\times 30 = \\cH{24}\\ \\text{V}"],
         ["ans", T("$30[1 + 0.667\\cos(4000\\pi t)]$<br>$\\times \\cos(243 \\times 10^6\\pi t)$ V. Needed: 24 V")],
       ], plot({ h: 330, x: [0, 1], y: [-60, 60], xticks: Array.from({ length: 11 }, (_, k) => [k / 10, ""]), yticks: Array.from({ length: 13 }, (_, k) => [10 * k - 60, ""]), xlabel: "$t$", pad: { l: 14, r: 42, t: 20, b: 14 },
-        curves: [{ f: (t) => 30 + 20 * cos(2 * TAU * t), cls: "s1", fill: "f1" }, { f: (t) => -30 - 20 * cos(2 * TAU * t), cls: "s1", fill: "f1" }] }), { gap: 7 })),
+        curves: [{ f: (t) => 30 + 20 * cos(2 * TAU * t), cls: "s1", fill: "f1" }, { f: (t) => -30 - 20 * cos(2 * TAU * t), cls: "s1", fill: "f1" }] }), { gap: 11 })),
 
       inClass(1, 2, 2, practice(P2, "Practice: an unknown station", "An inspector measures the signal of a radio station near a border. The spectrum analyser shows the three lines in the figure. The licence allows frequencies up to 4.5 kHz away from the carrier. Find the modulation index and the bandwidth, and write the equation. Does the station keep to its licence?", [
         ["Read", T("$A_c = 40$ V at 1206 kHz<br>Side lines: 14 V at 1201 and 1211 kHz")],
@@ -315,12 +315,13 @@
 
       example(P3, "Example: the power in an antenna", "A carrier of <b class='c2'>60 V</b> and a tone of <b class='c2'>45 V</b>, in an antenna of <b>50 Ω</b>", "$P_T$ and $\\eta$", [
         ["Variables", T("$A_c = 60$ V, $A_m = 45$ V, $R = 50$ Ω")],
-        ["Equation", "\\cH{\\mu} = \\dfrac{A_m}{A_c}, \\;\\; \\cH{P_c} = \\dfrac{A_c^2}{2R}, \\;\\; \\cR{P_T} = \\cH{P_c}\\left(1 + \\dfrac{\\cH{\\mu^2}}{2}\\right)"],
-        ["Substitute", "\\cH{\\mu} = \\dfrac{45}{60} = \\cH{0.75}, \\qquad \\cH{P_c} = \\dfrac{60^2}{2 \\times 50} = \\cH{36}\\ \\text{W}"],
-        ["Calculate", "\\cR{P_T} = 36\\left(1 + \\dfrac{0.75^2}{2}\\right) = 36 \\times 1.281", "\\cR{P_T = 46.1}\\ \\text{W}, \\qquad \\cR{\\eta} = \\dfrac{46.1 - 36}{46.1} = \\cR{0.22}"],
-        ["ans", T("46.1 W, but only 10.1 W (22%) carries the message.")],
+        ["Index", "\\cH{\\mu} = \\dfrac{A_m}{A_c} = \\dfrac{45}{60} = \\cH{0.75}, \\qquad \\cH{\\mu^2} = 0.5625"],
+        ["Carrier", "\\cH{P_c} = \\dfrac{A_c^2}{2R} = \\dfrac{60^2}{2 \\times 50} = \\dfrac{3600}{100} = \\cH{36}\\ \\text{W}"],
+        ["Total", "\\cR{P_T} = \\cH{P_c}\\left(1 + \\dfrac{\\cH{\\mu^2}}{2}\\right) = 36 \\times 1.281 = \\cR{46.1}\\ \\text{W}"],
+        ["Efficiency", "\\cR{\\eta} = \\dfrac{\\cH{\\mu^2}}{2 + \\cH{\\mu^2}} = \\dfrac{0.5625}{2.5625} = \\cR{0.22}"],
+        ["ans", T("46.1 W, but only $46.1 - 36 = 10.1$ W (22%) carries the message.")],
       ], plot({ h: 320, x: [0.3, 3.7], y: [0, 43], xticks: [[1, "LSB"], [2, "carrier"], [3, "USB"]], yticks: [], grid: false, ylabel: "Power (W)", xaxis: "bottom", pad: { l: 20, r: 40, t: 46, b: 42 },
-        curves: [[1, 5.0625], [2, 36], [3, 5.0625]].map(([x, v]) => ({ f: () => v, x: [x - 0.32, x + 0.32], cls: "s2", fill: "f2", n: 2 })), labels: [[1, 5.6, "5.06", "b", "c2"], [2, 36.4, "36", "b", "c2"], [3, 5.6, "5.06", "b", "c2"]] }), { gap: 12, show: [[0, 4]] }),
+        curves: [[1, 5.0625], [2, 36], [3, 5.0625]].map(([x, v]) => ({ f: () => v, x: [x - 0.32, x + 0.32], cls: "s2", fill: "f2", n: 2 })), labels: [[1, 5.6, "5.06", "b", "c2"], [2, 36.4, "36", "b", "c2"], [3, 5.6, "5.06", "b", "c2"]] }), { gap: 16, show: [[0, 4]] }),
 
       example(P3, "Example: the largest message for a power limit", "A carrier of <b class='c2'>40 V</b> in <b>50 Ω</b>. The amplifier gives at most <b class='c2'>19 W</b>.", "the largest $\\mu$ and $A_m$", [
         ["Carrier", "\\cH{P_c} = \\dfrac{A_c^2}{2R} = \\dfrac{40^2}{2 \\times 50} = \\cH{16}\\ \\text{W}"],
@@ -331,23 +332,24 @@
         ["Message", "\\cH{A_m} = \\cH{\\mu}A_c = 0.612 \\times 40 = \\cH{24.5}\\ \\text{V}"],
         ["ans", T("$\\mu = 0.612$ and $A_m = 24.5$ V, at most")],
       ], plot({ h: 320, x: [0, 1.05], y: [14, 25.5], xticks: [0, [0.612, "0.612"], 1], yticks: [[16, "16"], [19, "19"], [24, "24"]], xaxis: "bottom", xlabel: "$\\mu$", ylabel: "$P_T$ (W)", pad: { l: 58, r: 48, t: 34, b: 42 },
-        curves: [{ f: (u) => 16 * (1 + u * u / 2), cls: "s2" }, { f: () => 19, n: 2, cls: "s3 pl-dash" }], dots: [[0.6124, 19, "f2 s2"]], labels: [[0.05, 19.2, "limit", "bl", "c3"]] }), { labelw: 112, gap: 8, show: [[0, 5]] }),
+        curves: [{ f: (u) => 16 * (1 + u * u / 2), cls: "s2" }, { f: () => 19, n: 2, cls: "s3 pl-dash" }], dots: [[0.6124, 19, "f2 s2"]], labels: [[0.05, 19.2, "limit", "bl", "c3"]] }), { labelw: 112, gap: 16, show: [[0, 5]] }),
 
       inClass(2, 1, 2, practice(P3, "Practice: the ammeter at the antenna", "The antenna of a radio station has 50 Ω. Its ammeter shows 14.0 A RMS without a message and 15.4 A RMS with a test tone. Find the modulation index and the power in the sidebands. The engineer wants to raise the tone until the meter shows 17.5 A. Is this possible without distortion?", [
-        ["Equation", "P = I^2R: \\quad \\dfrac{I_T^2}{I_c^2} = \\dfrac{\\cR{P_T}}{\\cH{P_c}} = 1 + \\dfrac{\\cH{\\mu^2}}{2}"],
-        ["Ratio", "15.4^2/14.0^2 = 1.21, \\quad \\text{so } \\cH{\\mu^2}/2 = 0.21"],
+        ["Variables", T("$I_c = 14.0$ A: carrier. $I_T = 15.4$ A: with tone")],
+        ["Equation", "\\dfrac{\\cR{P_T}}{\\cH{P_c}} = \\dfrac{I_T^2\\,\\cancel{R}}{I_c^2\\,\\cancel{R}} = 1 + \\dfrac{\\cH{\\mu^2}}{2}"],
+        ["Ratio", "15.4^2/14.0^2 = 1.21, \\quad \\cH{\\mu^2}/2 = 1.21 - 1 = 0.21"],
         ["Index", "\\cH{\\mu} = \\sqrt{2 \\times 0.21} = \\cH{0.648}"],
-        ["Sidebands", "0.21\\cH{P_c} = 0.21 \\times 14.0^2 \\times 50 = \\cH{2060}\\ \\text{W}"],
+        ["Sidebands", "\\cH{P_c} = I_c^2R = 14.0^2 \\times 50 = 9800\\ \\text{W}", "\\tfrac{1}{2}\\cH{\\mu^2}\\cH{P_c} = 0.21 \\times 9800 = \\cH{2060}\\ \\text{W}"],
         ["Limit", "\\cH{\\mu = 1}: \\;\\; I_T = 14.0\\sqrt{1 + \\tfrac{1}{2}} = \\cH{17.1}\\ \\text{A}"],
-        ["ans", T("$\\mu = 0.648$ and 2.06 kW. No: 17.5 A is more than 17.1 A, so $\\mu > 1$.")],
+        ["ans", T("0.648 and 2.06 kW. No: 17.5 A > 17.1 A")],
       ], W("amScene", { kind: "station", meter: "A", label: "50 Ω", w: FW, h: 230 }), { gap: 5 })),
 
       inClass(2, 2, 2, practice(P3, "Practice: the electricity of a radio station", "A medium-wave station has a carrier of 50 kW and sends 24 hours a day. The average index of its speech is 0.3. The transmitter turns 80% of its electrical power into radio power. How much energy does it take from the grid in one day? Which part of the radio power carries the message? Suggest one way to save energy.", [
         ["Radio", "\\cR{P_T} = P_c(1 + \\mu^2/2)", "= 50(1 + 0.3^2/2) = 50 \\times 1.045 = \\cR{52.3}\\ \\text{kW}"],
-        ["Grid", "(52.3/0.8)\\ \\text{kW} \\times 24\\ \\text{h} = \\cR{1570}\\ \\text{kWh}"],
+        ["Grid", T("80% of the electrical power is radio power:"), "52.3/0.8 = 65.4\\ \\text{kW}, \\quad 65.4 \\times 24\\ \\text{h} = \\cR{1570}\\ \\text{kWh}"],
         ["Message", "\\cR{\\eta} = \\dfrac{\\mu^2}{2 + \\mu^2} = \\dfrac{0.09}{2.09} = \\cR{0.043}"],
         ["ans", T("1570 kWh per day, and only 4.3% carries the message. Lower the carrier while the speech is quiet.")],
-      ], W("chain", { w: FW, h: 110, blocks: [["Transmitter", "80%"], ["Antenna", "24 h a day"]] }), { labelw: 104, gap: 12 })),
+      ], W("chain", { w: FW, h: 110, blocks: [["Transmitter", "80%"], ["Antenna", "24 h a day"]] }), { labelw: 104, gap: 16 })),
 
       /* ---------------- 4. The envelope detector ---------------- */
       divider(P4, { y: [-0.2, 1.7], curves: [{ f: (t) => Math.max(0, am(0.5, 14)(t)), cls: "s1 pl-thin", n: 2400 }, { f: detected(0.5, 14, 0.4, 2), cls: "s3", n: 1200 }] }),
@@ -379,8 +381,8 @@
       })()),
 
       concept(P4, "The time constant RC", DEF([
-        ["1", 2, "Too small: $RC = 0.02$ ms, one carrier period", "$C$ loses $1 - e^{-1} = 63$% of its voltage before the next peak. The output has a large ripple."],
-        ["10", 3, "Right: $RC = 0.2$ ms, ten carrier periods", "$C$ loses $1 - e^{-0.1} = 10$% between two peaks. The output follows the envelope."],
+        ["1", 2, "Too small: $RC = 0.02$ ms, one carrier period", "$t/RC = 0.02/0.02 = 1$, so $C$ loses $1 - e^{-1} = 63$% of its voltage before the next peak. The output has a large ripple."],
+        ["10", 3, "Right: $RC = 0.2$ ms, ten carrier periods", "$t/RC = 0.02/0.2 = 0.1$, so $C$ loses only $1 - e^{-0.1} = 10$% between two peaks. The output follows the envelope."],
         ["50", 2, "Too large: $RC = 1$ ms, 50 carrier periods", "$C$ cannot fall as fast as the envelope. The output misses the low parts: <b>diagonal clipping</b>."],
       ], { rowh: 134, gap: 10 }), [0.02, 0.2, 1].map((RC) => mini(136, { x: [0, 1], y: [-0.15, 1.85], curves: [{ f: (t) => Math.max(0, am(0.5, 50)(t)), cls: "s1 pl-thin", n: 3000 }, { f: env(0.5), cls: "s2 pl-dash" }, { f: detected(0.5, 50, RC, 1), cls: "s3", n: 2000 }] })),
         { top: [T("Between two peaks, the voltage of $C$ falls as $e^{-t/RC}$. $RC$ is the <b>time constant</b>, in seconds. Here the carrier has 50 kHz, so one period is 0.02 ms, and the tone has 1 kHz.")] }),
@@ -391,7 +393,7 @@
           ["Small $x$", T("$e^{-x} \\approx 1 - x$. For example, $e^{-0.1} = 0.905$."), "V e^{-1/(\\cT{f_c}RC)} \\approx V\\left(1 - \\dfrac{1}{\\cT{f_c}RC}\\right) = V - \\dfrac{V}{\\cT{f_c}RC}"],
           ["Ripple", T("The lost part of $V$ is $1/(f_cRC)$.")],
           ["Choose", T("A usual choice is a ripple of at most 10%:"), "\\dfrac{1}{\\cT{f_c}RC} \\le 0.1 \\;\\to\\; \\cT{f_c}RC \\ge 10"],
-        ], { labelw: 104, gap: 8, frag: false }),
+        ], { labelw: 104, gap: 11, frag: false }),
         KEY("RC \\ge \\dfrac{10}{\\cT{f_c}}", { tone: "ans" }),
       ], [plot({ h: 370, x: [0, 3.3], y: [0, 1.35], xticks: [[0, ""], [1, ""], [2, ""], [3, ""]], yticks: [[1, "$V$"]], xlabel: "$t$", grid: false, xaxis: "bottom", pad: { l: 40, r: 40, t: 24, b: 30 },
         curves: [{ f: (t) => Math.max(0, cos(TAU * t)), cls: "s1 pl-thin", n: 1200 }, { f: (t) => Math.max(cos(TAU * t), Math.exp(-(t - Math.floor(t)) / 10)), cls: "s3", n: 1600 }, { f: () => 1, n: 2, cls: "sd pl-dash pl-thin" }], spans: [[1, 2, 1.12, 1, "$1/f_c$"]] }),
@@ -414,15 +416,28 @@
       concept(P4, "The upper limit of RC (2): the worst moment", [
         FL([
           ["Put in $V$", T("Use the angle $\\theta = 2\\pi f_mt$. $A_c$ cancels:"), "\\dfrac{\\cancel{A_c}(1 + \\cH{\\mu}\\cos\\theta)}{RC} \\ge 2\\pi\\cT{f_m}\\,\\cH{\\mu}\\cancel{A_c}\\sin\\theta"],
-          ["Divide", "\\dfrac{1}{RC} \\ge 2\\pi\\cT{f_m} \\times \\dfrac{\\cH{\\mu}\\sin\\theta}{1 + \\cH{\\mu}\\cos\\theta}"],
-          ["Worst $\\theta$", T("The fraction is largest at $\\cos\\theta = -\\mu$ (see the graph). There, $\\sin\\theta = \\surd(1 - \\mu^2)$:"), "\\dfrac{\\cH{\\mu}\\sqrt{1 - \\cH{\\mu^2}}}{1 - \\cH{\\mu^2}} = \\dfrac{\\cH{\\mu}}{\\sqrt{1 - \\cH{\\mu^2}}}"],
-          ["Turn over", "\\dfrac{1}{RC} \\ge \\dfrac{2\\pi\\cT{f_m}\\cH{\\mu}}{\\sqrt{1 - \\cH{\\mu^2}}}"],
-        ], { labelw: 118, gap: 7, frag: false }),
-        KEY("RC \\le \\dfrac{\\sqrt{1 - \\cH{\\mu^2}}}{2\\pi\\cT{f_m}\\cH{\\mu}}", { tone: "ans" }),
+          ["Divide", T("Divide both sides by $1 + \\mu\\cos\\theta$:"), "\\dfrac{1}{RC} \\ge 2\\pi\\cT{f_m} \\times \\dfrac{\\cH{\\mu}\\sin\\theta}{1 + \\cH{\\mu}\\cos\\theta}"],
+          ["Worst $\\theta$", T("The last fraction changes with the angle. $C$ must be fast enough at every angle, so take the largest value. For $\\mu = 0.6$, the graph has it at 127°, and $\\cos 127^\\circ = -0.6$. This is $-\\mu$, and it is so for every $\\mu$:")],
+        ], { labelw: 118, gap: 18, frag: false }),
+        KEY("\\text{largest at } \\; \\cos\\theta = -\\cH{\\mu}", { tone: "ans" }),
       ], [plot({ h: 306, x: [0, 180], y: [0, 0.95], xticks: [[0, "0"], [90, "90°"], [126.87, "127°"], [180, ""]], yticks: [[0.75, "0.75"]], xlabel: "$\\theta$", ylabel: "the fraction for $\\mu = 0.6$", xaxis: "bottom", pad: { l: 62, r: 44, t: 40, b: 42 },
         curves: [{ f: (d) => 0.6 * sin(d * PI / 180) / (1 + 0.6 * cos(d * PI / 180)), cls: "s2" }], dots: [[126.87, 0.75, "f2 s2"]] }),
-      T("For $\\mu = 0.6$: $\\cos 127^\\circ = -0.6$ and $\\sin 127^\\circ = 0.8$. The largest value is"),
-      M("\\dfrac{0.6 \\times 0.8}{1 - 0.6 \\times 0.6} = \\dfrac{0.48}{0.64} = 0.75", { style: { paddingLeft: "0" } }),
+      T("With $\\sin 127^\\circ = 0.8$, the largest value is"),
+      M("\\dfrac{0.6 \\times 0.8}{1 - 0.6 \\times 0.6} = \\dfrac{0.48}{0.64} = 0.75", { style: { paddingLeft: "0", paddingBottom: "6px" } })]),
+
+      concept(P4, "The upper limit of RC (3): the result", [
+        FL([
+          ["Sine", T("Use $\\sin^2\\theta + \\cos^2\\theta = 1$ with $\\cos\\theta = -\\mu$:"), "\\sin^2\\theta = 1 - \\cH{\\mu^2}, \\qquad \\sin\\theta = \\sqrt{1 - \\cH{\\mu^2}}"],
+          ["Put in", "\\dfrac{\\cH{\\mu}\\sin\\theta}{1 + \\cH{\\mu}\\cos\\theta} = \\dfrac{\\cH{\\mu}\\sqrt{1 - \\cH{\\mu^2}}}{1 - \\cH{\\mu^2}}"],
+          ["Cancel", T("$1 - \\mu^2$ is root × root, so one root cancels:"), "\\dfrac{\\cH{\\mu}\\,\\cancel{\\sqrt{1 - \\cH{\\mu^2}}}}{\\cancel{\\sqrt{1 - \\cH{\\mu^2}}}\\,\\sqrt{1 - \\cH{\\mu^2}}} = \\dfrac{\\cH{\\mu}}{\\sqrt{1 - \\cH{\\mu^2}}}"],
+          ["Limit", "\\dfrac{1}{RC} \\ge \\dfrac{2\\pi\\cT{f_m}\\cH{\\mu}}{\\sqrt{1 - \\cH{\\mu^2}}}"],
+          ["Turn over", T("Turn both fractions over. Then ≥ becomes ≤, as in $\\tfrac{1}{2} \\ge \\tfrac{1}{4}$ and $2 \\le 4$:")],
+        ], { labelw: 104, gap: 11, frag: false }),
+        KEY("RC \\le \\dfrac{\\sqrt{1 - \\cH{\\mu^2}}}{2\\pi\\cT{f_m}\\cH{\\mu}}", { tone: "ans" }),
+      ], [plot({ h: 300, x: [-1.42, 1.42], y: [-0.5, 1.28], xticks: [], yticks: [], yaxis: "zero", grid: false, xlabel: "", ylabel: "", pad: { l: 14, r: 14, t: 24, b: 24 },
+        curves: [{ f: (x) => Math.sqrt(Math.max(0, 1 - x * x)), x: [-1, 1], cls: "sd pl-dash", n: 900 }], arrows: [[0, 0, -0.6, 0.8, 0]], vlines: [], spans: [[-0.6, 0, -0.34, 2, "−0.6"]], rises: [[-0.6, 0, 0.8, "1", ""]],
+        labels: [[-0.64, 0.36, "0.8", "r", "c1"], [-0.22, 0.5, "1", "l"], [0.12, 0.12, "$\\theta = 127^\\circ$", "bl"]] }),
+      T("For $\\mu = 0.6$: $\\cos\\theta = -0.6$ (orange), and $\\sin\\theta = \\sqrt{1 - 0.36} = 0.8$ (blue). Then $0.6/0.8 = 0.75$, as in the graph before."),
       T("Use the highest $f_m$ and the largest $\\mu$.")]),
 
       { kind: "visual", part: P4, title: "The output of the detector",
@@ -438,7 +453,7 @@
         ["Calculate", "\\cT{22.0}\\ \\text{µs} \\le RC \\le \\cT{29.8}\\ \\text{µs}", "\\text{divide by } 10\\ \\text{kΩ}: \\;\\; 2.20 \\text{ to } 2.98\\ \\text{nF}"],
         ["ans", T("$C = 2.7$ nF, with $RC = 27$ µs")],
       ], plot({ h: 260, x: [0, 52], y: [0, 1.4], xaxis: "bottom", xticks: [0, [21, "22"], [30.8, "29.8"]], yticks: [], grid: false, yaxisLine: false, xlabel: "$RC$ (µs)", pad: { l: 14, r: 106, t: 30, b: 42 },
-        curves: [{ f: () => 0.7, x: [0, 22], cls: "s2", fill: "f2", n: 2 }, { f: () => 1, x: [22, 29.8], cls: "s3", fill: "f3", n: 2 }, { f: () => 0.7, x: [29.8, 52], cls: "s2", fill: "f2", n: 2 }], labels: [[11, 0.35, "ripple", "c", "c2"], [25.9, 1.05, "right", "b", "c3"], [41, 0.35, "clipping", "c", "c2"]] }), { gap: 13, show: [[0, 4]] }),
+        curves: [{ f: () => 0.7, x: [0, 22], cls: "s2", fill: "f2", n: 2 }, { f: () => 1, x: [22, 29.8], cls: "s3", fill: "f3", n: 2 }, { f: () => 0.7, x: [29.8, 52], cls: "s2", fill: "f2", n: 2 }], labels: [[11, 0.35, "ripple", "c", "c2"], [25.9, 1.05, "right", "b", "c3"], [41, 0.35, "clipping", "c", "c2"]] }), { gap: 16, show: [[0, 4]] }),
 
       /* ---------------- 5. The superheterodyne receiver ---------------- */
       divider(P5, { x: [0, 10], y: [0, 1.4], curves: [{ f: station(2, 0.55), cls: "s3", fill: "f3", n: 1600 }, { f: station(6.4, 0.55), cls: "s2", fill: "f2", n: 1600 }, { f: (f) => (abs(f - 2) < 0.85 ? 1.18 : 0), cls: "sd pl-dash", n: 2400 }], arrows: [[5.6, 0.6, 2.9, 0.6, 1]] }),
@@ -484,22 +499,23 @@
         FL([
           ["Wanted", "\\cT{f_{\\text{LO}}} - \\cT{f_{\\text{RF}}} = \\cR{f_{\\text{IF}}}"],
           ["Image", "\\cT{f_{\\text{image}}} - \\cT{f_{\\text{LO}}} = \\cR{f_{\\text{IF}}}"],
-          ["Add", "\\cT{f_{\\text{image}}} - \\cT{f_{\\text{RF}}} = 2\\cR{f_{\\text{IF}}}"],
-        ], { labelw: 104, gap: 12, frag: false }),
+          ["Add", T("$f_{\\text{LO}}$ cancels: $\\;\\cT{f_{\\text{image}}} - \\cT{f_{\\text{RF}}} = 2\\cR{f_{\\text{IF}}}$")],
+        ], { labelw: 104, gap: 10, frag: false }),
         KEY("\\cT{f_{\\text{image}}} = \\cT{f_{\\text{RF}}} + 2\\cR{f_{\\text{IF}}}"),
         DEF([
           ["1", 0, "The IF filter cannot help", "Both stations are now at $f_{\\text{IF}}$. The RF filter in front of the mixer must stop the image."],
           ["2", 0, "A higher IF moves the image farther away", "But a filter of 9 kHz needs $Q = 455/9 = 51$ at 455 kHz, and $10\\,700/9 = 1189$ at 10.7 MHz."],
         ], { gap: 12 }),
       ], [
-        plot({ h: 224, x: [0, 10], y: [0, 1.7], xaxis: "bottom", xticks: [[4, "$f_{\\text{RF}}$"], [6.2, "$f_{\\text{LO}}$"], [8.4, "image"]], yticks: [], grid: false, xlabel: "$f$", ylabel: "in front of the mixer", pad: { l: 14, r: 44, t: 24, b: 42 }, curves: [{ f: station(4, 0.42), cls: "s2", fill: "f2", n: 1600 }, { f: station(8.4, 0.42), cls: "s5", fill: "f5", n: 1600 }],
+        plot({ h: 200, x: [0, 10], y: [0, 1.7], xaxis: "bottom", xticks: [[4, "$f_{\\text{RF}}$"], [6.2, "$f_{\\text{LO}}$"], [8.4, "image"]], yticks: [], grid: false, xlabel: "$f$", ylabel: "in front of the mixer", pad: { l: 14, r: 44, t: 24, b: 42 }, curves: [{ f: station(4, 0.42), cls: "s2", fill: "f2", n: 1600 }, { f: station(8.4, 0.42), cls: "s5", fill: "f5", n: 1600 }],
           stems: [{ x: [6.2], y: [1.15], cls: "4", arrow: true }], spans: [[4.45, 6.1, 0.45, 1, "$f_{\\text{IF}}$"], [6.3, 7.95, 0.45, 1, "$f_{\\text{IF}}$"]] }),
-        plot({ h: 224, x: [0, 10], y: [0, 1.7], xaxis: "bottom", xticks: [[2.2, "$f_{\\text{IF}}$"]], yticks: [], grid: false, xlabel: "$f$", ylabel: "behind the mixer: both at the IF", pad: { l: 14, r: 44, t: 24, b: 42 }, curves: [{ f: station(2.16, 0.42), cls: "s2", fill: "f2", n: 1600 }, { f: (f) => 0.8 * station(2.26, 0.42)(f), cls: "s5", fill: "f5", n: 1600 }, { f: (f) => (abs(f - 2.2) < 0.6 ? 1.15 : 0), cls: "s3 pl-dash pl-thin", n: 2400 }] }),
+        plot({ h: 200, x: [0, 10], y: [0, 1.7], xaxis: "bottom", xticks: [[2.2, "$f_{\\text{IF}}$"]], yticks: [], grid: false, xlabel: "$f$", ylabel: "behind the mixer: both at the IF", pad: { l: 14, r: 44, t: 24, b: 42 }, curves: [{ f: station(2.16, 0.42), cls: "s2", fill: "f2", n: 1600 }, { f: (f) => 0.8 * station(2.26, 0.42)(f), cls: "s5", fill: "f5", n: 1600 }, { f: (f) => (abs(f - 2.2) < 0.6 ? 1.15 : 0), cls: "s3 pl-dash pl-thin", n: 2400 }] }),
+        T("Example: the station on 1080 kHz has its image at $1080 + 2 \\times 455 = 1990$ kHz."),
       ], { top: [T("A second station, as far above the oscillator, gives the same difference: the <b>image</b>.")] }),
 
       example(P5, "Example: tune a radio", "A radio for <b class='c1'>531 to 1602 kHz</b> is tuned to <b class='c1'>864 kHz</b>. Its IF is <b class='c3'>455 kHz</b>, and the oscillator is above the station.", "$f_{\\text{LO}}$ and $f_{\\text{image}}$. Is the image a problem?", [
         ["Variables", T("$f_{\\text{RF}} = 864$ kHz, $f_{\\text{IF}} = 455$ kHz")],
-        ["Equation", "\\cT{f_{\\text{LO}}} = f_{\\text{RF}} + f_{\\text{IF}}, \\qquad \\cT{f_{\\text{image}}} = f_{\\text{LO}} + f_{\\text{IF}}"],
+        ["Equation", "\\cT{f_{\\text{LO}}} = f_{\\text{RF}} + f_{\\text{IF}}, \\qquad \\cT{f_{\\text{image}}} = f_{\\text{LO}} + f_{\\text{IF}}", T("The image is one $f_{\\text{IF}}$ above the oscillator, and the station is one $f_{\\text{IF}}$ below it. So this is the same as $f_{\\text{RF}} + 2f_{\\text{IF}}$.")],
         ["Substitute", "\\cT{f_{\\text{LO}}} = 864 + 455, \\qquad \\cT{f_{\\text{image}}} = 1319 + 455"],
         ["Calculate", "\\cT{f_{\\text{LO}} = 1319}\\ \\text{kHz}, \\qquad \\cT{f_{\\text{image}} = 1774}\\ \\text{kHz}"],
         ["ans", T("1319 kHz and 1774 kHz. No problem: medium wave ends at 1602 kHz.")],
@@ -513,7 +529,7 @@
         ["(b)", T("1 kΩ: $RC = 10$ µs, only one carrier period. The ripple is large.")],
         ["(c)", T("10 kΩ: $RC = 100$ µs, between the limits")],
         ["ans", T("10 kΩ: its output is the tone.")],
-      ], [[0.94, "(a)"], [0.02, "(b)"], [0.2, "(c)"]].map(([RC, name]) => mini(108, { y: [-0.15, 1.9], curves: [{ f: detected(0.5, 50, RC, 2), cls: "s0 pl-thin", n: 2400 }], labels: [[2.03, 1.2, name, "l"]] })), { gap: 8 })),
+      ], [[0.94, "(a)"], [0.02, "(b)"], [0.2, "(c)"]].map(([RC, name]) => mini(108, { y: [-0.15, 1.9], curves: [{ f: detected(0.5, 50, RC, 2), cls: "s0 pl-thin", n: 2400 }], labels: [[2.03, 1.2, name, "l"]] })), { gap: 11 })),
 
       inClass(3, 2, 2, practice(P5, "Practice: a second station and a whistle", "A radio is tuned to 666 kHz. Its intermediate frequency is 455 kHz, and its oscillator is above the station. At night, the listener also hears a strong foreign station on 1575 kHz, and a whistle. Show with numbers why, and find the frequency of the whistle. Which part of the radio is too weak?", [
         ["Oscillator", "\\cT{f_{\\text{LO}}} = f_{\\text{RF}} + f_{\\text{IF}} = 666 + 455 = \\cT{1121}\\ \\text{kHz}"],
@@ -521,7 +537,7 @@
         ["Foreign", "1575 - 1121 = \\cR{454}\\ \\text{kHz}"],
         ["Whistle", T("The IF filter passes both carriers. The detector gives their difference, 1 kHz.")],
         ["ans", T("1575 kHz is close to the image, 1576 kHz. The whistle has 1 kHz. The RF filter is too weak.")],
-      ], plot({ h: 250, x: [350, 1750], y: [0, 1.5], xaxis: "bottom", xticks: [[666, "666"], [1575, "1575"]], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 }, stems: [{ x: [666, 1575], y: [0.7, 1.15], cls: "1", arrow: true }] }), { gap: 9 })),
+      ], plot({ h: 250, x: [350, 1750], y: [0, 1.5], xaxis: "bottom", xticks: [[666, "666"], [1575, "1575"]], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 }, stems: [{ x: [666, 1575], y: [0.7, 1.15], cls: "1", arrow: true }] }), { gap: 16 })),
 
       /* ---------------- 6. AM without the carrier ---------------- */
       divider(P6, { y: [-1.2, 1.2], curves: [{ f: (t) => m2(t) * cos(TAU * 14 * t), cls: "s1 pl-thin", n: 2400 }, { f: m2, cls: "s2 pl-dash" }, { f: (t) => -m2(t), cls: "s2 pl-dash" }] }),
@@ -560,7 +576,7 @@
         FL([
           ["Multiply", "\\cH{A}\\,m(t)\\cos(2\\pi\\cT{f_c}t)\\cos(2\\pi\\cT{f_c}t + \\cS{\\phi})"],
           ["Rule", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
-          ["Filter", T("The difference of the angles is $\\phi$. The sum lies around $2f_c$, and the filter stops it:"), "\\cR{y(t)} = \\tfrac{\\cH{A}}{2}\\,m(t)\\cos\\cS{\\phi}"],
+          ["Filter", T("$a - b = -\\phi$, and $\\cos(-\\phi) = \\cos\\phi$. The sum $a + b$ lies around $2f_c$, and the filter stops it:"), "\\cR{y(t)} = \\tfrac{\\cH{A}}{2}\\,m(t)\\cos\\cS{\\phi}"],
         ], { labelw: 96, gap: 12, frag: false }),
         DEF([
           ["$\\phi$", 4, "Phase error", "60°: half the output, $\\cos 60^\\circ = 0.5$. 90°: nothing"],
@@ -638,18 +654,18 @@
       example(P7, "Example: the line trap and the coupling capacitor", "Trap <b>1 mH</b>, capacitor <b>5 nF</b>, carrier <b class='c1'>200 kHz</b>. For the carrier, the line is like <b>400 Ω</b>.", "the reactances at 50 Hz and at 200 kHz", [
         ["Equation", "\\cH{X_L} = 2\\pi\\cT{f}L, \\qquad \\cH{X_C} = 1/(2\\pi\\cT{f}C)"],
         ["50 Hz", "\\cH{X_L} = 2\\pi \\times 50 \\times 0.001 = \\cH{0.314}\\ \\text{Ω}", "\\cH{X_C} = \\dfrac{1}{2\\pi \\times 50 \\times 5 \\times 10^{-9}} = \\cH{637}\\ \\text{kΩ}"],
-        ["200 kHz", T("This is 4000 times the frequency."), "\\cH{X_L} = 0.314 \\times 4000 = \\cH{1257}\\ \\text{Ω} > 400\\ \\text{Ω}", "\\cH{X_C} = 637\\,000/4000 = \\cH{159}\\ \\text{Ω} < 400\\ \\text{Ω}"],
+        ["200 kHz", T("The frequency is $200\\,000/50 = 4000$ times higher. $X_L$ rises and $X_C$ falls by this factor:"), "\\cH{X_L} = 0.314 \\times 4000 = \\cH{1257}\\ \\text{Ω} > 400\\ \\text{Ω}", "\\cH{X_C} = 637\\,000/4000 = \\cH{159}\\ \\text{Ω} < 400\\ \\text{Ω}"],
         ["ans", T("50 Hz takes the trap. The carrier takes the line and the capacitor.")],
       ], plot({ h: 330, x: [1.3, 6], y: [-1.2, 6.6], xaxis: "bottom", xticks: [[log10(50), "50 Hz"], [log10(200000), "200 kHz"]], yticks: [[0, "1 Ω"], [3, "1 kΩ"], [6, "1 MΩ"]], xlabel: "$f$", pad: { l: 74, r: 40, t: 24, b: 42 },
         curves: [{ f: (x) => log10(TAU * Math.pow(10, x) * 0.001), cls: "s2" }, { f: (x) => -log10(TAU * Math.pow(10, x) * 5e-9), cls: "s1" }, { f: () => log10(400), n: 2, cls: "sd pl-dash" }],
-        dots: [[log10(50), log10(0.314), "f2 s2"], [log10(2e5), log10(1257), "f2 s2"], [log10(50), log10(636600), "f1 s1"], [log10(2e5), log10(159), "f1 s1"]], labels: [[2.6, 0.2, "trap $X_L$", "tl", "c2"], [2.5, 5.4, "capacitor $X_C$", "l", "c1"], [2.0, 2.65, "line", "b"]] }), { gap: 11, show: [[0, 4]] }),
+        dots: [[log10(50), log10(0.314), "f2 s2"], [log10(2e5), log10(1257), "f2 s2"], [log10(50), log10(636600), "f1 s1"], [log10(2e5), log10(159), "f1 s1"]], labels: [[2.6, 0.2, "trap $X_L$", "tl", "c2"], [2.5, 5.4, "capacitor $X_C$", "l", "c1"], [2.0, 2.65, "line", "b"]] }), { gap: 16, show: [[0, 4]] }),
 
       inClass(4, 1, 2, practice(P7, "Practice: a protection signal in bad weather", "A relay signal must cross a 230 kV line. In bad weather, the line loses 45 dB. The transmitter gives 40 W in total. The receiver needs at least −3 dBm of power that carries the message. Is the link safe with standard AM at full modulation, and with SSB? Choose one method, with two reasons.", [
         ["Total", "10\\log_{10}(40\\,000\\ \\text{mW}/1\\ \\text{mW}) = \\cH{46.0}\\ \\text{dBm}"],
         ["AM", "\\cR{\\eta} = \\dfrac{\\mu^2}{2 + \\mu^2} = \\dfrac{1}{3}, \\;\\; 10\\log_{10}\\dfrac{1}{3} = -4.8\\ \\text{dB}", "46.0 - 4.8 - 45 = \\cH{-3.8}\\ \\text{dBm}"],
         ["SSB", "\\cR{\\eta} = 1: \\quad 46.0 - 45 = \\cH{+1.0}\\ \\text{dBm}"],
         ["ans", T("AM fails. Choose SSB: all the power is in the message (4 dB to spare), and it needs half the band.")],
-      ], W("amScene", { kind: "line", w: FW, h: 190, label: "45 dB" }), { gap: 7 })),
+      ], W("amScene", { kind: "line", w: FW, h: 190, label: "45 dB" }), { gap: 10 })),
 
       inClass(4, 2, 2, practice(P7, "Practice: choose the method", "Choose standard AM, SSB or VSB for each system, with two reasons: (a) a school in the mountains sends lessons to 300 homes, and each family builds its own receiver from a small kit, (b) speech links between twelve substations over the same high-voltage lines, and (c) a camera signal from almost 0 Hz to 4 MHz for a channel of 5 MHz.", [
         ["", T("<b>Standard AM</b>: the envelope detector needs only a diode, $C$ and $R$, and no exact carrier. Only one transmitter pays for the carrier.")],
@@ -741,8 +757,8 @@
           "A transmitter has a carrier of 24 V at 603 kHz. The message is a tone of 15 V at 4 kHz. Write the equation of the AM signal, draw its one-sided spectrum, and find the bandwidth. Up to which amplitude may the tone rise before the signal is distorted?",
           "The envelope of an AM signal in 75 Ω moves between 30 V and 90 V. Find the modulation index, the carrier power and the total power. Which part of the total power carries the message?",
         ], [
-          "$\\mu = 15/24 = 0.625$. $s(t) = 24[1 + 0.625\\cos(8000\\pi t)]\\cos(1\\,206\\,000\\pi t)$ V. Lines: 24 V at 603 kHz, and $15/2 = 7.5$ V at 599 and 607 kHz. $B_T = 2 \\times 4 = 8$ kHz. Up to 24 V, because then $\\mu = 1$.",
-          "$\\mu = (90 - 30)/(90 + 30) = 0.5$ and $A_c = (90 + 30)/2 = 60$ V. $P_c = 60^2/(2 \\times 75) = 24$ W. $P_T = 24(1 + 0.5^2/2) = 27$ W. The sidebands have $27 - 24 = 3$ W: $3/27 = 11$%.",
+          "$\\mu = 15/24 = 0.625$, so $s(t) = 24[1 + 0.625\\cos(8000\\pi t)]\\cos(1\\,206\\,000\\pi t)$ V.<br>Lines: 24 V at 603 kHz, and $15/2 = 7.5$ V at $603 \\pm 4 = 599$ and 607 kHz. $B_T = 2 \\times 4 = 8$ kHz.<br>The tone may rise up to 24 V, because then $\\mu = 24/24 = 1$.",
+          "$\\mu = (90 - 30)/(90 + 30) = 0.5$ and $A_c = (90 + 30)/2 = 60$ V.<br>$P_c = 60^2/(2 \\times 75) = 24$ W. $P_T = 24(1 + 0.5^2/2) = 27$ W.<br>The sidebands have $27 - 24 = 3$ W: $3/27 = 11$%.",
         ]),
 
       homework(2, 3, [
@@ -750,15 +766,15 @@
           "The detector of a 455 kHz receiver has $R = 15$ kΩ. The voice goes up to 3 kHz, with an index of at most 0.8. Find the range of $RC$, and choose $C$ from 1, 2.2 and 4.7 nF. By mistake, a technician puts in 22 nF. Draw the voltage of $C$ for a tone of 3 kHz, and explain what is wrong.",
         ], [
           "No. The side lines have the height $A_m/2$, and $A_m$ does not change. Only the carrier line grows, so $\\mu = A_m/A_c$ becomes even smaller. Better: a larger message, as long as $\\mu \\le 1$. A limiter cuts the loudest peaks.",
-          "$10/f_c = 22.0$ µs, and $\\surd(1 - 0.8^2)/(2\\pi \\times 3000 \\times 0.8) = 39.8$ µs. Divide by 15 kΩ: 1.47 to 2.65 nF, so 2.2 nF. With 22 nF, $RC = 330$ µs: $C$ falls too slowly and misses the low parts of the tone (diagonal clipping).",
+          "The limits are $10/455\\,000 = 22.0$ µs and $\\surd(1 - 0.8^2)/(2\\pi \\times 3000 \\times 0.8) = 39.8$ µs.<br>Divide by 15 kΩ: $22.0/15 = 1.47$ nF to $39.8/15 = 2.65$ nF, so 2.2 nF.<br>With 22 nF, $RC = 15 \\times 22 = 330$ µs: $C$ falls too slowly and misses the low parts of the tone (diagonal clipping).",
         ]),
 
       homework(3, 5, [
           "A short-wave radio is tuned to 9.5 MHz. Its RF filter passes 9.0 to 10.5 MHz, and its oscillator works above the station. Find the oscillator frequency and the image for an IF of 455 kHz, and for an IF of 1.6 MHz. Which IF is better, and why?",
           "An old power line carrier terminal uses standard AM with a carrier of 20 W and an index of 0.6. A new terminal sends only one of the two sidebands, with the same power in it. Find the power of both terminals. Give two reasons for the new terminal, and say what its receiver needs.",
         ], [
-          "455 kHz: $f_{\\text{LO}} = 9.955$ MHz, image $9.5 + 2 \\times 0.455 = 10.41$ MHz. 1.6 MHz: $f_{\\text{LO}} = 11.1$ MHz, image $9.5 + 2 \\times 1.6 = 12.7$ MHz. Choose 1.6 MHz: the RF filter stops 12.7 MHz, but it passes 10.41 MHz.",
-          "Old: $20(1 + 0.6^2/2) = 23.6$ W. New: $(0.6^2/4) \\times 20 = 1.8$ W. Reasons: it needs far less power, and only half of the band, so two times as many links fit on the line. Its receiver needs a coherent detector with the exact carrier.",
+          "IF 455 kHz: $f_{\\text{LO}} = 9.5 + 0.455 = 9.955$ MHz, image $9.5 + 2 \\times 0.455 = 10.41$ MHz.<br>IF 1.6 MHz: $f_{\\text{LO}} = 9.5 + 1.6 = 11.1$ MHz, image $9.5 + 2 \\times 1.6 = 12.7$ MHz.<br>Choose 1.6 MHz: the RF filter stops 12.7 MHz, but it passes 10.41 MHz.",
+          "Old: $20(1 + 0.6^2/2) = 23.6$ W. New: $(0.6^2/4) \\times 20 = 1.8$ W.<br>Reasons: it needs far less power, and only half of the band, so two times as many links fit on the line. Its receiver needs a coherent detector with the exact carrier.",
         ]),
 
       /* ---------------- 9. Examples to review at home: only what the lecture part teaches ---------------- */
@@ -770,7 +786,7 @@
         ["Two", "\\cH{\\mu} = \\dfrac{6 + 3}{12} = \\cH{0.75}"],
         ["Three", "\\cH{\\mu} = \\dfrac{6 + 3 + 5}{12} = \\cH{1.17}"],
         ["ans", T("Two: not distorted. Three: overmodulated. They need 14 V.")],
-      ], [[6, 1, "sensor 1"], [3, 3, "sensor 2"], [5, 5, "sensor 3"]].map(([a, k, name]) => mini(118, { x: [0, 2], y: [-7, 14], curves: [{ f: (t) => a * cos(k * TAU * t), cls: "s0", n: 1000 }], labels: [[0.05, 15, name, "tl"]] })), { gap: 10 })),
+      ], [[6, 1, "sensor 1"], [3, 3, "sensor 2"], [5, 5, "sensor 3"]].map(([a, k, name]) => mini(118, { x: [0, 2], y: [-7, 14], curves: [{ f: (t) => a * cos(k * TAU * t), cls: "s0", n: 1000 }], labels: [[0.05, 15, name, "tl"]] })), { gap: 12 })),
 
       home(P1, true, solved(P1, "Example: the microphone of a control room", "A sine as loud as a normal voice gives 8.5 V RMS at the output of the microphone amplifier. The carrier of the transmitter has a peak value of 30 V. In an emergency, the operator speaks 12 dB louder. Find the modulation index for both voices. By how many decibels must a limiter reduce the loud voice?", [
         ["Peak", "\\cH{A_m} = \\sqrt{2}\\,V_{\\text{rms}} = 1.414 \\times 8.5 = \\cH{12.0}\\ \\text{V}"],
@@ -807,7 +823,7 @@
         ["Safe", "1000(1 + \\cH{\\mu}) = 1800 \\;\\Rightarrow\\; \\cH{\\mu = 0.8}"],
         ["Sidebands", "\\dfrac{\\cH{\\mu^2}}{2}\\cH{P_c}: \\; \\dfrac{1}{2} \\times 10 = \\cH{5}, \\; \\dfrac{0.64}{2} \\times 10 = \\cH{3.2}\\ \\text{kW}"],
         ["ans", T("Not safe: 2 kV. At most $\\mu = 0.8$, with 1.8 kW less in the sidebands.")],
-      ], W("amScene", { kind: "station", label: "50 Ω cable", w: FW, h: 230 }), { labelw: 124, gap: 13 })),
+      ], W("amScene", { kind: "station", label: "50 Ω cable", w: FW, h: 230 }), { labelw: 124, gap: 16 })),
 
       home(P3, true, solved(P3, "Example: a power meter behind an attenuator", "The radio of a repair team is too strong for a power meter, so an attenuator of 30 dB stands in front of the meter. The meter shows 13.0 dBm without a message and 14.2 dBm with a tone. Find the carrier power of the radio in watts, the modulation index, and the power of one sideband in dBm.", [
         ["Carrier", "13.0 + 30 = 43\\ \\text{dBm}", "\\cH{P_c} = 10^{43/10}\\ \\text{mW} = \\cH{20.0}\\ \\text{W}"],
@@ -815,7 +831,7 @@
         ["Index", "\\cH{\\mu^2} = 2 \\times 0.318 = 0.637, \\quad \\cH{\\mu = 0.80}"],
         ["Sideband", "\\dfrac{\\cH{\\mu^2}}{4}\\cH{P_c} = \\dfrac{0.637}{4} \\times 20.0 = \\cH{3.18}\\ \\text{W}", "10\\log_{10}3180 = \\cH{35.0}\\ \\text{dBm}"],
         ["ans", T("20 W, $\\mu = 0.80$, and 35 dBm")],
-      ], W("chain", { w: FW, h: 110, blocks: [["Attenuator", "−30 dB"], ["Meter", "in dBm"]] }), { gap: 5 })),
+      ], W("chain", { w: FW, h: 110, blocks: [["Attenuator", "−30 dB"], ["Meter", "in dBm"]] }), { gap: 16 })),
 
       home(P4, false, solved(P4, "Example: a radio without a battery", "A hundred years ago, many people heard AM stations with a radio that had no battery. The antenna gave all the power. Behind the tuning coil there were only a diode, a capacitor and headphones. Explain with a circuit diagram how the voice comes out. Draw the voltage in front of the diode, behind it, and on the capacitor.", [
         ["Circuit", W("envCircuit", { w: 430, h: 118, c2: false, load: "phones", out: "" })],
@@ -844,7 +860,7 @@
       ], (() => {
         const ax = { h: 250, x: [112, 163], y: [0, 1.6], xaxis: "bottom", xticks: [[118, "118"], [137, "137"]], yticks: [], grid: false, yaxisLine: false, xlabel: "MHz", pad: { l: 14, r: 72, t: 24, b: 42 } }, b = { f: () => 1, x: [118, 137], cls: "s1", fill: "f1", n: 2 }, lab = [127.5, 0.5, "aircraft", "c", "c1"];
         return DRAW(plot(Object.assign({ curves: [b], labels: [lab] }, ax)), plot(Object.assign({}, ax, { xticks: [[118, "118"], [137, ""], [158.4, "158.4"]], curves: [b, { f: () => 0.75, x: [139.4, 158.4], cls: "s5", fill: "f5", n: 2 }], labels: [lab, [148.9, 0.38, "images", "c", "c5"]] })), { step: 3 });
-      })(), { gap: 8 })),
+      })(), { gap: 16 })),
 
       home(P6, false, solved(P6, "Example: the constants of a multiplier", "A laboratory tests a multiplier chip with a known message $m(t)$. The output is $s(t) = A\\,m(t)\\cos(Bt)$. The figure shows both spectra against $\\omega$ in rad/s. Find $A$ and $B$. Which carrier frequency does the chip use, and how wide is the band of the output, both in kHz?", [
         ["Read", T("$M(\\omega)$: height 4, up to $2000\\pi$ rad/s<br>$S(\\omega)$: height 10, around ±$60\\,000\\pi$ rad/s")],
@@ -873,7 +889,7 @@
       ], [["DSB-SC", (t) => cos(TAU * 0.75 * t) * cos(8 * TAU * t)], ["SSB", (t) => cos(8.2 * TAU * t)]].map(([name, f], k) => {
         const ax = { y: [-1.15, 2], labels: [[0.05, 2.15, name + ": the output", "tl"]] };
         return DRAW(mini(166, ax), mini(166, Object.assign({ curves: [{ f, cls: "s3", n: 1600 }] }, ax)), { step: k + 2 });
-      }), { gap: 10 })),
+      }), { gap: 16 })),
 
       home(P7, false, solved(P7, "Example: channels on a power line", "A power company may use 40 to 500 kHz on its lines, but it must keep 280 to 320 kHz free for the radio beacons of ships. An SSB channel is 4 kHz wide. Each link needs one channel in each direction. How many links are possible with SSB, and how many with DSB-SC? Why does the company use SSB?", [
         ["Bands", "280 - 40 = \\cT{240}, \\;\\; 500 - 320 = \\cT{180}\\ \\text{kHz}"],
@@ -881,7 +897,7 @@
         ["DSB-SC", "240/8 = 30, \\;\\; 180/8 = 22.5 \\to 22", "52\\ \\text{channels}, \\;\\; 52/2 = 26"],
         ["ans", T("SSB: 52 links. DSB-SC: 26 links, because each channel is 8 kHz wide.")],
       ], plot({ h: 230, x: [0, 540], y: [0, 1.6], xaxis: "bottom", xticks: [[40, "40"], [280, "280"], [500, "500"]], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 },
-        curves: [[40, 280, 1, "1"], [320, 500, 1, "1"], [280, 320, 0.6, "d"]].map(([a, b, v, c]) => ({ f: () => v, x: [a, b], cls: "s" + c, fill: "f" + c, n: 2 })), labels: [[300, 1.05, "ships", "b"]] }), { gap: 11 })),
+        curves: [[40, 280, 1, "1"], [320, 500, 1, "1"], [280, 320, 0.6, "d"]].map(([a, b, v, c]) => ({ f: () => v, x: [a, b], cls: "s" + c, fill: "f" + c, n: 2 })), labels: [[300, 1.05, "ships", "b"]] }), { gap: 16 })),
     ],
   });
 })();

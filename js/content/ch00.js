@@ -4,7 +4,7 @@
   const P1 = "Course information", P2 = "Schedule", P3 = "Assessment", P4 = "Using the slides";
 
   App.registerChapter({
-    id: "00", week: 1, title: "Course Guide", pt: 18,
+    id: "00", week: 1, title: "Course Guide", pt: 16,
     slides: [
       { kind: "info", part: P1, title: "Course information",
         blocks: [TB(null, [
@@ -108,7 +108,8 @@
           "<b>Summary</b> and <b>Key formulas</b>.",
           "<b>Key terms</b>: short definitions.",
           "<b>Review questions</b> for the examinations.",
-          "<b>Homework</b>: the last slides.",
+          "<b>Homework</b>: problems to solve after the class.",
+          "<b>Examples to review at home</b>: worked problems to read again, on the last slides.",
         ])]] },
 
       { kind: "info", part: P4, title: "The steps of a calculation",

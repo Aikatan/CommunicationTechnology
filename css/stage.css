@@ -133,11 +133,13 @@ body.export .w .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)) { display: none
 .cover-map > li::marker { color: var(--accent); font-weight: 700; }
 .cover-foot { margin-top: auto; color: var(--dim); border-top: 2px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; }
 
-/* ---- a chapter with smaller content: pt: 18 in registerChapter (25.2 px = 18 pt in PowerPoint) ---- */
-.slide.pt18 { --fs: 25.2px; --lh: 33px; font-size: var(--fs); line-height: var(--lh); }
-.slide.pt18 .s-cols { gap: 33.6px; }   /* 24 pt between text and figure */
-.slide.pt18 .s-body > :is(.s-cols, .b-defs):first-child { margin-top: var(--cap-space); }
-.slide.pt18 .s-col > .b-key:first-child { margin-top: 0; }
+/* ---- a chapter with smaller content: pt: 16 or pt: 18 in registerChapter (22.4 px = 16 pt, 25.2 px = 18 pt in PowerPoint) ---- */
+.slide.pt16 { --fs: 22.4px; --lh: 30px; }
+.slide.pt18 { --fs: 25.2px; --lh: 33px; }
+.slide:is(.pt16, .pt18) { font-size: var(--fs); line-height: var(--lh); }
+.slide:is(.pt16, .pt18) .s-cols { gap: 33.6px; }   /* 24 pt between text and figure */
+.slide:is(.pt16, .pt18) .s-body > :is(.s-cols, .b-defs):first-child { margin-top: var(--cap-space); }
+.slide:is(.pt16, .pt18) .s-col > .b-key:first-child { margin-top: 0; }
 /* ---- compact problem layout: PB, FL, DRAW, KEY, DEF (js/blocks.js) ---- */
 .katex [style*="color:#e8590c"] { color: var(--c2) !important; } .katex [style*="color:#1c7ed6"] { color: var(--c1) !important; }
 .katex [style*="color:#7048e8"] { color: var(--c4) !important; } .katex [style*="color:#2b8a3e"] { color: var(--c3) !important; }

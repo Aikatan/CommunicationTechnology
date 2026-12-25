@@ -1,5 +1,5 @@
 /* Chapter 2 - Signal and System Analysis
-   Content 18 pt, text 60 : figure 40 on every slide with a figure (652 px, a gap of 24 pt = 33.6 px, 434 px).
+   Content 16 pt, text 60 : figure 40 on every slide with a figure (652 px, a gap of 24 pt = 33.6 px, 434 px).
    Colours: orange = height, blue = time and frequency, purple = shift and phase, green = result.
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer and start with "Read" (what is given, what to find). */
@@ -88,7 +88,7 @@
     { kicker: "Part " + (ALL.indexOf(part) + 1) + " of " + ALL.length });
 
   App.registerChapter({
-    id: "02", week: 2, title: "Signal and System Analysis", pt: 18,
+    id: "02", week: 2, title: "Signal and System Analysis", pt: 16,
     slides: [
       /* ---------------- 1. Signals ---------------- */
       divider(P1, { curves: [{ f: (t) => 0.9 * sin(PI * t / 1.6) + 0.35 * sin(2.6 * t), cls: "s1" }], stems: [Object.assign({ cls: "2" }, samples(14, (t) => 0.9 * sin(PI * t / 1.6) + 0.35 * sin(2.6 * t), 0.3))] }),
@@ -124,7 +124,7 @@
       ].map((p) => G(p.map((b) => mini(156, Object.assign({ w: 209, xlabel: "", pad: { l: 6, r: 24, t: 18, b: 4 } }, b))), { gap: 16 }))),
 
       example(P1, "Example: classify four signals", "The figure shows four signals.", "the three classes of each one", [
-        ["$3\\cos(20\\pi t)$", T("It is continuous, and a formula gives it. It repeats every $2\\pi/20\\pi = 0.1$ s, so it is periodic.")],
+        ["$3\\cos(20\\pi t)$", T("It is continuous, and a formula gives it. One turn is $2\\pi$. $20\\pi t = 2\\pi$ gives $t = 0.1$ s, so it repeats every 0.1 s: periodic.")],
         ["$\\cos(0.2\\pi n)$", T("It is discrete: $n$ counts the samples. It repeats after 10 samples, because $0.2\\pi \\times 10 = 2\\pi$.")],
         ["Radio noise", T("It is continuous and random. It never repeats, so it is aperiodic.")],
         ["One surge", T("It is continuous and deterministic. It comes only once, so it is aperiodic.")],
@@ -182,9 +182,10 @@
           ["Add", "t = t_k/\\cT{a} + \\cS{t_0}"],
         ], { labelw: 100, gap: 10, frag: false }),
         KEY("\\text{divide each time by } \\cT{a}\\text{, then add } \\cS{t_0}", { tone: "ans" }),
-      ], plot({ h: 340, x: [-0.6, 3.4], y: [0, 1.55], xticks: [0, 1, 2, 3], yticks: [1], xlabel: "$t$ (s)", pad: { l: 30, r: 82, t: 16, b: 42 },
+      ], [plot({ h: 340, x: [-0.6, 3.4], y: [0, 1.55], xticks: [0, 1, 2, 3], yticks: [1], xlabel: "$t$ (s)", pad: { l: 30, r: 82, t: 16, b: 42 },
         curves: [{ f: pulse, cls: "sd pl-dash pl-thin", n: 2400 }, { f: (t) => pulse(2 * (t - 1)), cls: "s4", fill: "f4", n: 2400 }],
-        spans: [[0, 1, 1.12, 4, "$t_0 = 1$ s"]], labels: [[1.35, 0.8, "$x(2t - 2)$", "l", "c4"], [0.1, 0.3, "$x(t)$", "l", "dim"]] })),
+        spans: [[0, 1, 1.12, 4, "$t_0 = 1$ s"]], labels: [[1.35, 0.8, "$x(2t - 2)$", "l", "c4"], [0.1, 0.3, "$x(t)$", "l", "dim"]] }),
+        T("Check it with the figure:<br>The jump at 0 s goes to $0/2 + 1 = 1$ s.<br>The end at 2 s goes to $2/2 + 1 = 2$ s.")]),
 
       example(P2, "Example: scale and shift", "$x(t)$ jumps to 1 at 0 s and falls to 0 at 2 s.", "$y(t) = x(-2t + 4)$", [
         ["Take out", "-2t + 4 = \\cT{{-}2}(t - \\cS{2})", "\\cT{a = -2}, \\qquad \\cS{t_0 = 2}\\ \\text{s}"],
@@ -194,7 +195,7 @@
       ], [
         stepPlot({ h: 190, y: [0, 1.35], g: pulse, k: "d", pts: [[0, 1], [2, 0]], name: "$x(t)$", x: [-1.2, 3], xticks: [-1, 0, 1, 2] }),
         F(4, stepPlot({ h: 190, y: [0, 1.35], g: (t) => pulse(-2 * (t - 2)), prev: pulse, k: "4", pts: [[2, 1], [1, 0]], name: "$y(t)$", x: [-1.2, 3], xticks: [-1, 0, 1, 2] })),
-      ], { gap: 12 }),
+      ], { gap: 16 }),
 
       example(P2, "Example: find a fault by its echo", "A fault locator sends a pulse $x(t)$ down a power line at <b>$3 \\times 10^8$ m/s</b>. A smaller, inverted echo comes back after <b class='c4'>0.4 ms</b>.", "the distance $d$", [
         ["Variables", T("$v = 3 \\times 10^8$ m/s, $t_0 = 0.4 \\times 10^{-3}$ s<br>Height of the echo in the figure: −0.3")],
@@ -240,7 +241,7 @@
         KEY("\\cT{f_0} = \\text{HCF of the frequencies}, \\qquad \\cT{T_0 = \\dfrac{1}{f_0}}"),
         DEF([
           ["$f_0$", 1, "Fundamental frequency", "The highest common factor. The sum repeats every $T_0$.", "$1$ Hz"],
-          ["$kf_0$", 1, "Harmonic number $k$", "A sinusoid at $k$ times the fundamental frequency.", "$k = 2, 3$"],
+          ["$nf_0$", 1, "Harmonic number $n$", "A sinusoid at $n$ times the fundamental frequency.", "$n = 2, 3$"],
         ]),
         T("In 1 s, the 2 Hz part makes 2 full cycles and the 3 Hz part makes 3. Then the sum starts again.<br>If the frequencies have no common factor, it never does. Example: 1 Hz and $\\surd 2$ Hz."),
       ], plot({ h: 360, x: [0, 2], y: [-2.3, 3.2], xticks: [0, 0.5, 1, 1.5, 2], yticks: [], xlabel: "$t$ (s)", pad: { l: 20, r: 78, t: 16, b: 42 },
@@ -257,20 +258,18 @@
         curves: [{ f: (t) => 2 + 7 * cos(0.2 * PI * (t - 3)), cls: "s0" }, { f: () => 2, n: 2, cls: "sd pl-dash pl-thin" }] }), T("The DC value is in the middle between the maximum and the minimum. The amplitude is half of the distance between them.")]),
 
       example(P3, "Example: standard form and the first peak", "$x(t) = -6\\sin(200\\pi t + 150^\\circ)$", "the standard form and the first peak after $t = 0$", [
-        ["Cosine", rule("-\\sin\\theta = \\cos(\\theta + 90^\\circ)"), "-6\\sin(\\omega t + 150^\\circ) = \\cH{6}\\cos(\\omega t + \\cS{240^\\circ})", "150^\\circ + 90^\\circ = 240^\\circ, \\;\\; 240^\\circ - 360^\\circ = \\cS{-120^\\circ}"],
-        ["Variables", T("$\\phi = -120^\\circ$, $\\omega = 200\\pi$ rad/s")],
-        ["Equation", "\\cT{T} = \\dfrac{2\\pi}{\\omega}, \\qquad \\cS{t_0} = \\dfrac{-\\cS{\\phi}}{360^\\circ} \\times \\cT{T}"],
-        ["Substitute", "\\cT{T} = \\dfrac{2\\pi}{200\\pi} = \\cT{10\\ \\text{ms}}, \\quad \\cS{t_0} = \\dfrac{120^\\circ}{360^\\circ} \\times 10\\ \\text{ms}"],
-        ["Calculate", "\\cS{t_0} = 0.333 \\times 10 = 3.33\\ \\text{ms}"],
+        ["Cosine", rule("-\\sin\\theta = \\cos(\\theta + 90^\\circ)"), "150^\\circ + 90^\\circ = 240^\\circ, \\;\\; 240^\\circ - 360^\\circ = \\cS{-120^\\circ}", "-6\\sin(\\omega t + 150^\\circ) = \\cH{6}\\cos(\\omega t \\cS{\\,-\\,120^\\circ})"],
+        ["Period", T("One period is one turn: $\\omega T = 2\\pi$. Divide by $\\omega$:"), "\\cT{T} = \\dfrac{2\\pi}{\\omega} = \\dfrac{2\\pi}{200\\pi} = 0.01\\ \\text{s} = \\cT{10\\ \\text{ms}}"],
+        ["Peak", T("Turn $\\phi = -360^\\circ\\,t_0/T$ round. Multiply by $T$, and divide by $-360^\\circ$:"), "\\cS{t_0} = \\dfrac{\\cS{\\phi}}{-360^\\circ} \\times \\cT{T} = \\dfrac{\\cS{-120^\\circ}}{-360^\\circ} \\times 10\\ \\text{ms} = \\dfrac{10}{3}\\ \\text{ms}"],
         ["ans", T("$6\\cos(200\\pi t - 120^\\circ)$ and $t_0 = 3.33$ ms")],
       ], plot({ x: [0, 16], y: [-7, 8.8], xticks: [0, [3.333, "<span class='c4'>3.33</span>"], 10], yticks: [-6, 6], xlabel: "$t$ (ms)", ylabel: "$x(t)$",
-        curves: [{ f: (t) => 6 * cos(0.2 * PI * t - rad(120)), cls: "s0" }], vlines: [[3.333, "s4 pl-dash pl-thin"]] }), { gap: 11 }),
+        curves: [{ f: (t) => 6 * cos(0.2 * PI * t - rad(120)), cls: "s0" }], vlines: [[3.333, "s4 pl-dash pl-thin"]] }), { gap: 14, labelw: 98 }),
 
       example(P3, "Example: the period of three terms", "$x(t) = 4\\cos(80\\pi t) + 2\\sin(120\\pi t) - \\cos(200\\pi t + 45^\\circ)$", "$T_0$ and the harmonics", [
         ["Variables", T("$\\omega = 80\\pi$, $120\\pi$ and $200\\pi$ rad/s")],
-        ["Equation", "\\cT{f} = \\dfrac{\\omega}{2\\pi}, \\;\\; \\cT{f_0} = \\text{HCF}, \\;\\; \\cT{T_0} = \\dfrac{1}{f_0}, \\;\\; k = \\dfrac{f}{f_0}"],
+        ["Equation", "\\cT{f} = \\dfrac{\\omega}{2\\pi}, \\;\\; \\cT{f_0} = \\text{HCF}, \\;\\; \\cT{T_0} = \\dfrac{1}{f_0}, \\;\\; n = \\dfrac{f}{f_0}"],
         ["Substitute", "\\cT{f} = \\dfrac{80\\pi}{2\\pi},\\ \\dfrac{120\\pi}{2\\pi},\\ \\dfrac{200\\pi}{2\\pi} = \\cT{40,\\ 60,\\ 100\\ \\text{Hz}}"],
-        ["Calculate", "\\cT{f_0} = \\text{HCF}(40, 60, 100) = \\cT{20\\ \\text{Hz}}", "\\cT{T_0} = \\dfrac{1}{20}\\ \\text{s}, \\quad k = \\dfrac{40}{20},\\ \\dfrac{60}{20},\\ \\dfrac{100}{20} = 2,\\ 3,\\ 5"],
+        ["Calculate", "\\cT{f_0} = \\text{HCF}(40, 60, 100) = \\cT{20\\ \\text{Hz}}", "\\cT{T_0} = \\dfrac{1}{20}\\ \\text{s}, \\quad n = \\dfrac{40}{20},\\ \\dfrac{60}{20},\\ \\dfrac{100}{20} = 2,\\ 3,\\ 5"],
         ["ans", T("$T_0 = 50$ ms, harmonics 2, 3 and 5")],
       ], plot({ x: [0, 110], y: [-7.5, 10.5], xticks: [0, 50, 100], yticks: [-5, 5], xlabel: "$t$ (ms)", ylabel: "$x(t)$",
         curves: [{ f: (t) => 4 * cos(0.08 * PI * t) + 2 * sin(0.12 * PI * t) - cos(0.2 * PI * t + PI / 4), cls: "s0", n: 1200 }], vlines: [[50, "sd pl-dash pl-thin"], [100, "sd pl-dash pl-thin"]],
@@ -283,7 +282,7 @@
         ["Phase", "\\cS{\\phi} = -360^\\circ \\times \\dfrac{t_0}{T} = -360^\\circ \\times \\dfrac{1}{4} = \\cS{-90^\\circ}"],
         ["ans", T("$v(t) = 2 + 3\\cos(500\\pi t - 90^\\circ)$ V")],
       ], plot({ h: 310, x: [0, 7], y: [-1.6, 6.6], xticks: [0, 1, 3, 5, 7], yticks: [-1, 2, 5], xlabel: "$t$ (ms)", ylabel: "$v(t)$ (V)",
-        curves: [{ f: (t) => 2 + 3 * cos(0.5 * PI * (t - 1)), cls: "s0" }] }), { gap: 12 })),
+        curves: [{ f: (t) => 2 + 3 * cos(0.5 * PI * (t - 1)), cls: "s0" }] }), { gap: 16 })),
 
       inClass(1, 2, 2, practice(P3, "Practice: the balance of three motor currents", "A technician records the three currents of a motor as $i_a = 10\\sin(100\\pi t + 90^\\circ)$, $i_b = -10\\cos(100\\pi t + 60^\\circ)$ and $i_c = -10\\sin(100\\pi t + 30^\\circ)$ A. Currents are balanced when their amplitudes are equal and their phases are 120° apart. Is this motor balanced?", [
         ["Read", T("Write each current as a positive cosine.<br>$\\sin$: −90°, $\\;-\\cos$: ±180°, $\\;-\\sin$: +90°")],
@@ -314,15 +313,16 @@
           ["$\\phi$", 4, "Phase spectrum", "A line of height $\\phi$ at the frequency $f$"],
           ["$A_0$", 2, "DC value", "A line of height $A_0$ at $f = 0$"],
         ]),
-        T("The figure shows this signal:"),
+        T("The sign $\\textstyle\\sum$ means: add all the sinusoids of the signal. The figure shows this one:"),
         KEY("2 + \\cH{3}\\cos(2\\pi\\cdot\\cT{100}\\,t \\cS{\\,-\\,60^\\circ})", { tone: "ans" }),
       ], spectrum([[0, 2, 0], [100, 3, -60]], { ha: 250, hp: 190 })),
 
       example(P4, "Example: from an equation to its spectrum", "$v(t) = 2 - 5\\cos(100\\pi t + 30^\\circ) + 3\\sin(300\\pi t)$ V", "the one-sided spectrum", [
-        ["Cosine", T("$-\\cos$: phase ±180°, $\\;\\sin$: phase −90°"), "-5\\cos(100\\pi t + 30^\\circ) = \\cH{5}\\cos(100\\pi t \\cS{\\,-\\,150^\\circ})", "3\\sin(300\\pi t) = \\cH{3}\\cos(300\\pi t \\cS{\\,-\\,90^\\circ})"],
+        ["$-\\cos$", T("A minus sign is a phase of +180° or −180°. Choose the one that keeps the phase between −180° and 180°. $30^\\circ + 180^\\circ = 210^\\circ$ is too large, so take −180°:"), "30^\\circ - 180^\\circ = \\cS{-150^\\circ}", "-5\\cos(100\\pi t + 30^\\circ) = \\cH{5}\\cos(100\\pi t \\cS{\\,-\\,150^\\circ})"],
+        ["$\\sin$", T("A sine is a cosine with the phase −90°:"), "3\\sin(300\\pi t) = \\cH{3}\\cos(300\\pi t \\cS{\\,-\\,90^\\circ})"],
         ["Lines", "\\cT{f} = \\dfrac{\\omega}{2\\pi}: \\;\\; \\dfrac{100\\pi}{2\\pi} = \\cT{50\\ \\text{Hz}}, \\;\\; \\dfrac{300\\pi}{2\\pi} = \\cT{150\\ \\text{Hz}}"],
         ["ans", T("DC 2 V, &nbsp; 5 V at 50 Hz, &nbsp; 3 V at 150 Hz")],
-      ], spectrum([[0, 2, 0], [50, 5, -150], [150, 3, -90]], { unit: "V", at: 3 }), { labelw: 98 }),
+      ], spectrum([[0, 2, 0], [50, 5, -150], [150, 3, -90]], { unit: "V", at: 4 }), { labelw: 88, gap: 14 }),
 
       concept(P4, "Euler's formula: an arrow of length 1", [
         KEY("e^{j\\cS{\\theta}} = \\cos\\cS{\\theta} + j\\sin\\cS{\\theta}, \\qquad j^2 = -1"),
@@ -350,13 +350,17 @@
       ]),
 
       concept(P4, "A cosine is two turning arrows", [
-        KEY("\\cos\\theta = \\dfrac{e^{j\\theta} + e^{-j\\theta}}{2}"),
-        KEY("\\cH{A}\\cos(2\\pi f t + \\phi) = \\cH{\\tfrac{A}{2}}\\,e^{j(2\\pi \\cT{f} t + \\phi)} + \\cH{\\tfrac{A}{2}}\\,e^{-j(2\\pi \\cT{f} t + \\phi)}"),
+        FL([
+          ["Add", "e^{j\\theta} + e^{-j\\theta} = (\\cos\\theta + j\\sin\\theta) + (\\cos\\theta - j\\sin\\theta)"],
+          ["Cancel", "e^{j\\theta} + e^{-j\\theta} = 2\\cos\\theta + " + zero("j\\sin\\theta - j\\sin\\theta", "= 0")],
+          ["Halve", "\\cos\\theta = \\dfrac{e^{j\\theta} + e^{-j\\theta}}{2}"],
+          ["Put in", T("Use the angle $\\theta = 2\\pi ft + \\phi$, and multiply by $A$:")],
+        ], { labelw: 88, gap: 14, frag: false }),
+        KEY("\\cH{A}\\cos(2\\pi f t + \\phi) = \\cH{\\tfrac{A}{2}}\\,e^{j(2\\pi \\cT{f} t + \\phi)} + \\cH{\\tfrac{A}{2}}\\,e^{-j(2\\pi \\cT{f} t + \\phi)}", { tone: "ans" }),
         DEF([
           ["$+f$", 1, "One arrow turns anticlockwise", "Length $A/2$, $f$ turns per second"],
           ["$-f$", 4, "One arrow turns clockwise", "Length $A/2$, $f$ turns per second"],
-        ]),
-        T("The imaginary parts cancel. The sum is real:<br>$e^{j\\theta} + e^{-j\\theta} = (\\cos\\theta + j\\sin\\theta) + (\\cos\\theta - j\\sin\\theta) = 2\\cos\\theta$."),
+        ], { gap: 10 }),
       ], W("turningPair", { w: FW })),
 
       concept(P4, "Two-sided line spectrum", [
@@ -370,47 +374,65 @@
       ], spectrum([[0, 2, 0], [100, 3, -60]], { two: true, ha: 244, hp: 214 })),
 
       example(P4, "Example: draw a two-sided spectrum", "$w(t) = 7 - 10\\cos(40\\pi t - 60^\\circ) + 4\\sin(120\\pi t)$ V", "the two-sided spectrum", [
-        ["Cosine", T("$-\\cos$: phase ±180°, $\\;\\sin$: phase −90°"), "-10\\cos(40\\pi t - 60^\\circ) = \\cH{10}\\cos(40\\pi t + \\cS{120^\\circ})", "4\\sin(120\\pi t) = \\cH{4}\\cos(120\\pi t \\cS{\\,-\\,90^\\circ})"],
+        ["$-\\cos$", T("$-60^\\circ - 180^\\circ = -240^\\circ$ is too small. So take +180°:"), "-60^\\circ + 180^\\circ = \\cS{120^\\circ}", "-10\\cos(40\\pi t - 60^\\circ) = \\cH{10}\\cos(40\\pi t + \\cS{120^\\circ})"],
+        ["$\\sin$", "4\\sin(120\\pi t) = \\cH{4}\\cos(120\\pi t \\cS{\\,-\\,90^\\circ})"],
         ["Lines", "\\cT{f} = \\dfrac{\\omega}{2\\pi}: \\quad \\dfrac{40\\pi}{2\\pi} = \\cT{20\\ \\text{Hz}}, \\quad \\dfrac{120\\pi}{2\\pi} = \\cT{60\\ \\text{Hz}}"],
         ["Halve", "\\cH{10/2 = 5}\\ \\text{at}\\ \\cT{\\pm 20\\ \\text{Hz}}, \\quad \\cH{4/2 = 2}\\ \\text{at}\\ \\cT{\\pm 60\\ \\text{Hz}}"],
         ["Phase", "\\cS{\\pm120^\\circ}\\ \\text{at}\\ \\pm 20\\ \\text{Hz}, \\qquad \\cS{\\mp90^\\circ}\\ \\text{at}\\ \\pm 60\\ \\text{Hz}"],
-        ["ans", T("Five lines: 7 V at DC, 5 V and 2 V on each side")],
-      ], spectrum([[0, 7, 0], [20, 10, 120], [60, 4, -90]], { two: true, unit: "V", at: 5, ha: 214, hp: 224 }), { labelw: 98 }),
+        ["ans", T("7 V at DC, 5 V and 2 V on each side")],
+      ], spectrum([[0, 7, 0], [20, 10, 120], [60, 4, -90]], { two: true, unit: "V", at: 6, ha: 214, hp: 224 }), { labelw: 88, gap: 10 }),
 
       example(P4, "Example: read a two-sided spectrum", "The figure shows a two-sided spectrum. The DC line has the phase <b class='c4'>180°</b>.", "$x(t)$", [
         ["Equation", rule("\\text{each cosine has two lines of } A/2"), "\\cH{A} = 2 \\times \\text{height}, \\qquad \\cS{\\phi} = \\text{phase at } \\cT{{+}f}"],
         ["DC", "\\cH{4}\\cos\\cS{180^\\circ} = -4"],
-        ["50 Hz", "\\cH{A = 2 \\times 3 = 6}, \\qquad \\cS{\\phi = 45^\\circ}"],
-        ["150 Hz", "\\cH{A = 2 \\times 1 = 2}, \\qquad \\cS{\\phi = -90^\\circ}", rule("\\cos(\\theta - 90^\\circ) = \\sin\\theta")],
+        ["50 Hz", "\\cH{A = 2 \\times 3 = 6}, \\quad \\cS{\\phi = 45^\\circ}", "\\cT{\\omega = 2\\pi \\times 50 = 100\\pi}"],
+        ["150 Hz", "\\cH{A = 2 \\times 1 = 2}, \\quad \\cS{\\phi = -90^\\circ}", "\\cT{\\omega = 2\\pi \\times 150 = 300\\pi}", rule("\\cos(\\theta - 90^\\circ) = \\sin\\theta")],
         ["ans", T("$x(t) = -4 + 6\\cos(100\\pi t + 45^\\circ)$ $+\\ 2\\sin(300\\pi t)$")],
-      ], spectrum([[0, 4, 180], [50, 6, 45], [150, 2, -90]], { two: true, ha: 208, hp: 222 })),
+      ], spectrum([[0, 4, 180], [50, 6, 45], [150, 2, -90]], { two: true, ha: 208, hp: 222 }), { gap: 12 }),
+
+      concept(P4, "The product of two cosines is a sum", [
+        FL([
+          ["Two rules", "\\cos(a - b) = \\cos a\\cos b + \\sin a\\sin b", "\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"],
+          ["Add", T("Add both lines. The sines cancel:"), "\\cos(a - b) + \\cos(a + b)", "= 2\\cos a\\cos b + " + zero("\\sin a\\sin b - \\sin a\\sin b", "= 0")],
+          ["Halve", T("Divide by 2:")],
+        ], { labelw: 114, gap: 16, frag: false }),
+        KEY("\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)", { tone: "ans" }),
+        T("Check it with $a = 60^\\circ$ and $b = 30^\\circ$:<br>Left: $\\cos 60^\\circ \\times \\cos 30^\\circ = 0.5 \\times 0.866 = 0.433$.<br>Right: $½\\cos 30^\\circ + ½\\cos 90^\\circ = 0.433 + 0 = 0.433$."),
+      ], [
+        plot({ h: 210, x: [0, 1], y: [-1.2, 1.7], xticks: [0, 0.5, 1], yticks: [], xlabel: "$t$ (s)", ylabel: "5 Hz × 1 Hz", pad: { l: 24, r: 88, t: 22, b: 40 },
+          curves: [{ f: (t) => cos(2 * PI * t), cls: "sd pl-dash pl-thin" }, { f: (t) => -cos(2 * PI * t), cls: "sd pl-dash pl-thin" }, { f: (t) => cos(2 * PI * t) * cos(10 * PI * t), cls: "s0", n: 1400 }] }),
+        ...spectrum([[4, 0.5, 0], [6, 0.5, 0]], { phase: false, ha: 210 }),
+        T("The product has two new frequencies: the difference, $5 - 1 = 4$ Hz, and the sum, $5 + 1 = 6$ Hz."),
+      ]),
 
       example(P4, "Example: the product of two cosines", "$x(t) = 8\\cos(200\\pi t)\\cos(60\\pi t)$", "the two-sided spectrum", [
-        ["Two rules", "\\cos(a - b) = \\cos a\\cos b + \\sin a\\sin b", "\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"],
-        ["Add", T("The parts with the sines cancel. Then divide by 2:"), "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
-        ["Put in", T("$a = 200\\pi t$, $b = 60\\pi t$, and $8 \\times ½ = 4$:"), "x(t) = \\cH{4}\\cos(140\\pi t) + \\cH{4}\\cos(260\\pi t)"],
+        ["Variables", T("$a = 200\\pi t$ and $b = 60\\pi t$")],
+        ["Equation", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
+        ["Angles", "a - b = 200\\pi t - 60\\pi t = 140\\pi t", "a + b = 200\\pi t + 60\\pi t = 260\\pi t"],
+        ["Put in", T("$8 \\times ½ = 4$:"), "x(t) = \\cH{4}\\cos(140\\pi t) + \\cH{4}\\cos(260\\pi t)"],
         ["Lines", "140\\pi/2\\pi = \\cT{70}\\ \\text{Hz}, \\quad 260\\pi/2\\pi = \\cT{130}\\ \\text{Hz}"],
         ["ans", T("$4/2 = 2$ at ±70 and ±130 Hz. Nothing at 30 or 100 Hz")],
       ], [
         plot({ h: 186, x: [0, 70], y: [-9, 11], xticks: [0, 20, 40, 60], yticks: [], xlabel: "$t$ (ms)", ylabel: "$x(t)$", pad: { l: 24, r: 88, t: 18, b: 40 },
           curves: [{ f: (t) => 8 * cos(0.06 * PI * t), cls: "sd pl-dash pl-thin" }, { f: (t) => -8 * cos(0.06 * PI * t), cls: "sd pl-dash pl-thin" }, { f: (t) => 8 * cos(0.06 * PI * t) * cos(0.2 * PI * t), cls: "s0", n: 1400 }] }),
-        ...spectrum([[70, 4, 0], [130, 4, 0]], { two: true, phase: false, ha: 204, at: 5 }),
-      ], { gap: 7 }),
+        ...spectrum([[70, 4, 0], [130, 4, 0]], { two: true, phase: false, ha: 204, at: 6 }),
+      ], { gap: 12 }),
 
       inClass(2, 1, 2, practice(P4, "Practice: the display of an analysis program", "A computer program always shows two-sided spectra. A student measures $x(t) = 2 - 4\\cos(100\\pi t) + 6\\sin(300\\pi t + 30^\\circ)$ V with it. Draw the two graphs that the program shows.", [
         ["Read", T("Two-sided: half of each amplitude, at $\\pm f$.")],
-        ["Cosine", T("$-\\cos$: phase ±180°, $\\;\\sin$: phase −90°"), "-4\\cos(100\\pi t) = \\cH{4}\\cos(100\\pi t + \\cS{180^\\circ})", "6\\sin(300\\pi t + 30^\\circ) = \\cH{6}\\cos(300\\pi t \\cS{\\,-\\,60^\\circ})"],
+        ["$-\\cos$", "0^\\circ + 180^\\circ = \\cS{180^\\circ}", "-4\\cos(100\\pi t) = \\cH{4}\\cos(100\\pi t + \\cS{180^\\circ})"],
+        ["$\\sin$", "30^\\circ - 90^\\circ = \\cS{-60^\\circ}", "6\\sin(300\\pi t + 30^\\circ) = \\cH{6}\\cos(300\\pi t \\cS{\\,-\\,60^\\circ})"],
         ["Lines", "\\cT{f} = \\dfrac{\\omega}{2\\pi}: \\;\\; \\dfrac{100\\pi}{2\\pi} = \\cT{50\\ \\text{Hz}}, \\;\\; \\dfrac{300\\pi}{2\\pi} = \\cT{150\\ \\text{Hz}}"],
         ["Halve", "\\cH{4/2 = 2}\\ \\text{at}\\ \\cT{\\pm 50\\ \\text{Hz}}, \\quad \\cH{6/2 = 3}\\ \\text{at}\\ \\cT{\\pm 150\\ \\text{Hz}}"],
         ["ans", T("DC 2 V, phases $\\pm180^\\circ$ and $\\mp60^\\circ$")],
-      ], spectrum([[0, 2, 0], [50, 4, 180], [150, 6, -60]], { two: true, unit: "V", draw: 5, ha: 166, hp: 206 }), { labelw: 98, gap: 11 })),
+      ], spectrum([[0, 2, 0], [50, 4, 180], [150, 6, -60]], { two: true, unit: "V", draw: 6, ha: 166, hp: 206 }), { labelw: 88, gap: 14 })),
 
       inClass(2, 2, 2, practice(P4, "Practice: the output of a cheap inverter", "A technician measures the output voltage of a cheap 60 Hz inverter, but saves only the two-sided spectrum in the figure. Write the voltage $v(t)$. Which harmonic is present, and what does the DC line tell you about the voltage?", [
-        ["Read", T("Two lines at $\\pm f$ make one cosine. $A$ is twice the height.")],
-        ["60 Hz", "\\cH{A = 2 \\times 75 = 150}, \\qquad \\cS{\\phi = -30^\\circ}"],
-        ["180 Hz", "\\cH{A = 2 \\times 25 = 50}, \\qquad \\cS{\\phi = 90^\\circ}"],
+        ["Read", T("One cosine has two lines of the height $A/2$.")],
+        ["60 Hz", "\\cH{A = 2 \\times 75 = 150}, \\quad \\cS{\\phi = -30^\\circ}", "\\cT{\\omega = 2\\pi \\times 60 = 120\\pi}"],
+        ["180 Hz", "\\cH{A = 2 \\times 25 = 50}, \\quad \\cS{\\phi = 90^\\circ}", "\\cT{\\omega = 2\\pi \\times 180 = 360\\pi}"],
         ["ans", T("$20 + 150\\cos(120\\pi t - 30^\\circ)$ $+\\ 50\\cos(360\\pi t + 90^\\circ)$ V"), T("Harmonic $180/60 = 3$. The average is 20 V, not 0.")],
-      ], spectrum([[0, 20, 0], [60, 150, -30], [180, 50, 90]], { two: true, unit: "V", ha: 172, hp: 200 }), { gap: 16 })),
+      ], spectrum([[0, 20, 0], [60, 150, -30], [180, 50, 90]], { two: true, unit: "V", ha: 172, hp: 200 }), { gap: 9 })),
 
       /* ---------------- 5. Two waves of the same frequency ---------------- */
       divider(P5, { x: [0, 3], y: [-2.1, 2.3], curves: [{ f: (t) => cos(TAU * t), cls: "s1" }, { f: (t) => 0.8 * cos(TAU * t - 1), cls: "s4" }, { f: (t) => cos(TAU * t) + 0.8 * cos(TAU * t - 1), cls: "s3" }] }),
@@ -425,19 +447,19 @@
 
       example(P5, "Example: two terms at the same frequency", "$x(t) = 3\\cos(100\\pi t) + 4\\sin(100\\pi t)$", "the one-sided spectrum", [
         ["Variables", T("$A_1 = 3$, $\\phi_1 = 0^\\circ$<br>$A_2 = 4$, $\\phi_2 = -90^\\circ$, because it is a sine")],
-        ["Equation", "z = \\cH{A_1}e^{j\\cS{\\phi_1}} + \\cH{A_2}e^{j\\cS{\\phi_2}}, \\quad \\cH{A} = |z|, \\quad \\cS{\\phi} = \\angle z"],
+        ["Equation", T("Add the two arrows. The sum is the arrow $z$, with the length $|z|$ and the angle $\\angle z$:"), "z = \\cH{A_1}e^{j\\cS{\\phi_1}} + \\cH{A_2}e^{j\\cS{\\phi_2}}, \\quad \\cH{A} = |z|, \\quad \\cS{\\phi} = \\angle z"],
         ["Substitute", rule("e^{j0^\\circ} = 1, \\;\\; e^{-j90^\\circ} = -j"), "z = \\cH{3}e^{j\\cS{0^\\circ}} + \\cH{4}e^{-j\\cS{90^\\circ}} = 3 - j4"],
         ["Calculate", "\\cH{A} = \\sqrt{3^2 + 4^2} = \\cH{5}", "\\cS{\\phi} = \\tan^{-1}(-4/3) = \\cS{-53.1^\\circ}"],
-        ["ans", T("One wave: $5\\cos(100\\pi t - 53.1^\\circ)$. So one line, not two")],
+        ["ans", T("One line, not two: $5\\cos(100\\pi t - 53.1^\\circ)$")],
       ], plane({ x: [-0.7, 4.6], y: [-4.5, 0.9], arrows: [[0, 0, 3, 0, "d"], [3, 0, 3, -4, "d"], [0, 0, 3, -4, 2]],
-        labels: [[1.5, 0.1, "3", "b", "dim"], [3.12, -2, "4", "l", "dim"], [1.35, -2.1, "5", "tr", "c2"], [0.75, -0.38, "$-53.1^\\circ$", "l", "c4"]] }), { gap: 15 }),
+        labels: [[1.5, 0.1, "3", "b", "dim"], [3.12, -2, "4", "l", "dim"], [1.35, -2.1, "5", "tr", "c2"], [0.75, -0.38, "$-53.1^\\circ$", "l", "c4"]] }), { gap: 11 }),
 
       concept(P5, "One wave on two paths", [
         T("A sound reaches you directly, and again over a wall. Both copies have the same frequency."),
         FL([
           ["Delay", T("A path of the length $\\ell$ takes time:"), "\\cT{t_1} = \\ell_1/v, \\qquad \\cS{t_2} = \\ell_2/v"],
           ["Sum", T("Each copy has its own gain $g$:"), "y(t) = \\cT{g_1}\\,x(t - \\cT{t_1}) + \\cS{g_2}\\,x(t - \\cS{t_2})"],
-          ["Turns", T("In the time $t_1$, a wave of the frequency $f$ makes $ft_1$ turns. Whole turns change nothing.")],
+          ["Turns", T("A wave makes $f$ turns in one second. So in the time $t_1$, it makes $ft_1$ turns. A whole turn changes nothing.")],
         ], { labelw: 96, gap: 12, frag: false }),
         KEY(["\\text{whole turns apart: the copies add}", "\\text{half a turn apart: the copies cancel}"], { tone: "ans" }),
       ], [W("twoPaths", { w: FW, h: 230, tx: "", rx: "", l1: "direct: $\\ell_1, g_1$", l2: "$\\ell_2, g_2$" }), T("The speed $v$ is 340 m/s for sound, and $3 \\times 10^8$ m/s for radio waves.")]),
@@ -448,7 +470,7 @@
         ["Add", T("Both are whole turns, so the copies add:"), "\\cT{0.5} \\times 6 + \\cS{0.25} \\times 6 = 3 + 1.5 = 4.5"],
         ["52.7 m", T("If path 2 is 52.7 m, they cancel in part:"), "100 \\times \\cS{52.7}/340 = 15.5, \\qquad 3 - 1.5 = 1.5"],
         ["ans", T("$4.5\\cos(200\\pi t)$. With 52.7 m: 1.5")],
-      ], [W("twoPaths", { w: FW, h: 170, tx: "", rx: "", l1: "34 m", l2: "51 m" }), mini(150, { x: [0, 2.4], y: [-5, 8], curves: [{ f: (t) => 3 * cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => 1.5 * cos(TAU * t), cls: "s4 pl-thin" }, { f: (t) => 4.5 * cos(TAU * t), cls: "s3" }], labels: [[0.05, 8.4, "<span class='c1'>path 1</span>, <span class='c4'>path 2</span>, <span class='c3'>sum</span>", "tl"]] })], { gap: 5 }),
+      ], [W("twoPaths", { w: FW, h: 170, tx: "", rx: "", l1: "34 m", l2: "51 m" }), mini(150, { x: [0, 2.4], y: [-5, 8], curves: [{ f: (t) => 3 * cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => 1.5 * cos(TAU * t), cls: "s4 pl-thin" }, { f: (t) => 4.5 * cos(TAU * t), cls: "s3" }], labels: [[0.05, 8.4, "<span class='c1'>path 1</span>, <span class='c4'>path 2</span>, <span class='c3'>sum</span>", "tl"]] })], { gap: 16 }),
 
       inClass(3, 1, 2, practice(P5, "Practice: two motors on one cable", "Two motors share one cable. Motor 1 takes $30\\cos(100\\pi t)$ A, and motor 2 takes $40\\cos(100\\pi t - 90^\\circ)$ A. A student says: \"The cable carries a peak of 70 A.\" Is this right? Write the total current as one cosine.", [
         ["Arrows", T("The angle between the currents is 90°, so they do not simply add."), "z = \\cH{30} + \\cH{40}e^{-j\\cS{90^\\circ}} = 30 - j40"],
@@ -484,7 +506,8 @@
         ["Integrate", "\\int_0^\\infty \\cH{100}e^{-10t}\\,dt = \\left[\\dfrac{\\cH{100}e^{-10t}}{-10}\\right]_0^\\infty", "= \\left[-10e^{-10t}\\right]_0^\\infty"],
         ["Upper", T("For $t \\to \\infty$, the exponential has died away: 0")],
         ["Lower", T("At $t = 0$, $e^0 = 1$: $\\;-10 \\times 1 = -10$")],
-        ["Subtract", "0 - (-10) = 10\\ \\text{V}^2\\text{s}, \\qquad E = 10/50"],
+        ["Subtract", "0 - (-10) = 10\\ \\text{V}^2\\text{s}"],
+        ["Divide", T("The power is $v^2/R$: $\\;E = 10/50$")],
         ["ans", T("$E = 0.2$ J")],
       ], plot({ x: [0, 0.8], y: [0, 12.5], xticks: [0, 0.4, 0.8], yticks: [5, 10], xlabel: "$t$ (s)", ylabel: "$v(t)$ (V)", curves: [{ f: (t) => 10 * exp(-5 * t), cls: "s2", fill: "f2" }] }), { gap: 12 }),
 
@@ -494,7 +517,7 @@
         ["Step", "\\int_2^3 \\cH{6}^2\\,dt = \\left[36t\\right]_2^3 = 36 \\times 3 - 36 \\times 2 = \\cH{36}"],
         ["Add", "E = 24 + 36"],
         ["ans", T("$E = 60$ J")],
-      ], plot({ x: [0, 4], y: [0, 7.8], xticks: [0, 1, 2, 3, 4], yticks: [3, 6], xlabel: "$t$ (s)", ylabel: "$x(t)$ (V)", curves: [{ f: (t) => (t < 2 ? 3 * t : t < 3 ? 6 : 0), cls: "s2", fill: "f2", n: 2400 }] }), { gap: 13 }),
+      ], plot({ x: [0, 4], y: [0, 7.8], xticks: [0, 1, 2, 3, 4], yticks: [3, 6], xlabel: "$t$ (s)", ylabel: "$x(t)$ (V)", curves: [{ f: (t) => (t < 2 ? 3 * t : t < 3 ? 6 : 0), cls: "s2", fill: "f2", n: 2400 }] }), { gap: 16 }),
 
       concept(P6, "The power of a sinusoid", [
         T("The square of $A\\cos\\theta$ is $A^2\\cos^2\\theta$. What is the average of $\\cos^2\\theta$ over one full turn?"),
@@ -543,7 +566,7 @@
         ["Substitute", "I_{\\text{rms}}^2 = \\dfrac{\\cH{10}^2 + \\cH{4}^2 + \\cH{3}^2}{2} = 62.5", "P_{5,7} = \\dfrac{\\cH{4}^2 + \\cH{3}^2}{2} \\times 2 = 25\\ \\text{W}"],
         ["Calculate", "I_{\\text{rms}} = \\sqrt{62.5} = 7.91\\ \\text{A}", "P = 62.5 \\times 2 = 125\\ \\text{W}, \\quad 25/125 = 0.20"],
         ["ans", T("7.91 A, 125 W, harmonics 20%")],
-      ], spectrum([[50, 10, 0], [250, 4, 0], [350, 3, 0]], { unit: "A", phase: false, ha: 320 }), { gap: 13 }),
+      ], spectrum([[50, 10, 0], [250, 4, 0], [350, 3, 0]], { unit: "A", phase: false, ha: 320 }), { gap: 16 }),
 
       { kind: "concept", part: P6, title: "Choose the method",
         blocks: [TB(["What you have", "What to use", "Take care"], [
@@ -691,15 +714,15 @@
           "A test set plays the record of a fault two times slower and starts it 3 s late. In the record, the pulse $x(t)$ begins at 0 s and ends at 2 s. When does the new pulse $y(t)$ begin and end? Write $y(t)$ in terms of $x(t)$, and draw it.",
           "A current is the sum of two parts: $4\\sin(60\\pi t)$ A and $-3\\cos(100\\pi t + 20^\\circ)$ A. Write both parts in standard form. After what time does the total current repeat?",
         ], [
-          "Two times slower: $a = ½$. The delay is $t_0 = 3$ s, so $y(t) = x((t - 3)/2)$. Begin: $0/½ + 3 = 3$ s. End: $2/½ + 3 = 7$ s. The pulse lasts 4 s, two times as long.",
-          "$4\\cos(60\\pi t - 90^\\circ)$ A, and $3\\cos(100\\pi t - 160^\\circ)$ A because $20^\\circ - 180^\\circ = -160^\\circ$. The frequencies are $60\\pi/2\\pi = 30$ Hz and 50 Hz. The highest common factor is 10 Hz, so it repeats every $1/10 = 0.1$ s.",
+          "Two times slower: $a = ½$. The delay is $t_0 = 3$ s, so $y(t) = x((t - 3)/2)$.<br>Begin: $0/½ + 3 = 3$ s. End: $2/½ + 3 = 7$ s. The pulse lasts 4 s, two times as long.",
+          "$4\\cos(60\\pi t - 90^\\circ)$ A, and $3\\cos(100\\pi t - 160^\\circ)$ A because $20^\\circ - 180^\\circ = -160^\\circ$.<br>The frequencies are $60\\pi/2\\pi = 30$ Hz and 50 Hz. The highest common factor is 10 Hz, so it repeats every $1/10 = 0.1$ s.",
         ]),
 
       homework(2, 3, [
           "A program shows the two-sided spectrum of a voltage: 4 V at 0 Hz, 3 V at ±50 Hz and 1 V at ±150 Hz. All phases are 0. Write the voltage $v(t)$. Then draw the one-sided spectrum. Which lines are different, and why?",
           "Two loudspeakers on a platform play the same tone of 170 Hz equally loudly. A passenger stands 10 m from the first one and 13 m from the second one. Is the tone loud or weak there? The passenger walks on, and the distances are now 10 m and 14 m. What changes? Sound travels at 340 m/s.",
         ], [
-          "Two lines make one cosine of twice the height: $v(t) = 4 + 6\\cos(100\\pi t) + 2\\cos(300\\pi t)$ V. One-sided: 4 V at 0, 6 V at 50 Hz and 2 V at 150 Hz. The line at 0 Hz stays the same, because it is not split into two halves.",
+          "Two lines make one cosine of twice the height: $v(t) = 4 + 6\\cos(100\\pi t) + 2\\cos(300\\pi t)$ V.<br>One-sided: 4 V at 0, 6 V at 50 Hz and 2 V at 150 Hz. The line at 0 Hz stays the same, because it is not split into two halves.",
           "3 m more takes $3/340$ s: $170 \\times 3/340 = 1.5$ turns. Half a turn is left, so the waves cancel, and the tone is very weak. With 4 m more: $170 \\times 4/340 = 2$ whole turns. The waves add, and the tone is loud.",
         ]),
 
@@ -727,7 +750,7 @@
       ].map((b, i) => mini(82, Object.assign({ pad: { l: 10, r: 40, t: 12, b: 4 }, xlabel: i === 1 ? "$n$" : "$t$" }, b))), { labelw: 0, letters: true, rowh: 82, gap: 8 })),
 
       home(P2, false, solved(P2, "Example: play a fault record again", "A recorder stores the fault pulse $x(t)$ in the figure. An engineer plays the record 3 times faster, and starts the playback 2 ms before $t = 0$. Write the new signal $y(t)$ in terms of $x(t)$, and find its begin and its end.", [
-        ["Factor", T("3 times faster: $a = 3$. 2 ms earlier: $t_0 = -2$ ms.")],
+        ["Factor", T("3 times faster: $a = 3$<br>2 ms earlier: $t_0 = -2$ ms")],
         ["Equation", "y(t) = x\\big(\\cT{3}(t + \\cS{2})\\big) = x(3t + 6)"],
         ["Begin", "0/\\cT{3} + (\\cS{-2}) = -2\\ \\text{ms}"],
         ["End", "2/\\cT{3} + (\\cS{-2}) = 0.67 - 2 = -1.33\\ \\text{ms}"],
@@ -741,7 +764,7 @@
         ["Variables", T("Jump: from 0 to 3 s. End: from 2 to −1 s.")],
         ["Equation", "y(t) = x\\big(\\cT{a}(t - \\cS{t_0})\\big)", "\\dfrac{t_k}{\\cT{a}} + \\cS{t_0} = \\text{new time}"],
         ["Substitute", "\\dfrac{0}{\\cT{a}} + \\cS{t_0} = 3, \\qquad \\dfrac{2}{\\cT{a}} + \\cS{t_0} = -1"],
-        ["Calculate", "\\cS{t_0 = 3}, \\qquad \\cT{a} = \\dfrac{2}{-1 - 3} = \\cT{-\\tfrac{1}{2}}"],
+        ["Calculate", "\\cS{t_0 = 3}, \\quad \\dfrac{2}{\\cT{a}} = -1 - 3 = -4, \\quad \\cT{a} = \\dfrac{2}{-4} = \\cT{-\\tfrac{1}{2}}"],
         ["ans", T("$y(t) = x(-(t - 3)/2)$")],
       ], plot({ h: 340, x: [-2, 4], y: [0, 1.3], xticks: [-1, 0, 1, 2, 3], yticks: [], yaxis: "zero", xlabel: "$t$ (s)", pad: { l: 14, r: 78, t: 24, b: 42 },
         curves: [{ f: pulse, cls: "sd pl-dash", n: 2400 }, { f: (t) => pulse(-(t - 3) / 2), cls: "s4", fill: "f4", n: 2400 }],
@@ -759,13 +782,13 @@
 
       home(P3, false, solved(P3, "Example: the vibration of three machines", "Two machines stand on one floor. One vibrates at 15 Hz and the other at 25 Hz, and a sensor measures the sum. After what time does the measured signal repeat, and which harmonics does it have? A third machine at 40 Hz is then switched on. Does the repeat time change?", [
         ["Variables", T("$f = 15$ Hz and $25$ Hz, later also $40$ Hz")],
-        ["Equation", "\\cT{f_0} = \\text{HCF}(f), \\quad \\cT{T_0} = \\dfrac{1}{f_0}, \\quad k = \\dfrac{f}{f_0}"],
+        ["Equation", "\\cT{f_0} = \\text{HCF}(f), \\quad \\cT{T_0} = \\dfrac{1}{f_0}, \\quad n = \\dfrac{f}{f_0}"],
         ["Substitute", "\\cT{f_0} = \\text{HCF}(15, 25) = \\cT{5\\ \\text{Hz}}"],
-        ["Calculate", "\\cT{T_0} = \\dfrac{1}{5} = \\cT{0.2\\ \\text{s}}, \\quad k = \\dfrac{15}{5},\\ \\dfrac{25}{5} = 3,\\ 5"],
-        ["40 Hz", "\\cT{f_0} = \\text{HCF}(15, 25, 40) = \\cT{5}, \\;\\; k = \\dfrac{40}{5} = 8"],
+        ["Calculate", "\\cT{T_0} = \\dfrac{1}{5} = \\cT{0.2\\ \\text{s}}, \\quad n = \\dfrac{15}{5},\\ \\dfrac{25}{5} = 3,\\ 5"],
+        ["40 Hz", "\\cT{f_0} = \\text{HCF}(15, 25, 40) = \\cT{5}, \\;\\; n = \\dfrac{40}{5} = 8"],
         ["ans", T("Always 0.2 s. Harmonics 3 and 5.")],
       ], plot({ h: 300, x: [0, 0.44], y: [-2.3, 2.9], xticks: [0, 0.2, 0.4], yticks: [], xlabel: "$t$ (s)", pad: { l: 20, r: 78, t: 24, b: 42 }, ylabel: "15 Hz + 25 Hz",
-        curves: [{ f: (t) => cos(30 * PI * t) + cos(50 * PI * t), cls: "s0", n: 1000 }] }), { gap: 11 })),
+        curves: [{ f: (t) => cos(30 * PI * t) + cos(50 * PI * t), cls: "s0", n: 1000 }] }), { gap: 16 })),
 
       home(P4, false, example(P4, "Example: the current of a rectifier", "The figure shows the one-sided spectrum of a rectifier current.", "$i(t)$ and its harmonics", [
         ["Variables", T("$f = 50$, $250$ and $350$ Hz, $A = 100$, $19$ and $13$ A, $\\phi = 180^\\circ$ at 250 Hz")],
@@ -783,7 +806,7 @@
         ["ans", T("$z = 5.59\\,e^{j1.2^\\circ}$")],
       ], plane({ x: [-0.4, 6.4], y: [-2.5, 2.9], arrows: [[0, 0, 2.12, 2.12, "d"], [0, 0, 3.46, -2, "d"], [0, 0, 5.585, 0.121, 2]],
         curves: [{ f: (x) => 2.12 - 0.5774 * (x - 2.12), x: [2.12, 5.585], n: 2, cls: "sd pl-dash pl-thin" }, { f: (x) => -2 + (x - 3.46), x: [3.46, 5.585], n: 2, cls: "sd pl-dash pl-thin" }],
-        labels: [[2.1, 2.25, "$3e^{j45^\\circ}$", "b", "dim"], [3.3, -2.05, "$4e^{-j30^\\circ}$", "tr", "dim"], [5.6, 0.25, "$z$", "bl", "c2"]] }), { gap: 13 })),
+        labels: [[2.1, 2.25, "$3e^{j45^\\circ}$", "b", "dim"], [3.3, -2.05, "$4e^{-j30^\\circ}$", "tr", "dim"], [5.6, 0.25, "$z$", "bl", "c2"]] }), { gap: 16 })),
 
       home(P5, true, solved(P5, "Example: count the lines", "A circuit squares a 50 Hz signal and multiplies it by 10, which gives $10\\cos^2(100\\pi t)$. Another circuit adds $4\\sin(200\\pi t)$. A student says that the one-sided spectrum of the sum has three lines. Is the student right?", [
         ["Read", T("Write one cosine for each frequency.")],
@@ -799,13 +822,13 @@
         ["Quiet", T("Half a turn apart, $A - A = 0$:"), "340 \\times \\Delta\\ell/340 = 0.5 \\;\\to\\; \\Delta\\ell = 0.5\\ \\text{m}"],
         ["170 Hz", "170 \\times 0.5/340 = 0.25\\ \\text{turn} = 90^\\circ", T("At a right angle: $\\sqrt{A^2 + A^2} = 1.41\\,A$")],
         ["ans", T("0.5 m. At 170 Hz, it is not quiet there: 1.41 times one wave.")],
-      ], [[180, "340 Hz: half a turn"], [90, "170 Hz: a quarter turn"]].map(([d, name]) => mini(170, { x: [0, 2.4], y: [-1.6, 2.6], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => cos(TAU * t - rad(d)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) + cos(TAU * t - rad(d)), cls: "s3" }], labels: [[0.05, 2.7, name, "tl"]] })), { gap: 12 })),
+      ], [[180, "340 Hz: half a turn"], [90, "170 Hz: a quarter turn"]].map(([d, name]) => mini(170, { x: [0, 2.4], y: [-1.6, 2.6], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => cos(TAU * t - rad(d)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) + cos(TAU * t - rad(d)), cls: "s3" }], labels: [[0.05, 2.7, name, "tl"]] })), { gap: 16 })),
 
       home(P6, false, example(P6, "Example: energy or power?", "The figure shows four voltages across 1 Ω.", "the class of each one, and $E$ or $P$", [
-        ["Pulse", T("It ends: energy signal. 2 V for 3 s: $E = 2^2 \\times 3 = 12$ J")],
-        ["$5e^{-3t}$", T("It dies away: energy signal. $E = 25/6 = 4.17$ J, because $[25e^{-6t}/(-6)]_0^\\infty = 25/6$")],
-        ["$4\\cos(10t)$", T("It goes on for ever: power signal. $P = 4^2/2 = 8$ W")],
-        ["3 V DC", T("It goes on for ever: power signal. $P = 3^2 = 9$ W")],
+        ["Pulse", T("It ends: energy signal.<br>2 V for 3 s: $E = 2^2 \\times 3 = 12$ J")],
+        ["$5e^{-3t}$", T("It dies away: energy signal. The square is $25e^{-6t}$.<br>$E = [25e^{-6t}/(-6)]_0^\\infty = 0 + 25/6 = 4.17$ J")],
+        ["$4\\cos(10t)$", T("It goes on for ever: power signal.<br>$P = A^2/2 = 4^2/2 = 8$ W")],
+        ["3 V DC", T("It goes on for ever: power signal.<br>$P = 3^2 = 9$ W")],
       ], [
         { y: [-0.2, 1.3], curves: [{ f: (t) => (t > 0.6 && t < 2.6 ? 0.9 : 0), cls: "s2", fill: "f2", n: 2400 }] },
         { y: [-0.2, 1.3], curves: [{ f: (t) => (t < 0.6 ? 0 : exp(-1.2 * (t - 0.6))), cls: "s2", fill: "f2", n: 2400 }] },
@@ -829,7 +852,7 @@
         ["Compare", "3^2/2 + 4^2/2 = 12.5\\ \\text{W is wrong here}"],
         ["ans", T("$P = 18.5$ W")],
       ], plane({ x: [-0.4, 5.9], y: [-0.6, 4], arrows: [[0, 0, 3, 0, "d"], [3, 0, 5, 3.464, "d"], [0, 0, 5, 3.464, 2]],
-        labels: [[1.5, 0.08, "3", "b", "dim"], [4.2, 1.7, "4", "l", "dim"], [2.3, 1.9, "6.08", "br", "c2"], [3.55, 0.42, "$60^\\circ$", "l", "c4"]] }), { gap: 13 })),
+        labels: [[1.5, 0.08, "3", "b", "dim"], [4.2, 1.7, "4", "l", "dim"], [2.3, 1.9, "6.08", "br", "c2"], [3.55, 0.42, "$60^\\circ$", "l", "c4"]] }), { gap: 16 })),
 
       home(P6, false, solved(P6, "Example: choose the method", "An engineer has four results: (a) a single lightning impulse on a screen, (b) the spectrum of a motor current, (c) a voltage that switches between 0 and 400 V, and (d) a multimeter that shows 230 V. How should the engineer find the energy or the power in each case?", [
         ["", T("It dies away: integrate $v^2(t)/R$ to find the energy.")],
