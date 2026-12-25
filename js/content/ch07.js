@@ -19,7 +19,7 @@
   // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
   const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
-  // a word problem with visible steps, for reading at home: a figure to draw is shown finished
+  // a word problem with visible steps, in class or for reading at home: a figure to draw is shown finished
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b) => (b.type === "draw" ? b.done : b)), { top: [PB(problem)] });
   // Part 8: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P8, kicker: "Review at home · " + topic.replace(/^The /, "the ") + (hard ? " · harder" : "") });
@@ -312,6 +312,13 @@
         ["ans", T("30 V, 31.25 µs, and $m = 1.25$ V")],
       ], plot({ h: 320, x: [0, 1.12], y: [0, 3000], xaxis: "bottom", xticks: [[0, "0"], [0.5, "50%"], [1, "100%"]], yticks: [[1200, "1200"], [2400, "2400"]], xlabel: "$D$", ylabel: "turns per minute", pad: { l: 74, r: 50, t: 34, b: 42 }, curves: [{ f: (d) => 2400 * d, x: [0, 1], cls: "s0", n: 2 }], dots: [[0.625, 1500, "f3 s3"]], labels: [[0.6, 1560, "1500", "br", "c3"]] }), { gap: 11, labelw: 132 }),
 
+      solved(P2, "Example: two proposals for a pump", "A DC pump in a water works needs 36 V and 25 A at low speed, but the supply has 48 V. One engineer proposes a transistor in series that works as a variable resistor. The other proposes a transistor that switches 16 000 times per second and has 4 mΩ when it is on. Calculate the loss in the transistor for both. Which one do you choose? Give two more reasons.", [
+        ["Resistor", T("It takes the other $48 - 36 = 12$ V, at 25 A:"), "\\cH{P} = 12 \\times 25 = \\cH{300} \\text{ W}"],
+        ["Switch", T("It is on for $D = 36/48 = 0.75$ of the time. Only then it loses $RI^2$:"), "RI^2 = 0.004 \\times 25^2 = 2.5 \\text{ W}", "\\cH{P} = \\cT{D}\\,RI^2 = 0.75 \\times 2.5 = \\cH{1.9} \\text{ W}"],
+        ["Reasons", T("A microcontroller makes PWM with a timer alone. The coil of the motor filters the pulses.")],
+        ["ans", T("The switch: 1.9 W, not 300 W")],
+      ], W("fnplot", { w: FW, h: 250, x: [0, 4], y: [0, 60], xaxis: "bottom", xticks: [[1, "supply"], [3, "pump"]], yticks: [36, 48], grid: false, ylabel: "voltage (V)", pad: { l: 44, r: 30, t: 40, b: 42 }, curves: [pulses([[0.5, 1.5, 48]], "0", { x: [0.4999, 1.5001] }), pulses([[2.5, 3.5, 36]], "0", { x: [2.4999, 3.5001] })] }), { gap: 10 }),
+
       (() => {
         const N = 12, mm = (t) => 0.8 * sin(TAU * t), c = (t) => { const u = ((t * N) % 1 + 1) % 1; return abs(4 * u - 2) - 1; };
         const tri = { f: c, cls: "s1 pl-thin", n: 2401 };
@@ -407,6 +414,18 @@
         ["60 µs", "m = (60 - 30)/6 = 5 \\text{ V} > 4 \\text{ V}"],
         ["ans", T("1 V. The second pulse is outside the range: the modulator saturates, and the value is not reliable.")],
       ], plot({ h: 330, x: [-5, 6], y: [0, 74], xaxis: "bottom", xticks: [[-4, "−4"], [-1, "−1"], [2, "2"], [4, "4"]], yticks: [24, 30, 42, 60], xlabel: "$m$ (V)", ylabel: "$t_p$ (µs)", pad: { l: 44, r: 88, t: 34, b: 42 }, curves: [{ f: (m) => 30 + 6 * m, x: [-4, 4], n: 2, cls: "s4" }, dashed((m) => 30 + 6 * m, { x: [4, 5.6], n: 2 })], dots: [[-1, 24, "f0 s0"], [2, 42, "f0 s0"], [1, 36, "f3 s3"], [5, 60, "fb s4"]] }), { labelw: 112, gap: 15, show: [[0, 4]] }),
+
+      solved(P3, "Example: one message, three recordings", "Three modulators send the same message. For 0 V, the PAM pulse is 3 V high, the PWM pulse is 50 µs wide, and the PPM pulse stands at 40 µs. Each volt adds 0.5 V, 10 µs and 8 µs. A receiver measures 4.2 V, 70 µs and 56 µs. Which message does each recording give? One is different. What is the most likely reason?", [
+        ["Equation", "m = (\\text{value} - \\text{rest value})/\\text{constant}"],
+        ["PAM", "m = (4.2 - 3)/0.5 = 1.2/0.5 = 2.4 \\text{ V}"],
+        ["PWM", "m = (70 - 50)/10 = 20/10 = 2 \\text{ V}"],
+        ["PPM", "m = (56 - 40)/8 = 16/8 = 2 \\text{ V}"],
+        ["ans", T("2.4 V, 2 V and 2 V. Noise of 0.2 V was added to the height of the PAM pulse. It hardly moves the edges.")],
+      ], [
+        mini(94, { x: [0, 100], y: [0, 7], xaxis: "bottom", curves: [pulses([[0, 40, 4.2]], 2, { x: [0, 99.9] })], labels: [[44, 4.4, "4.2 V high", "tl", "c2"]] }),
+        mini(94, { x: [0, 100], y: [0, 1.7], xaxis: "bottom", curves: [pulses([[0, 70, 1]], 1, { x: [0, 99.9] })], labels: [[74, 1, "70 µs", "tl", "c1"]] }),
+        mini(94, { x: [0, 100], y: [0, 1.7], xaxis: "bottom", curves: [pulses([[56, 64, 1]], 4, { x: [0, 99.9] })], labels: [[52, 1, "56 µs", "tr", "c4"]] }),
+      ], { labelw: 104, gap: 12 }),
 
       { kind: "concept", part: P3, title: "PAM, PWM and PPM compared",
         blocks: [TB(["", "PAM", "PWM", "PPM"], [
@@ -511,6 +530,14 @@
         ["ans", T("2000 b/s. 2 kHz with rectangular pulses, and never less than 1 kHz")],
       ], plot({ h: 300, x: [0, 3.4], y: [-0.4, 1.75], xticks: [0, 1, 2, 3], yticks: [], xlabel: "$t$ (ms)", ylabel: "one message: 6 bits", pad: { l: 24, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => ([1, 0, 1, 1, 0, 1][Math.floor(t * 2)] || 0), cls: "s0", n: 2400 }],
         labels: ["1", "0", "1", "1", "0", "1"].map((b, k) => [k * 0.5 + 0.25, 1.08, b, "b", "c1"]), spans: [[1, 1.5, 0.45, 1, "$T_b$"]] }), { labelw: 140, gap: 15 }),
+
+      example(P4, "Example: speech in frames", "The first coder of 2G mobile phones (GSM) cuts speech into frames of <b class='c1'>20 ms</b>. It sends <b class='c2'>260 bits</b> for each frame. Its input is <b class='c1'>8 kSa/s</b> with <b class='c2'>13 bits</b>.", "both bit rates", [
+        ["Variables", T("260 bits in 0.02 s, $n = 13$, $f_s = 8$ kSa/s")],
+        ["Equation", "\\text{output: } \\cT{R_b} = \\dfrac{\\text{bits of a frame}}{\\text{time of a frame}}", "\\text{input: } \\cT{R_b} = \\cH{n}\\cT{f_s}"],
+        ["Substitute", "\\cT{R_b} = 260/0.02, \\qquad \\cT{R_b} = 13 \\times 8000"],
+        ["Calculate", "\\cT{13\\,000} \\text{ b/s} \\;\\;\\text{and}\\;\\; \\cT{104\\,000} \\text{ b/s}"],
+        ["ans", T("13 kb/s and 104 kb/s. The coder sends only one eighth of the bits.")],
+      ], mini(250, { x: [0, 8], y: [-1.2, 1.7], pad: { l: 10, r: 40, t: 34, b: 10 }, curves: [{ f: (t) => (0.35 + 0.55 * abs(sin(0.7 * t))) * (0.6 * sin(TAU * 1.7 * t) + 0.4 * sin(TAU * 4.1 * t + 1)), cls: "s0", n: 1600 }], vlines: [2, 4, 6].map((x) => [x, "s1 pl-dash"]), spans: [[2, 4, 1.15, 1, "20 ms"]], labels: [[0.15, 1.98, "speech", "tl"]] }), { gap: 16 }),
 
       concept(P4, "More bits: better quality, wider channel", [
         DEF([
@@ -627,6 +654,16 @@
         ], { full: true, widths: [185, 150, 138, 267, 130, 250] }),
         T("Choose <b>AMI</b> when the line has transformers and a narrow band. Choose <b>Manchester</b> when the clock must be safe and the band is wide enough. Choose <b>NRZ</b> for short connections. The spectrum of unipolar RZ also has a line at $R_b$, so a narrow filter alone gives the clock.")] },
 
+      solved(P5, "Example: a cable with transformers", "A cable of 1.5 km connects two substations with 2 Mb/s. Transformers at both ends protect the equipment against high voltages. The cable passes frequencies up to 3 MHz. Choose between unipolar NRZ, polar NRZ, unipolar RZ, AMI and Manchester, and say why each of the others is wrong. Which problem is left, and how is it solved?", [
+        ["Band", T("NRZ and AMI need $R_b = 2$ MHz.<br>RZ and Manchester need $2R_b = 4$ MHz.")],
+        ["DC value", T("A transformer stops DC. A long run of 1s gives both NRZ codes a DC value.")],
+        ["Problem", T("A run of 0s has no edge in AMI. A pattern with pulses must replace it.")],
+        ["ans", T("AMI: it fits into 3 MHz, and it has no DC value.")],
+      ], [
+        W("chain", { w: FW, h: 80, blocks: [["Transformer", "", ""], ["Transformer", "", ""]] }),
+        plot({ h: 200, x: [0, 5], y: [0, 1.5], xaxis: "bottom", xticks: [0, 1, 2, 3, 4], yticks: [], grid: false, xlabel: "$f$ (MHz)", ylabel: "the cable passes", pad: { l: 14, r: 114, t: 34, b: 42 }, curves: [{ f: (f) => (f < 3 ? 1 : 0), cls: "s0", fill: "fd", n: 1600 }] }),
+      ], { gap: 14 }),
+
       inClass(4, 1, 2, practice(P5, "Practice: an old cable at a dam", "An old cable between a dam and its control room carries frequencies up to 96 kHz. It must send the signal of a vibration sensor, up to 6 kHz, as PCM in baseband. The sampling rate is 1.25 times the Nyquist rate. How many bits can each sample have at most? On a quiet day the vibration is 20 dB weaker than the full range. Is the SQNR still above 45 dB?", [
         ["Sampling", "\\cT{f_s} = 1.25 \\times 2 \\times 6 = \\cT{15} \\text{ kSa/s}"],
         ["Bit rate", "\\cT{B_{\\min}} = \\cT{R_b}/2 \\le 96", "\\cT{R_b} \\le 2 \\times 96 = \\cT{192} \\text{ kb/s}"],
@@ -697,6 +734,14 @@
         ["96 kSa/s", "\\cH{\\delta} \\ge 4524/96\\,000 = \\cH{0.0471} \\text{ V}"],
         ["ans", T("94.2 mV with 48 kb/s, or 47.1 mV with 96 kb/s. Half the step costs twice the bit rate.")],
       ], plot({ h: 320, x: [0, 1.7], y: [-1.7, 2.9], xticks: [0, 0.5, 1, 1.5], yticks: [[-1.2, "−1.2"], 0, 1.2], xlabel: "$t$ (ms)", ylabel: "message (V)", pad: { l: 58, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 1.2 * sin(TAU * 0.6 * t), cls: "s0" }, { f: (t) => 1.2 * TAU * 0.6 * t, x: [-0.02, 0.36], n: 2, cls: "s2 pl-dash" }], labels: [[0.42, 1.75, "steepest slope", "l", "c2"]] }), { gap: 17 }),
+
+      example(P6, "Example: a low tone and a high tone", "A delta modulator has <b class='c2'>$\\delta = 0.1$ V</b> and <b class='c1'>$f_s = 50$ kSa/s</b>. Two tones have <b class='c1'>500 Hz</b> and <b class='c1'>3 kHz</b>.", "the largest amplitude of each tone", [
+        ["Staircase", "\\text{largest slope: } \\cH{\\delta}\\,\\cT{f_s} = 0.1 \\times 50\\,000 = 5000\\ \\text{V/s}"],
+        ["Equation", T("The tone must not be steeper. Divide by $2\\pi f_m$:"), "2\\pi\\cT{f_m}\\cH{A_m} \\le \\cH{\\delta}\\,\\cT{f_s} \\;\\Rightarrow\\; \\cH{A_m} \\le \\dfrac{\\cH{\\delta}\\,\\cT{f_s}}{2\\pi\\cT{f_m}}"],
+        ["500 Hz", "\\cH{A_m} \\le \\dfrac{5000}{2\\pi \\times 500} = \\dfrac{5000}{3142} = \\cH{1.59} \\text{ V}"],
+        ["3 kHz", "\\cH{A_m} \\le \\dfrac{5000}{2\\pi \\times 3000} = \\dfrac{5000}{18\\,850} = \\cH{0.265} \\text{ V}"],
+        ["ans", T("A high tone must be 6 times weaker. Speech is like this, so DM is good for speech.")],
+      ], plot({ h: 330, x: [0, 4000], y: [0, 3], xaxis: "bottom", xticks: [500, 3000], yticks: [[0.265, "0.27"], [1.59, "1.59"]], xlabel: "$f_m$ (Hz)", ylabel: "largest $A_m$ (V)", pad: { l: 64, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => 5000 / (TAU * f), x: [340, 3900], cls: "s2" }], dots: [[500, 1.59, "f2 s2"], [3000, 0.265, "f2 s2"]] }), { gap: 12, show: [[0, 4]] }),
 
       { kind: "concept", part: P6, title: "PCM, DPCM and DM compared",
             blocks: [TB(["", "PCM", "DPCM", "DM"], [
@@ -824,25 +869,6 @@
       /* ---------------- 8. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P8, { xticks: noTicks(0, 8, 1), grid: true, curves: [dashed(msg), pulses(pamList(0.4, 0), 2)] }),
 
-      home(P1, false, solved(P1, "Example: one message, three recordings", "Three modulators send the same message. For 0 V, the PAM pulse is 3 V high, the PWM pulse is 50 µs wide, and the PPM pulse stands at 40 µs. Each volt adds 0.5 V, 10 µs and 8 µs. A receiver measures 4.2 V, 70 µs and 56 µs. Which message does each recording give? One is different. What is the most likely reason?", [
-        ["Equation", "m = (\\text{value} - \\text{rest value})/\\text{constant}"],
-        ["PAM", "m = (4.2 - 3)/0.5 = 1.2/0.5 = 2.4 \\text{ V}"],
-        ["PWM", "m = (70 - 50)/10 = 20/10 = 2 \\text{ V}"],
-        ["PPM", "m = (56 - 40)/8 = 16/8 = 2 \\text{ V}"],
-        ["ans", T("2.4 V, 2 V and 2 V. Noise of 0.2 V was added to the height of the PAM pulse. It hardly moves the edges.")],
-      ], [
-        mini(94, { x: [0, 100], y: [0, 7], xaxis: "bottom", curves: [pulses([[0, 40, 4.2]], 2, { x: [0, 99.9] })], labels: [[44, 4.4, "4.2 V high", "tl", "c2"]] }),
-        mini(94, { x: [0, 100], y: [0, 1.7], xaxis: "bottom", curves: [pulses([[0, 70, 1]], 1, { x: [0, 99.9] })], labels: [[74, 1, "70 µs", "tl", "c1"]] }),
-        mini(94, { x: [0, 100], y: [0, 1.7], xaxis: "bottom", curves: [pulses([[56, 64, 1]], 4, { x: [0, 99.9] })], labels: [[52, 1, "56 µs", "tr", "c4"]] }),
-      ], { labelw: 104, gap: 12 })),
-
-      home(P2, false, solved(P2, "Example: two proposals for a pump", "A DC pump in a water works needs 36 V and 25 A at low speed, but the supply has 48 V. One engineer proposes a transistor in series that works as a variable resistor. The other proposes a transistor that switches 16 000 times per second and has 4 mΩ when it is on. Calculate the loss in the transistor for both. Which one do you choose? Give two more reasons.", [
-        ["Resistor", "\\cH{P} = (48 - 36) \\times 25 = \\cH{300} \\text{ W}"],
-        ["Switch", "\\cT{D} = 36/48 = \\cT{0.75}, \\quad \\cH{P} = \\cT{D}\\,RI^2", "\\cH{P} = 0.75 \\times 0.004 \\times 25^2 = \\cH{1.9} \\text{ W}"],
-        ["Reasons", T("A microcontroller makes PWM with a timer alone. The coil of the motor filters the pulses.")],
-        ["ans", T("The switch: 1.9 W, not 300 W")],
-      ], W("fnplot", { w: FW, h: 250, x: [0, 4], y: [0, 60], xaxis: "bottom", xticks: [[1, "supply"], [3, "pump"]], yticks: [36, 48], grid: false, ylabel: "voltage (V)", pad: { l: 44, r: 30, t: 40, b: 42 }, curves: [pulses([[0.5, 1.5, 48]], "0", { x: [0.4999, 1.5001] }), pulses([[2.5, 3.5, 36]], "0", { x: [2.4999, 3.5001] })] }), { gap: 14 })),
-
       home(P2, true, solved(P2, "Example: a solar inverter", "The switches of a solar inverter give +400 V or −400 V. Its comparator uses a triangle from −10 V to 10 V at 10 kHz. Behind the filter, the inverter must give 230 V RMS at 50 Hz. Which amplitude does the 50 Hz message need? Between which values does the duty cycle move? How many pulses are in one period? What is the highest RMS voltage without saturation?", [
         ["Variables", T("$V_c = 10$ V, $10\\,000/50 = 200$ pulses")],
         ["Amplitude", rule("\\text{output amplitude} = A\\,A_m/V_c"), "A_m = \\dfrac{\\sqrt{2} \\times 230 \\times 10}{400} = 8.13 \\text{ V}"],
@@ -876,14 +902,6 @@
         ["ans", T("100 mV and 1 mV: 40 dB better. Price: a wide channel and a clock")],
       ], mini(240, { x: [0, 8], y: [-0.3, 1.7], pad: { l: 10, r: 40, t: 34, b: 10 }, curves: [{ f: (t) => { const u = t % 4, r = (a) => Math.max(0, Math.min(1, (u - a) / 0.3)); return r(0.8) - r(2) + 0.035 * noise(t); }, x: [0, 7.9], cls: "s0 pl-thin", n: 800 }], labels: [[0.15, 1.98, "pulses at the receiver", "tl"]] }), { gap: 9 })),
 
-      home(P4, false, example(P4, "Example: speech in frames", "The first coder of 2G mobile phones (GSM) cuts speech into frames of <b class='c1'>20 ms</b>. It sends <b class='c2'>260 bits</b> for each frame. Its input is <b class='c1'>8 kSa/s</b> with <b class='c2'>13 bits</b>.", "both bit rates", [
-        ["Variables", T("260 bits in 0.02 s, $n = 13$, $f_s = 8$ kSa/s")],
-        ["Equation", "\\text{output: } \\cT{R_b} = \\dfrac{\\text{bits of a frame}}{\\text{time of a frame}}", "\\text{input: } \\cT{R_b} = \\cH{n}\\cT{f_s}"],
-        ["Substitute", "\\cT{R_b} = 260/0.02, \\qquad \\cT{R_b} = 13 \\times 8000"],
-        ["Calculate", "\\cT{13\\,000} \\text{ b/s} \\;\\;\\text{and}\\;\\; \\cT{104\\,000} \\text{ b/s}"],
-        ["ans", T("13 kb/s and 104 kb/s. The coder sends only one eighth of the bits.")],
-      ], mini(250, { x: [0, 8], y: [-1.2, 1.7], pad: { l: 10, r: 40, t: 34, b: 10 }, curves: [{ f: (t) => (0.35 + 0.55 * abs(sin(0.7 * t))) * (0.6 * sin(TAU * 1.7 * t) + 0.4 * sin(TAU * 4.1 * t + 1)), cls: "s0", n: 1600 }], vlines: [2, 4, 6].map((x) => [x, "s1 pl-dash"]), spans: [[2, 4, 1.15, 1, "20 ms"]], labels: [[0.15, 1.98, "speech", "tl"]] }), { gap: 16 })),
-
       home(P4, true, solved(P4, "Example: the voice recorder of a control room", "The voice recorder of a control room stores the calls of 6 operators as PCM with 8 bits per sample. After 8 hours, its memory of 1.3824 GB is full. Which sampling rate does it use, and what is the highest voice frequency that it can record? How long does the memory last with 12 bits per sample? By how many decibels does the SQNR rise?", [
         ["One voice", "\\cT{R_b} = \\dfrac{1.3824 \\times 10^9 \\times 8 \\text{ bits}}{6 \\times 8 \\times 3600 \\text{ s}} = \\cT{64\\,000} \\text{ b/s}"],
         ["Sampling", "\\cT{f_s} = \\cT{R_b}/\\cH{n} = 64\\,000/8 = \\cT{8000} \\text{ Sa/s}"],
@@ -892,16 +910,6 @@
         ["ans", T("8 kSa/s, below 4 kHz. With 12 bits: 5 h 20 min, and 24 dB better")],
       ], mini(230, { x: [0, 8], y: [-1.2, 1.7], pad: { l: 10, r: 40, t: 34, b: 10 }, curves: [{ f: (t) => (t < 3.2 || t > 5 ? 1 : 0.03) * (0.35 + 0.55 * abs(sin(0.9 * t))) * (0.6 * sin(TAU * 1.7 * t) + 0.4 * sin(TAU * 4.1 * t + 1)), cls: "s0", n: 1600 }], labels: [[0.15, 1.98, "one voice", "tl"]] }), { gap: 13 })),
 
-      home(P5, false, solved(P5, "Example: a cable with transformers", "A cable of 1.5 km connects two substations with 2 Mb/s. Transformers at both ends protect the equipment against high voltages. The cable passes frequencies up to 3 MHz. Choose between unipolar NRZ, polar NRZ, unipolar RZ, AMI and Manchester, and say why each of the others is wrong. Which problem is left, and how is it solved?", [
-        ["Band", T("NRZ and AMI need $R_b = 2$ MHz.<br>RZ and Manchester need $2R_b = 4$ MHz.")],
-        ["DC value", T("A transformer stops DC. A long run of 1s gives both NRZ codes a DC value.")],
-        ["Problem", T("A run of 0s has no edge in AMI. A pattern with pulses must replace it.")],
-        ["ans", T("AMI: it fits into 3 MHz, and it has no DC value.")],
-      ], [
-        W("chain", { w: FW, h: 80, blocks: [["Transformer", "", ""], ["Transformer", "", ""]] }),
-        plot({ h: 200, x: [0, 5], y: [0, 1.5], xaxis: "bottom", xticks: [0, 1, 2, 3, 4], yticks: [], grid: false, xlabel: "$f$ (MHz)", ylabel: "the cable passes", pad: { l: 14, r: 114, t: 34, b: 42 }, curves: [{ f: (f) => (f < 3 ? 1 : 0), cls: "s0", fill: "fd", n: 1600 }] }),
-      ], { gap: 14 })),
-
       home(P5, true, solved(P5, "Example: an oscilloscope on a telephone line", "An oscilloscope shows the signal of a telephone line that uses AMI. One box of the grid is one bit. Which bits does the receiver read? Where is the rule of AMI broken? Only one bit was changed on the way. Show with two examples that the receiver cannot find out which one.", [
         ["Bits", "1 \\;\\; 0 \\;\\; 1 \\;\\; 0 \\;\\; 0 \\;\\; 1 \\;\\; 0 \\;\\; 1 \\;\\; 1 \\;\\; 0"],
         ["Rule", T("Bits 6 and 8 are both positive, with no negative pulse between them.")],
@@ -909,14 +917,6 @@
         ["Case 2", T("Bit 6 was a 0 and got a pulse:"), "+ \\;\\; 0 \\;\\; - \\;\\; 0 \\;\\; 0 \\;\\; \\cS{0} \\;\\; 0 \\;\\; + \\;\\; - \\;\\; 0"],
         ["ans", T("Both cases fit. The code shows an error, but not its place.")],
       ], W("lineRows", { w: FW, bits: "1010010110", rows: [[1, 0, -1, 0, 0, 1, 0, 1, -1, 0]], rowh: 170 }), { gap: 8 })),
-
-      home(P6, false, example(P6, "Example: a low tone and a high tone", "A delta modulator has <b class='c2'>$\\delta = 0.1$ V</b> and <b class='c1'>$f_s = 50$ kSa/s</b>. Two tones have <b class='c1'>500 Hz</b> and <b class='c1'>3 kHz</b>.", "the largest amplitude of each tone", [
-            ["Variables", T("Largest slope of the staircase: $\\delta f_s = 5000$ V/s")],
-            ["Equation", "2\\pi\\cT{f_m}\\cH{A_m} \\le \\cH{\\delta}\\,\\cT{f_s} \\;\\Rightarrow\\; \\cH{A_m} \\le \\dfrac{\\cH{\\delta}\\,\\cT{f_s}}{2\\pi\\cT{f_m}}"],
-            ["500 Hz", "\\cH{A_m} \\le 5000/(2\\pi \\times 500) = \\cH{1.59} \\text{ V}"],
-            ["3 kHz", "\\cH{A_m} \\le 5000/(2\\pi \\times 3000) = \\cH{0.265} \\text{ V}"],
-            ["ans", T("A high tone must be 6 times weaker. Speech is like this, so DM is good for speech.")],
-          ], plot({ h: 330, x: [0, 4000], y: [0, 3], xaxis: "bottom", xticks: [500, 3000], yticks: [[0.265, "0.27"], [1.59, "1.59"]], xlabel: "$f_m$ (Hz)", ylabel: "largest $A_m$ (V)", pad: { l: 64, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => 5000 / (TAU * f), x: [340, 3900], cls: "s2" }], dots: [[500, 1.59, "f2 s2"], [3000, 0.265, "f2 s2"]] }), { gap: 14, show: [[0, 4]] })),
 
       home(P6, true, solved(P6, "Example: a valve closes", "A valve in a gas line closes, and the voltage of a pressure sensor rises evenly from 1 V to 4 V in 20 ms. A delta modulator takes 2000 samples per second with a step of 50 mV. Can its staircase follow? How far is it behind at the end of the rise? Find two different changes that solve the problem, and the disadvantage of each.", [
             ["Slopes", "\\text{message: } (4 - 1)/0.02 = \\cH{150} \\text{ V/s}", "\\text{staircase: } \\cH{\\delta}\\,\\cT{f_s} = 0.05 \\times 2000 = \\cH{100} \\text{ V/s}"],

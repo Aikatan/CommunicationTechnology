@@ -23,7 +23,8 @@ measurable ones; read the others before writing a slide.
 1. Cover (automatic): chapter title and section list. No learning-objectives slide.
 2. For each section: Concept → Illustration (figure or widget) → Example. The practices stand together in 2 to 4 sessions
    of two problems (`inClass(session, problem, 2, practice(...))`), each session at the end of a section.
-   The part before the review has 50 to 100 slides; one class covers about 75.
+   The part before the review has 50 to 100 slides; one class covers about 75. Each topic has at least one worked example
+   here, with every step written out. It stands after the slides that teach all it needs.
 3. End block, before Homework: Summary → Key formulas → Key terms → Review questions.
 4. Homework: at most 6 problems, about 55 minutes in total.
 5. "Examples to review at home" (`home(topic, harder, solved(...))`): worked problems that use only what the lecture part

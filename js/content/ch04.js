@@ -21,7 +21,7 @@
   // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
   const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
-  // a word problem with visible steps, for reading at home: a figure to draw is shown finished
+  // a word problem with visible steps, in class or for reading at home: a figure to draw is shown finished
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b) => (b.type === "draw" ? b.done : b)), { top: [PB(problem)] });
   // Part 9: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P9, kicker: "Review at home · " + topic.replace(/^The /, "the ") + (hard ? " · harder" : "") });
@@ -191,6 +191,22 @@
         curves: amLines(0.5, 12, 12).map((c) => Object.assign(c, { x: [0, 2] })).concat([18, -18, 6, -6].map((v) => ({ f: () => v, x: [abs(v) > 9 ? 2 : 1.5, 3.2], n: 2, cls: "sd pl-dash pl-thin" }))), rises: [[2.35, -18, 18, 2, ""], [2.95, -6, 6, 2, ""]], labels: [[2.35, 18.6, "36 V", "b", "c2"], [2.95, 6.6, "12 V", "b", "c2"]] }),
       T("The peak-to-peak values give the same index: (36 − 12)/(36 + 12) = 0.5.")], { gap: 16 }),
 
+      solved(P1, "Example: three sensors on one carrier (1): the peak", "Two sensors of a pump station share one AM transmitter. They give the tones $6\\cos(800\\pi t)$ V and $3\\cos(2400\\pi t)$ V. A third sensor would add $5\\cos(4000\\pi t)$ V. What is the largest value of $|m(t)|$ with two sensors, and with three?", [
+        ["At 1.25 ms", T("In the figure, all three tones are lowest here:<br>$800\\pi \\times 0.00125 = \\pi$<br>$2400\\pi \\times 0.00125 = 3\\pi$<br>$4000\\pi \\times 0.00125 = 5\\pi$")],
+        ["Cosines", "\\cos\\pi = -1, \\quad \\cos 3\\pi = -1, \\quad \\cos 5\\pi = -1", T("The three peaks come together, so they add.")],
+        ["Two", "m = -6 - 3 = -9\\ \\text{V}, \\qquad |m| = \\cH{9}\\ \\text{V}"],
+        ["Three", "m = -6 - 3 - 5 = -14\\ \\text{V}, \\qquad |m| = \\cH{14}\\ \\text{V}"],
+        ["ans", T("9 V with two sensors, 14 V with three")],
+      ], [[6, 1, "sensor 1: 6 V"], [3, 3, "sensor 2: 3 V"], [5, 5, "sensor 3: 5 V"]].map(([a, k, name], j) => plot({ h: j < 2 ? 112 : 154, x: [0, 2], y: [-7, 14], xticks: j < 2 ? [] : [[0.5, "1.25"]], yticks: [], grid: false, xaxis: j < 2 ? "zero" : "bottom", xlabel: j < 2 ? "" : "$t$ (ms)", ylabel: "", pad: { l: 14, r: 88, t: 26, b: j < 2 ? 4 : 42 }, curves: [{ f: (t) => a * cos(k * TAU * t), cls: "s0", n: 1000 }], vlines: [[0.5, "s2 pl-dash"]], dots: [[0.5, -a, "f2 s2"]], labels: [[0.62, 15.5, name, "tl"]] })), { gap: 9 }),
+
+      solved(P1, "Example: three sensors on one carrier (2): the index", "The transmitter of the pump station has a carrier of 12 V. The largest value of $|m(t)|$ is 9 V with two sensors, and 14 V with three. Is the signal distorted with two sensors, and with three? Which carrier amplitude do three sensors need?", [
+        ["Equation", "\\cH{\\mu} = \\dfrac{\\text{largest } |m(t)|}{A_c}"],
+        ["Two", "\\cH{\\mu} = \\dfrac{9}{12} = \\cH{0.75} < 1: \\;\\text{ not distorted}"],
+        ["Three", "\\cH{\\mu} = \\dfrac{14}{12} = \\cH{1.17} > 1: \\;\\text{ overmodulated}"],
+        ["Carrier", T("Without distortion, $\\mu$ is at most 1:"), "\\dfrac{14}{A_c} \\le 1 \\;\\;\\Rightarrow\\;\\; A_c \\ge 14\\ \\text{V}"],
+        ["ans", T("Two sensors: no distortion. Three sensors need 14 V.")],
+      ], [[9, "two sensors: $12 + m(t)$", (t) => 12 + 6 * cos(TAU * t) + 3 * cos(3 * TAU * t)], [14, "three sensors: $12 + m(t)$", (t) => 12 + 6 * cos(TAU * t) + 3 * cos(3 * TAU * t) + 5 * cos(5 * TAU * t)]].map(([v, name, f]) => plot({ h: 188, x: [0, 2], y: [-4, 34], xticks: [], yticks: [[12 - v, String(12 - v).replace("-", "−")]], grid: false, xaxis: "zero", xlabel: "$t$", ylabel: name, pad: { l: 44, r: 50, t: 30, b: 6 }, curves: [{ f, cls: "s2", n: 1200 }], dots: [[0.5, 12 - v, "f2 s2"]] })), { gap: 14 }),
+
       /* ---------------- 2. Spectrum and bandwidth ---------------- */
       divider(P2, { x: [0, 10], y: [0, 1.4], curves: [{ f: band(5.5, 3, 0.6), cls: "s2", fill: "f2", n: 1600 }], stems: [{ x: [5.5], y: [1.15], cls: "1", arrow: true }] }),
 
@@ -249,6 +265,18 @@
         ["Calculate", "\\cH{15}\\ \\text{V at}\\ \\cT{807} \\text{ and } \\cT{813}\\ \\text{kHz}"],
         ["ans", T("50 V at 810 kHz, and 15 V at 807 and 813 kHz. $B_T = 6$ kHz")],
       ], lineFig([[807, 15], [810, 50], [813, 15]], { h: 310, x: [805, 815], name: "Amplitude (V)" }), { gap: 12, show: [[0, 4]] }),
+
+      solved(P2, "Example: music on medium wave", "A medium-wave station sends on 702 kHz. The next stations are on 693 and 711 kHz, with audio up to 4.5 kHz. The manager wants to send music with frequencies up to 7 kHz. Draw the band of the station between its neighbours. How many kilohertz overlap on each side? What must the engineer do?", [
+        ["Equation", T("The band goes from $f_c - W$ to $f_c + W$.")],
+        ["Music", "\\cT{702 - 7 = 695}\\ \\text{kHz} \\;\\text{ to }\\; \\cT{702 + 7 = 709}\\ \\text{kHz}"],
+        ["Others", T("The lower station ends at $693 + 4.5 = 697.5$ kHz.<br>The upper station starts at $711 - 4.5 = 706.5$ kHz.")],
+        ["Overlap", "697.5 - 695 = \\cR{2.5}, \\quad 709 - 706.5 = \\cR{2.5}"],
+        ["ans", T("2.5 kHz on each side. A filter must stop the audio at 4.5 kHz.")],
+      ], (() => {
+        const ax = { h: 270, x: [686, 718], y: [0, 1.5], xaxis: "bottom", xticks: [693, 702, 711].map((v) => [v, blue(v)]), yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 } };
+        const others = [693, 711].map((f0) => ({ f: station(f0, 4.5), cls: "sd", fill: "fd", n: 1200 }));
+        return F(4, plot(Object.assign({ curves: others.concat([{ f: (f) => 0.8 * station(702, 7)(f), cls: "s2", fill: "f2", n: 1200 }]), spans: [[706.5, 709, 1.15, 5, ""], [695, 697.5, 1.15, 5, ""]], labels: [[707.75, 1.2, "2.5", "b", "c5"], [696.25, 1.2, "2.5", "b", "c5"]] }, ax)));
+      })(), { gap: 15 }),
 
       inClass(1, 1, 2, practice(P2, "Practice: the test of an aircraft transmitter", "A technician tests the 121.5 MHz radio of an aircraft with a tone. On the oscilloscope, each square is 10 V high and 0.1 ms wide. The fast carrier looks like a filled area. Write the equation of the signal. The test asks for 80% modulation: which tone amplitude does the radio need?", [
         ["Read", T("$A_{\\max} = 50$ V, $A_{\\min} = 10$ V, one period of the tone: 5 squares $= 0.5$ ms")],
@@ -380,6 +408,17 @@
         ];
       })()),
 
+      solved(P4, "Example: a radio without a battery", "A hundred years ago, many people heard AM stations with a radio that had no battery. The antenna gave all the power. Behind the tuning coil there were only a diode, a capacitor and headphones. Explain with a circuit diagram how the voice comes out. Draw the voltage in front of the diode, behind it, and on the capacitor.", [
+        ["Circuit", W("envCircuit", { w: 430, h: 118, c2: false, load: "phones", out: "" })],
+        ["Diode", T("It passes only the positive half-cycles.")],
+        ["Capacitor", T("It keeps each peak, and discharges through the headphones, which are the resistor.")],
+        ["ans", T("$C$ follows the envelope: the voice")],
+      ], (() => {
+        const s = am(0.6, FC), v = detected(0.6, FC, 0.3, 2), y = [-1.7, 3.3], lab = (t) => ({ labels: [[0.05, 3.9, t, "tl"]] });
+        return [["in front of the diode", [{ f: s, cls: "s1 pl-thin", n: 2400 }]], ["behind the diode, without $C$", [{ f: (t) => Math.max(0, s(t)), cls: "s1 pl-thin", n: 2400 }]], ["on the capacitor", [{ f: v, cls: "s3", n: 1600 }]]]
+          .map(([name, curves], k) => F(k + 1, mini(112, Object.assign({ y, curves }, lab(name)))));
+      })(), { gap: 8 }),
+
       concept(P4, "The time constant RC", DEF([
         ["1", 2, "Too small: $RC = 0.02$ ms, one carrier period", "$t/RC = 0.02/0.02 = 1$, so $C$ loses $1 - e^{-1} = 63$% of its voltage before the next peak. The output has a large ripple."],
         ["10", 3, "Right: $RC = 0.2$ ms, ten carrier periods", "$t/RC = 0.02/0.2 = 0.1$, so $C$ loses only $1 - e^{-0.1} = 10$% between two peaks. The output follows the envelope."],
@@ -454,6 +493,24 @@
         ["ans", T("$C = 2.7$ nF, with $RC = 27$ µs")],
       ], plot({ h: 260, x: [0, 52], y: [0, 1.4], xaxis: "bottom", xticks: [0, [21, "22"], [30.8, "29.8"]], yticks: [], grid: false, yaxisLine: false, xlabel: "$RC$ (µs)", pad: { l: 14, r: 106, t: 30, b: 42 },
         curves: [{ f: () => 0.7, x: [0, 22], cls: "s2", fill: "f2", n: 2 }, { f: () => 1, x: [22, 29.8], cls: "s3", fill: "f3", n: 2 }, { f: () => 0.7, x: [29.8, 52], cls: "s2", fill: "f2", n: 2 }], labels: [[11, 0.35, "ripple", "c", "c2"], [25.9, 1.05, "right", "b", "c3"], [41, 0.35, "clipping", "c", "c2"]] }), { gap: 16, show: [[0, 4]] }),
+
+      solved(P4, "Example: a distorted loudspeaker (1): find the fault", "The AM radio of a patrol boat works at 455 kHz, for voices up to 5 kHz and an index up to 0.7. Low voices are clear, but high voices are distorted. The detector has $R = 22$ kΩ and $C = 4.7$ nF. Explain the fault with numbers.", [
+        ["Now", "RC = 22\\,000 \\times 4.7 \\times 10^{-9}\\ \\text{s} = \\cT{103}\\ \\text{µs}"],
+        ["Equation", T("The largest $RC$ without diagonal clipping:"), "RC \\le \\dfrac{\\sqrt{1 - \\cH{\\mu^2}}}{2\\pi\\cT{f_m}\\cH{\\mu}}"],
+        ["5 kHz", "\\dfrac{\\sqrt{1 - 0.7^2}}{2\\pi \\times 5000 \\times 0.7} = \\dfrac{\\sqrt{0.51}}{21\\,991} = \\dfrac{0.714}{21\\,991} = \\cT{32.5}\\ \\text{µs}"],
+        ["500 Hz", T("$f_m$ is ten times lower, so the limit is ten times higher: 325 µs.")],
+        ["ans", T("103 µs is right for 500 Hz, but too long for 5 kHz: diagonal clipping.")],
+      ], F(4, [mini(230, { y: [-0.1, 2], curves: [{ f: detected(0.7, 91, 0.517, 2), cls: "s0", n: 2400 }] }), T("The voltage of $C$ for a tone of 5 kHz: it falls too slowly and misses the low parts.")]), { gap: 12 }),
+
+      solved(P4, "Example: a distorted loudspeaker (2): choose the resistor", "The radio works at 455 kHz, and its capacitor has 4.7 nF. For voices up to 5 kHz, $RC$ may be at most 32.5 µs. In the workshop there are resistors of 1, 5.6 and 10 kΩ. Which one repairs the radio?", [
+        ["Lowest", T("At most 10% ripple needs ten carrier periods:"), "RC \\ge \\dfrac{10}{\\cT{f_c}} = \\dfrac{10}{455\\,000} = \\cT{22}\\ \\text{µs}"],
+        ["1 kΩ", T("$RC = 1000 \\times 4.7$ nF = 4.7 µs. This is below 22 µs: too much ripple.")],
+        ["5.6 kΩ", T("$RC = 5600 \\times 4.7$ nF = 26.3 µs. This is between 22 and 32.5 µs: right.")],
+        ["10 kΩ", T("$RC = 10\\,000 \\times 4.7$ nF = 47 µs. This is above 32.5 µs: clipping.")],
+        ["ans", T("The resistor of 5.6 kΩ")],
+      ], plot({ h: 270, x: [0, 56], y: [0, 1.5], xaxis: "bottom", xticks: [[0, "0"], [21, "22"], [33.5, "32.5"]], yticks: [], grid: false, yaxisLine: false, xlabel: "$RC$ (µs)", pad: { l: 14, r: 106, t: 30, b: 42 },
+        curves: [{ f: () => 0.7, x: [0, 22], cls: "s2", fill: "f2", n: 2 }, { f: () => 1, x: [22, 32.5], cls: "s3", fill: "f3", n: 2 }, { f: () => 0.7, x: [32.5, 56], cls: "s2", fill: "f2", n: 2 }],
+        dots: [[4.7, 0.2, "f0 s0"], [26.3, 0.2, "f0 s0"], [47, 0.2, "f0 s0"]], labels: [[4.7, 0.27, "1", "b"], [26.3, 0.27, "5.6", "b"], [47, 0.27, "10 kΩ", "b"], [11, 0.74, "ripple", "b", "c2"], [27.2, 1.05, "right", "b", "c3"], [44, 0.74, "clipping", "b", "c2"]] }), { gap: 16 }),
 
       /* ---------------- 5. The superheterodyne receiver ---------------- */
       divider(P5, { x: [0, 10], y: [0, 1.4], curves: [{ f: station(2, 0.55), cls: "s3", fill: "f3", n: 1600 }, { f: station(6.4, 0.55), cls: "s2", fill: "f2", n: 1600 }, { f: (f) => (abs(f - 2) < 0.85 ? 1.18 : 0), cls: "sd pl-dash", n: 2400 }], arrows: [[5.6, 0.6, 2.9, 0.6, 1]] }),
@@ -622,6 +679,14 @@
         ];
       })(), { labelw: 112, gap: 11, show: [[1, 1]] }),
 
+      solved(P6, "Example: an emergency radio on a battery", "A rescue team has an AM radio with a carrier of 40 W. It takes two times its radio power from a battery of 12 V and 60 Ah. A new SSB radio sends the power of one AM sideband, with the same losses. How many hours can each one send a tone with an index of 0.8? How many decibels lower is the SSB power?", [
+        ["Battery", "12\\ \\text{V} \\times 60\\ \\text{Ah} = 720\\ \\text{Wh}"],
+        ["AM", "\\cR{P_T} = P_c(1 + \\mu^2/2) = 40(1 + 0.8^2/2) = \\cR{52.8}\\ \\text{W}", T("$2 \\times 52.8 = 105.6$ W, and $720/105.6 = 6.8$ h")],
+        ["SSB", "\\text{one sideband: } \\dfrac{\\mu^2}{4}P_c = \\dfrac{0.8^2}{4} \\times 40 = \\cH{6.4}\\ \\text{W}", T("$2 \\times 6.4 = 12.8$ W, and $720/12.8 = 56$ h")],
+        ["Decibels", "10\\log_{10}(52.8/6.4) = 10\\log_{10}8.25 = \\cR{9.2}\\ \\text{dB}"],
+        ["ans", T("AM: 6.8 h. SSB: 56 h, 9.2 dB lower")],
+      ], W("chain", { w: FW, h: 110, blocks: [["Battery", "12 V, 60 Ah"], ["Radio", "50% loss"]] }), { gap: 12 }),
+
       /* ---------------- 7. Choosing an AM method ---------------- */
       divider(P7, { x: [0, 10], y: [0, 4.6], yaxisLine: false, xaxis: "bottom", curves: [[3.3, 0, 0], [1.7, 0, 0], [0.1, 1, 0]].map(([y0, side]) => ({ f: (f) => y0 + band(5, 3, 0.8, side, 0.09)(f), cls: "s2", n: 1600, fill: "f2", base: y0 })), arrows: [[5, 3.3, 5, 4.5, 1]] }),
 
@@ -659,6 +724,14 @@
       ], plot({ h: 330, x: [1.3, 6], y: [-1.2, 6.6], xaxis: "bottom", xticks: [[log10(50), "50 Hz"], [log10(200000), "200 kHz"]], yticks: [[0, "1 Ω"], [3, "1 kΩ"], [6, "1 MΩ"]], xlabel: "$f$", pad: { l: 74, r: 40, t: 24, b: 42 },
         curves: [{ f: (x) => log10(TAU * Math.pow(10, x) * 0.001), cls: "s2" }, { f: (x) => -log10(TAU * Math.pow(10, x) * 5e-9), cls: "s1" }, { f: () => log10(400), n: 2, cls: "sd pl-dash" }],
         dots: [[log10(50), log10(0.314), "f2 s2"], [log10(2e5), log10(1257), "f2 s2"], [log10(50), log10(636600), "f1 s1"], [log10(2e5), log10(159), "f1 s1"]], labels: [[2.6, 0.2, "trap $X_L$", "tl", "c2"], [2.5, 5.4, "capacitor $X_C$", "l", "c1"], [2.0, 2.65, "line", "b"]] }), { gap: 16, show: [[0, 4]] }),
+
+      solved(P7, "Example: channels on a power line", "A power company may use 40 to 500 kHz on its lines, but it must keep 280 to 320 kHz free for the radio beacons of ships. An SSB channel is 4 kHz wide. Each link needs one channel in each direction. How many links are possible with SSB, and how many with DSB-SC? Why does the company use SSB?", [
+        ["Bands", T("Below the ships: $280 - 40 = 240$ kHz<br>Above the ships: $500 - 320 = 180$ kHz")],
+        ["SSB", T("$240/4 = 60$ and $180/4 = 45$: 105 channels<br>A link needs two: $105/2 = 52.5$, so 52 links")],
+        ["DSB-SC", T("Two sidebands: $2 \\times 4 = 8$ kHz per channel<br>$240/8 = 30$, and $180/8 = 22.5$, so 22<br>$30 + 22 = 52$ channels, so $52/2 = 26$ links")],
+        ["ans", T("SSB: 52 links, two times as many as DSB-SC")],
+      ], plot({ h: 230, x: [0, 540], y: [0, 1.6], xaxis: "bottom", xticks: [[40, "40"], [280, "280"], [500, "500"]], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 },
+        curves: [[40, 280, 1, "1"], [320, 500, 1, "1"], [280, 320, 0.6, "d"]].map(([a, b, v, c]) => ({ f: () => v, x: [a, b], cls: "s" + c, fill: "f" + c, n: 2 })), labels: [[300, 1.05, "ships", "b"]] }), { gap: 12 }),
 
       inClass(4, 1, 2, practice(P7, "Practice: a protection signal in bad weather", "A relay signal must cross a 230 kV line. In bad weather, the line loses 45 dB. The transmitter gives 40 W in total. The receiver needs at least −3 dBm of power that carries the message. Is the link safe with standard AM at full modulation, and with SSB? Choose one method, with two reasons.", [
         ["Total", "10\\log_{10}(40\\,000\\ \\text{mW}/1\\ \\text{mW}) = \\cH{46.0}\\ \\text{dBm}"],
@@ -780,14 +853,6 @@
       /* ---------------- 9. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P9, { y: [-1.7, 1.9], curves: amLines(0.4, 1, 9).concat([{ f: detected(0.4, 9, 0.6, 2), cls: "s3", n: 1200 }]) }),
 
-      home(P1, false, solved(P1, "Example: three sensors on one carrier", "Two sensors of a pump station share one AM transmitter with a carrier of 12 V. They give the tones $6\\cos(800\\pi t)$ V and $3\\cos(2400\\pi t)$ V. A third sensor would add $5\\cos(4000\\pi t)$ V. Is the signal distorted with two sensors, and with three? Which carrier amplitude do three sensors need?", [
-        ["Worst", T("At $t = 1.25$ ms, the cosines are $\\cos\\pi$, $\\cos 3\\pi$, $\\cos 5\\pi$: all −1. The peaks add.")],
-        ["Equation", "\\cH{\\mu} = \\dfrac{\\text{largest } |m(t)|}{A_c}"],
-        ["Two", "\\cH{\\mu} = \\dfrac{6 + 3}{12} = \\cH{0.75}"],
-        ["Three", "\\cH{\\mu} = \\dfrac{6 + 3 + 5}{12} = \\cH{1.17}"],
-        ["ans", T("Two: not distorted. Three: overmodulated. They need 14 V.")],
-      ], [[6, 1, "sensor 1"], [3, 3, "sensor 2"], [5, 5, "sensor 3"]].map(([a, k, name]) => mini(118, { x: [0, 2], y: [-7, 14], curves: [{ f: (t) => a * cos(k * TAU * t), cls: "s0", n: 1000 }], labels: [[0.05, 15, name, "tl"]] })), { gap: 12 })),
-
       home(P1, true, solved(P1, "Example: the microphone of a control room", "A sine as loud as a normal voice gives 8.5 V RMS at the output of the microphone amplifier. The carrier of the transmitter has a peak value of 30 V. In an emergency, the operator speaks 12 dB louder. Find the modulation index for both voices. By how many decibels must a limiter reduce the loud voice?", [
         ["Peak", "\\cH{A_m} = \\sqrt{2}\\,V_{\\text{rms}} = 1.414 \\times 8.5 = \\cH{12.0}\\ \\text{V}"],
         ["Normal", "\\cH{\\mu} = \\dfrac{A_m}{A_c} = \\dfrac{12.0}{30} = \\cH{0.40}"],
@@ -795,18 +860,6 @@
         ["Limiter", "\\text{from 1.59 to 1: } 20\\log_{10}1.59 = \\cR{4.0}\\ \\text{dB}"],
         ["ans", T("0.40, and 1.59: overmodulated. The limiter takes away 4 dB.")],
       ], mini(240, { x: [0, 4], y: [-1.6, 2], curves: [{ f: (t) => (t < 2 ? 0.35 : 1.35) * sin(3 * TAU * t), cls: "s0", n: 1600 }], labels: [[0.1, 0.9, "normal voice", "l"], [2.05, 1.95, "loud voice", "l"]] }), { gap: 12 })),
-
-      home(P2, false, solved(P2, "Example: music on medium wave", "A medium-wave station sends on 702 kHz. The next stations are on 693 and 711 kHz, with audio up to 4.5 kHz. The manager wants to send music with frequencies up to 7 kHz. Draw the band of the station between its neighbours. How many kilohertz overlap on each side? What must the engineer do?", [
-        ["Equation", T("Band of a station: $f_c - W$ to $f_c + W$")],
-        ["Music", "\\cT{702 \\pm 7}: \\;\\; \\cT{695} \\text{ to } \\cT{709}\\ \\text{kHz}"],
-        ["Others", "\\cT{693 + 4.5 = 697.5}, \\;\\; \\cT{711 - 4.5 = 706.5}"],
-        ["Overlap", "697.5 - 695 = \\cR{2.5}, \\;\\; 709 - 706.5 = \\cR{2.5}"],
-        ["ans", T("2.5 kHz on each side. A filter must stop the audio at 4.5 kHz.")],
-      ], (() => {
-        const ax = { h: 270, x: [686, 718], y: [0, 1.5], xaxis: "bottom", xticks: [693, 702, 711].map((v) => [v, blue(v)]), yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 } };
-        const others = [693, 711].map((f0) => ({ f: station(f0, 4.5), cls: "sd", fill: "fd", n: 1200 }));
-        return DRAW(plot(Object.assign({ curves: others }, ax)), plot(Object.assign({ curves: others.concat([{ f: (f) => 0.8 * station(702, 7)(f), cls: "s2", fill: "f2", n: 1200 }]), spans: [[706.5, 709, 1.15, 5, ""], [695, 697.5, 1.15, 5, ""]], labels: [[707.75, 1.2, "2.5", "b", "c5"], [696.25, 1.2, "2.5", "b", "c5"]] }, ax)), { step: 4 });
-      })(), { gap: 14 })),
 
       home(P2, true, example(P2, "Example: the index from a spectrum analyser", "Carrier line <b class='c2'>30 dBm</b>, each side line <b class='c2'>20 dBm</b>", "the modulation index $\\mu$", [
         ["Variables", T("The side line is $30 - 20 = 10$ dB below the carrier line.")],
@@ -833,25 +886,6 @@
         ["ans", T("20 W, $\\mu = 0.80$, and 35 dBm")],
       ], W("chain", { w: FW, h: 110, blocks: [["Attenuator", "−30 dB"], ["Meter", "in dBm"]] }), { gap: 16 })),
 
-      home(P4, false, solved(P4, "Example: a radio without a battery", "A hundred years ago, many people heard AM stations with a radio that had no battery. The antenna gave all the power. Behind the tuning coil there were only a diode, a capacitor and headphones. Explain with a circuit diagram how the voice comes out. Draw the voltage in front of the diode, behind it, and on the capacitor.", [
-        ["Circuit", W("envCircuit", { w: 430, h: 118, c2: false, load: "phones", out: "" })],
-        ["Diode", T("It passes only the positive half-cycles.")],
-        ["Capacitor", T("It keeps each peak, and discharges through the headphones, which are the resistor.")],
-        ["ans", T("$C$ follows the envelope: the voice")],
-      ], (() => {
-        const s = am(0.6, FC), v = detected(0.6, FC, 0.3, 2), y = [-1.7, 3.3], lab = (t) => ({ labels: [[0.05, 3.9, t, "tl"]] });
-        return [["in front of the diode", [{ f: s, cls: "s1 pl-thin", n: 2400 }]], ["behind the diode, without $C$", [{ f: (t) => Math.max(0, s(t)), cls: "s1 pl-thin", n: 2400 }]], ["on the capacitor", [{ f: v, cls: "s3", n: 1600 }]]]
-          .map(([name, curves], k) => DRAW(mini(112, Object.assign({ y }, lab(name))), mini(112, Object.assign({ y, curves }, lab(name))), { step: k + 1 }));
-      })(), { gap: 8 })),
-
-      home(P4, true, solved(P4, "Example: a distorted loudspeaker", "The AM radio of a patrol boat works at 455 kHz, for voices up to 5 kHz and an index up to 0.7. Low voices are clear, but high voices are distorted. The detector has $R = 22$ kΩ and $C = 4.7$ nF. Explain the fault with numbers. Which resistor repairs the radio: 1, 5.6 or 10 kΩ?", [
-        ["Now", "RC = 22\\,000 \\times 4.7 \\times 10^{-9} = \\cT{103}\\ \\text{µs}"],
-        ["Highest", "\\dfrac{\\sqrt{1 - \\cH{\\mu^2}}}{2\\pi\\cT{f_m}\\cH{\\mu}} = \\dfrac{\\sqrt{1 - 0.49}}{2\\pi \\times 5000 \\times 0.7} = \\cT{32}\\ \\text{µs}"],
-        ["Lowest", "10/\\cT{f_c} = 10/455\\,000 = \\cT{22}\\ \\text{µs}"],
-        ["New", "R = 5.6\\ \\text{kΩ}: \\;\\; RC = \\cT{26}\\ \\text{µs}"],
-        ["ans", T("Diagonal clipping at 5 kHz. A voice of 500 Hz allows ten times more, 320 µs. Use 5.6 kΩ.")],
-      ], [mini(230, { y: [-0.1, 2], curves: [{ f: detected(0.7, 91, 0.517, 2), cls: "s0", n: 2400 }] }), T("The voltage of $C$ for a tone of 5 kHz")], { gap: 10 })),
-
       home(P5, true, solved(P5, "Example: choose the intermediate frequency", "A company designs a receiver for the aircraft band, 118 to 137 MHz. One fixed filter in front of the mixer passes the whole band. The oscillator is above the station. The intermediate frequency can be 455 kHz or 10.7 MHz. Where are the images in each case? Which one is right, and which range must the oscillator cover?", [
         ["Equation", "\\cT{f_{\\text{image}}} = f_{\\text{RF}} + 2f_{\\text{IF}}, \\;\\; \\cT{f_{\\text{LO}}} = f_{\\text{RF}} + f_{\\text{IF}}"],
         ["455 kHz", T("Images 0.91 MHz higher: 118.91 to 137.91 MHz. Most are inside the band.")],
@@ -873,14 +907,6 @@
         plot({ h: 196, x: [-80, 80], y: [0, 13], yaxis: "zero", xaxis: "bottom", xticks: [[-60, "$-60\\,000\\pi$"], [60, "$60\\,000\\pi$"]], yticks: [], grid: false, xlabel: "$\\omega$", ylabel: "$S(\\omega)$", pad: { l: 14, r: 44, t: 24, b: 42 }, curves: [{ f: (f) => 10 * tri((abs(f) - 60) / 8), cls: "s0", fill: "f0", n: 2400 }], labels: [[60, 10.2, "10", "b"], [-60, 10.2, "10", "b"]] }),
       ], { gap: 9 })),
 
-      home(P6, false, solved(P6, "Example: an emergency radio on a battery", "A mountain rescue team has an AM radio with a carrier of 40 W. It takes two times its radio power from a battery of 12 V and 60 Ah. A new SSB radio sends the same power as one AM sideband, with the same losses. How many hours can each radio send a test tone with an index of 0.8? How many decibels lower is the SSB power?", [
-        ["Battery", "12\\ \\text{V} \\times 60\\ \\text{Ah} = 720\\ \\text{Wh}"],
-        ["AM", "\\cR{P_T} = 40(1 + 0.8^2/2) = \\cR{52.8}\\ \\text{W}", "720/(2 \\times 52.8) = \\cT{6.8}\\ \\text{h}"],
-        ["SSB", "(0.8^2/4) \\times 40 = 0.16 \\times 40 = \\cH{6.4}\\ \\text{W}", "720/(2 \\times 6.4) = \\cT{56}\\ \\text{h}"],
-        ["Decibels", "10\\log_{10}(52.8/6.4) = \\cR{9.2}\\ \\text{dB}"],
-        ["ans", T("AM: 6.8 h. SSB: 56 h, 9.2 dB lower")],
-      ], W("chain", { w: FW, h: 110, blocks: [["Battery", "12 V, 60 Ah"], ["Radio", "50% loss"]] }), { gap: 8 })),
-
       home(P6, true, solved(P6, "Example: a carrier that drifts", "A fishing boat receives a coast station on 8 MHz. In the heat, the oscillator of its radio is wrong by 3 parts per million. The station sends a test tone of 1 kHz, first with DSB-SC and then with SSB. What does the crew hear each time? Which method is better for this radio, and why?", [
         ["Error", "\\cT{\\Delta f} = 8 \\times 10^6 \\times 3 \\times 10^{-6} = \\cT{24}\\ \\text{Hz}"],
         ["DSB-SC", T("The tone is multiplied by $\\cos(2\\pi\\Delta f\\,t)$. This is 0 two times per period: $2 \\times 24 = 48$ times per second.")],
@@ -890,14 +916,6 @@
         const ax = { y: [-1.15, 2], labels: [[0.05, 2.15, name + ": the output", "tl"]] };
         return DRAW(mini(166, ax), mini(166, Object.assign({ curves: [{ f, cls: "s3", n: 1600 }] }, ax)), { step: k + 2 });
       }), { gap: 16 })),
-
-      home(P7, false, solved(P7, "Example: channels on a power line", "A power company may use 40 to 500 kHz on its lines, but it must keep 280 to 320 kHz free for the radio beacons of ships. An SSB channel is 4 kHz wide. Each link needs one channel in each direction. How many links are possible with SSB, and how many with DSB-SC? Why does the company use SSB?", [
-        ["Bands", "280 - 40 = \\cT{240}, \\;\\; 500 - 320 = \\cT{180}\\ \\text{kHz}"],
-        ["SSB", "240/4 = 60, \\;\\; 180/4 = 45", "105\\ \\text{channels}, \\;\\; 105/2 = 52.5"],
-        ["DSB-SC", "240/8 = 30, \\;\\; 180/8 = 22.5 \\to 22", "52\\ \\text{channels}, \\;\\; 52/2 = 26"],
-        ["ans", T("SSB: 52 links. DSB-SC: 26 links, because each channel is 8 kHz wide.")],
-      ], plot({ h: 230, x: [0, 540], y: [0, 1.6], xaxis: "bottom", xticks: [[40, "40"], [280, "280"], [500, "500"]], yticks: [], grid: false, yaxisLine: false, xlabel: "kHz", pad: { l: 14, r: 62, t: 24, b: 42 },
-        curves: [[40, 280, 1, "1"], [320, 500, 1, "1"], [280, 320, 0.6, "d"]].map(([a, b, v, c]) => ({ f: () => v, x: [a, b], cls: "s" + c, fill: "f" + c, n: 2 })), labels: [[300, 1.05, "ships", "b"]] }), { gap: 16 })),
     ],
   });
 })();

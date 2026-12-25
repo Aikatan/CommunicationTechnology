@@ -19,7 +19,7 @@
   // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
   const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
-  // a word problem with visible steps, for reading at home: a figure to draw is shown finished
+  // a word problem with visible steps, in class or for reading at home: a figure to draw is shown finished
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b) => (b.type === "draw" ? b.done : b)), { top: [PB(problem)] });
   // Part 8: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P8, kicker: "Review at home · " + topic.replace(/^The /, "the ") + (hard ? " · harder" : "") });
@@ -165,6 +165,29 @@
         ["ans", T("10 channels. The band of channel 4 is 451.36 to 451.46 MHz.")],
       ], plot({ h: 300, x: [0, 1240], y: [0, 1.6], xaxis: "bottom", xticks: [[0, "451.0"], [1200, "452.2"]], yticks: [], yaxisLine: false, grid: false, xlabel: "MHz", pad: { l: 40, r: 74, t: 24, b: 42 }, curves: range(0, 9, 1).map((i) => band(50 + 120 * i, 50, i === 3 ? 2 : 1)), labels: [[410, 1.03, "4", "b", "c2"], [50, 1.03, "1", "b", "c1"], [1130, 1.03, "10", "b", "c1"]] }), { gap: 16, show: [[0, 3]] }),
 
+      (() => {
+        const ax = { h: 280, x: [0, 4.2], y: [0, 1.7], xaxis: "bottom", xticks: [0, 1, [2.2, "2.2"], [3.8, "3.8"]], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 24, r: 66, t: 24, b: 42 } };
+        const speech = band(1.15, 0.85, 1), lab = [[1.15, 0.5, "speech", "c", "c1"]];
+        return solved(P1, "Example: speech and data on one line (1): five channels", "A power line carrier has a band of 4 kHz on a 115 kV line. A filter ends the speech at 2.0 kHz. The part from 2.2 to 3.8 kHz is free for the data channels of the remote control. Each data channel needs 240 Hz, with guard bands of 80 Hz between them. How many data channels fit, and where is the last one?", [
+          ["Variables", T("Free band: $B_T = 3800 - 2200 = 1600$ Hz<br>$B_s = 240$ Hz, $B_g = 80$ Hz")],
+          ["Equation", "N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}}"],
+          ["Substitute", "N \\le \\dfrac{\\cT{1600 + 80}}{\\cT{240 + 80}} = \\dfrac{\\cT{1680}}{\\cT{320}} = 5.25 \\;\\Rightarrow\\; N = 5"],
+          ["Channel 5", T("4 channels and 4 gaps are below it:"), "\\text{start: } \\cT{2200} + 4 \\times \\cT{320} = \\cT{3480}\\ \\text{Hz}", "\\text{end: } \\cT{3480} + \\cT{240} = \\cT{3720}\\ \\text{Hz}"],
+          ["ans", T("5 channels. The last one is from 3480 to 3720 Hz.")],
+        ], F(3, plot(Object.assign({ curves: [speech].concat(range(0, 4, 1).map((i) => band(2.32 + 0.32 * i, 0.12, 2))), labels: lab.concat([[2.32, 1.04, "1", "b", "c2"], [3.6, 1.04, "5", "b", "c2"]]) }, ax))), { gap: 9 });
+      })(),
+
+      (() => {
+        const ax = { h: 280, x: [2, 4], y: [0, 1.7], xaxis: "bottom", xticks: [[2.2, "2.2"], [3, "3"], [3.8, "3.8"]], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 24, r: 66, t: 24, b: 42 } };
+        return solved(P1, "Example: speech and data on one line (2): a sixth channel", "The company needs six data channels of 240 Hz each in the same free band, from 2.2 to 3.8 kHz. How wide can the guard bands be? Which problem does the sixth channel cause?", [
+          ["Channels", "6 \\times \\cT{240} = \\cT{1440}\\ \\text{Hz}"],
+          ["What is left", "\\cT{1600} - \\cT{1440} = \\cT{160}\\ \\text{Hz}"],
+          ["Gaps", T("Between 6 channels there are 5 gaps:"), "\\cT{B_g} \\le \\cT{160}/5 = \\cT{32}\\ \\text{Hz}"],
+          ["Problem", T("The gap was 80 Hz before. A filter must now stop the next channel within 32 Hz, so it must be much sharper.")],
+          ["ans", T("At most 32 Hz. The filters become more expensive.")],
+        ], F(3, plot(Object.assign({ curves: range(0, 5, 1).map((i) => band(2.32 + 0.272 * i, 0.12, 2)), labels: [[2.32, 1.04, "1", "b", "c2"], [3.68, 1.04, "6", "b", "c2"]] }, ax))), { labelw: 138, gap: 20 });
+      })(),
+
       inClass(1, 1, 2, practice(P1, "Practice: draw how three systems share", "Three radio systems have four users A, B, C and D. (a) Four sensors send at the same time on the same frequency, and each multiplies its bits by its own code. (b) Four repair teams speak on one channel in turn: A, B, C, D, then A again. (c) Four stations send music all day, each on its own frequency. Draw each system in the time-frequency plane. Which method is it, and why?", [
         ["", T("CDMA: the time and the band are the same for all. Only the code is different.")],
         ["", T("TDM: one user at a time, and each one has the whole channel in its turn.")],
@@ -293,6 +316,15 @@
       ], { top: [T("A computer or a meter is silent most of the time. Here, four users send only six pieces of data.")],
         bottom: [T("Choose synchronous TDM for speech and for protection signals, because their delay must be constant. Choose statistical TDM for computer data. Ethernet and the internet work in this way.")] }),
 
+      example(P2, "Example: 24 calls with FDM or with TDM", "<b>24 calls</b> share a cable that passes <b class='c1'>500 kHz</b>. FDM needs <b class='c1'>4 kHz</b> for each call (SSB). TDM needs <b class='c1'>64 kb/s</b> for each call.", "the bandwidth of both methods", [
+        ["FDM", "\\cT{B_T} = 24 \\times \\cT{4} = \\cT{96}\\ \\text{kHz}"],
+        ["TDM", "\\cT{R_T} = 24 \\times \\cT{64} = \\cT{1536}\\ \\text{kb/s}", rule("\\cT{B_{\\min}} = \\cT{R_T}/2 \\;\\text{(two bits per cycle)}"), "\\cT{B_{\\min}} = \\cT{1536}/2 = \\cT{768}\\ \\text{kHz}"],
+        ["ans", T("Only FDM fits into this cable. TDM needs 8 times as much bandwidth.")],
+      ], [
+        plot({ h: 236, x: [0, 850], y: [0, 3], xaxis: "bottom", xticks: [0, 96, 500, 768], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 14, r: 66, t: 14, b: 42 }, curves: [[96, 2.1, 1], [768, 1.1, 2]].map(([v, y, c]) => ({ f: () => y + 0.6, x: [0, v], n: 2, base: y, cls: "s" + c, fill: "f" + c })), vlines: [[500, "s3 pl-dash"]], labels: [[116, 2.4, "FDM", "l", "c1"], [250, 1.4, "TDM", "c", "c2"], [490, 0.45, "cable", "r", "c3"]] }),
+        T("On a fibre, bandwidth is cheap. TDM is the usual choice there, because repeaters make the bits clean again."),
+      ], { labelw: 104, gap: 14, show: [[0, 2], [1, 3]] }),
+
       inClass(2, 1, 2, practice(P2, "Practice: sensors on a radio modem", "A radio modem in a wind farm carries 250 kb/s. Vibration sensors have frequencies up to 800 Hz. Their signals are sampled 25% faster than the Nyquist rate, with 12 bits per sample. A frame has one sample of each sensor and 8 framing bits. How many sensors can share the modem? How long is a frame, and how many bits per second stay free?", [
         ["Frame", "\\cT{F} = \\cT{f_s} = 1.25 \\times 2 \\times \\cT{800} = \\cT{2000}\\ \\text{Hz}"],
         ["Bits", "\\cH{Nn + b} \\le \\dfrac{\\cT{R_T}}{\\cT{F}} = \\dfrac{\\cT{250\\,000}}{\\cT{2000}} = \\cH{125}\\ \\text{bits}"],
@@ -360,6 +392,15 @@
         e1Grid(236, (k) => { const j = k > 16 ? k - 1 : k; return k === 0 || k === 16 ? ["d", 0.6] : j <= 3 ? [2, 0.4] : j <= 9 ? [1, 0.3] : j === 10 ? [3, 0.4] : j <= 18 ? [4, 0.35] : ["n"]; }),
         T("<b class='c2'>Data</b>, <b class='c1'>calls</b>, <b class='c3'>meters</b>, <b class='c4'>camera</b>. Dashed: free. Grey: framing and signalling"),
       ], { labelw: 110, gap: 10, show: [[0, 7], [1, 7]] }),
+
+      solved(P3, "Example: the telephone system of a ship", "The telephone system of a ship carries 20 calls. Each voice is sampled at 8 kSa/s and coded with 10 bits. A slot has one more bit for signalling, and a frame has one framing bit. Find the bit rate and the time of one bit. Is a cable for 1 MHz good enough? Which part of the bits is speech?", [
+        ["One frame", T("20 slots of $10 + 1 = 11$ bits, and 1 framing bit: $20 \\times 11 + 1 = 221$ bits")],
+        ["Line", T("One frame for each sample: 8000 per second"), "\\cT{R_T} = \\cH{221} \\times \\cT{8000} = \\cT{1\\,768\\,000}\\ \\text{b/s} = \\cT{1.768}\\ \\text{Mb/s}"],
+        ["One bit", "\\cT{T_b} = 1/\\cT{R_T} = 1/\\cT{1\\,768\\,000} = \\cT{0.566}\\ \\text{µs}"],
+        ["Cable", "\\cT{B_{\\min}} = \\cT{R_T}/2 = \\cT{1.768}/2 = \\cT{0.884}\\ \\text{MHz} < 1\\ \\text{MHz}"],
+        ["Speech", "\\cH{20 \\times 10} = \\cH{200}\\ \\text{of}\\ \\cH{221}\\ \\text{bits}: \\;\\; 200/221 = \\cR{0.905}"],
+        ["ans", T("1.768 Mb/s, 0.566 µs. The cable is good enough. 90.5% is speech.")],
+      ], bar(200, { T: 12, rows: [{ y: 60, h: 56, slots: range(0, 9, 1).map((k) => [0.5 + k, 1, 1, "", k % 2 ? 0.15 : 0.32]).concat([[10.5, 1, 4, "", 0.5]]), spans: [[0.5, 10.5, "speech", 1]] }], labels: [[11.5, 38, "signalling", "r", "c4"]] }), { labelw: 116, gap: 8 }),
 
       /* ---------------- 4. Wavelength-division multiplexing ---------------- */
       divider(P4, W("muxSys", { w: FW, h: 340, lw: 44, rw: 44, in: ["$\\lambda_1$", "$\\lambda_2$", "$\\lambda_3$", "$\\lambda_4$"], out: ["$\\lambda_1$", "$\\lambda_2$", "$\\lambda_3$", "$\\lambda_4$"], box: ["", ""] })),
@@ -634,6 +675,24 @@
         T("1 of 4 bits corrects errors. The other 16 subcarriers are pilots with known values, or stay empty as a guard band."),
       ], { labelw: 112, gap: 12, show: [[0, 4], [1, 4]] }),
 
+      solved(P6, "Example: electricity meters (1): the bit rates", "Electricity meters send with OFDM over the low-voltage line. The useful symbol time is 2.048 ms, and the prefix lasts 0.192 ms. Each of the 96 data subcarriers carries 1 bit per symbol on a noisy line, and 3 bits on a clean one. Find the spacing, the bandwidth and both bit rates.", [
+        ["Spacing", "\\cT{\\Delta f} = 1/\\cT{T_u} = 1/(\\cT{0.002048}\\ \\text{s}) = \\cT{488}\\ \\text{Hz}"],
+        ["Band", "\\cT{B} = K\\,\\cT{\\Delta f} = 96 \\times \\cT{488}\\ \\text{Hz} = \\cT{46.9}\\ \\text{kHz}"],
+        ["Symbol", "\\cT{T_{\\text{sym}}} = \\cT{2.048 + 0.192} = \\cT{2.24}\\ \\text{ms}"],
+        ["Noisy", T("96 subcarriers with 1 bit: 96 bits in each symbol"), "\\cT{R_b} = \\cH{96}/(\\cT{0.00224}\\ \\text{s}) = 42\\,900\\ \\text{b/s} = \\cT{42.9}\\ \\text{kb/s}"],
+        ["Clean", "\\text{3 bits, so 3 times as much: } 3 \\times \\cT{42.9} = \\cT{129}\\ \\text{kb/s}"],
+        ["ans", T("488 Hz and 46.9 kHz. 42.9 kb/s or 129 kb/s")],
+      ], [bar(110, { T: 2.24, rows: [{ y: 10, h: 50, slots: [[0, 0.192, 2, "", 0.5], [0.192, 2.048, 1, "one symbol", 0.25]] }] }),
+        mini(150, { x: [0, 1], y: [-1.1, 1.1], curves: [{ f: (t) => 0.13 * range(1, 9, 1).reduce((s, k) => s + sin(TAU * (k + 3) * t + k * k * 1.7), 0), cls: "s0", n: 1400 }] })], { labelw: 100, gap: 14 }),
+
+      solved(P6, "Example: electricity meters (2): the reading", "A transformer station reads 500 electricity meters one after the other. Each meter sends 300 bytes. The line gives 42.9 kb/s when it is noisy, and 129 kb/s when it is clean. How long does it take to read all the meters?", [
+        ["Data", "\\cH{500 \\times 300} = \\cH{150\\,000}\\ \\text{bytes}", "\\cH{150\\,000 \\times 8} = \\cH{1\\,200\\,000}\\ \\text{bits}"],
+        ["Equation", "\\text{time} = \\dfrac{\\cH{\\text{number of bits}}}{\\cT{\\text{bit rate}}}"],
+        ["Noisy", "\\dfrac{\\cH{1\\,200\\,000}}{\\cT{42\\,900}} = \\cT{28}\\ \\text{s}"],
+        ["Clean", "\\dfrac{\\cH{1\\,200\\,000}}{\\cT{129\\,000}} = \\cT{9.3}\\ \\text{s}"],
+        ["ans", T("28 s on a noisy line, 9.3 s on a clean one: 3 times the bit rate, a third of the time")],
+      ], W("fnplot", { w: FW, h: 270, x: [0, 4], y: [0, 36], xaxis: "bottom", xticks: [[1, "noisy"], [3, "clean"]], yticks: [[9.3, "9.3"], [28, "28"]], grid: false, ylabel: "time (s)", pad: { l: 50, r: 30, t: 40, b: 42 }, curves: [{ f: (t) => (t > 0.5 && t < 1.5 ? 28 : t > 2.5 && t < 3.5 ? 9.3 : 0), cls: "s1", fill: "f1", n: 2400 }] }), { labelw: 112, gap: 18 }),
+
       concept(P6, "Strengths and limits of OFDM", DEF([
         ["+", 3, "Echoes and narrow disturbances", "The prefix removes the echoes. A narrow disturbance (red) hits only a few subcarriers. The others still carry data."],
         ["−", 2, "High peaks", "Sometimes the peaks of all subcarriers meet, and the voltage is very high for a moment. So the amplifier must be large, and it wastes power."],
@@ -664,6 +723,13 @@
         ["5G", 0, "OFDMA, in 4G and 5G", "Each user gets many subcarriers for a short time, and more of them when much data wait."],
       ], { rowh: 116, gap: 10 }), ["fdm", "gsm", "cdma", "ofdma"].map((k) => plane(k, 118)),
         { top: [T("Mobile phones have used all the methods. G means generation, and MA means multiple access.")] }),
+
+      solved(P6, "Example: the links of a power station", "A power station sends 8 calls of 64 kb/s, 4 control channels of 19.2 kb/s, 2 camera signals of 2 Mb/s and a protection signal of 64 kb/s to the control centre. Three links are possible: a power line carrier with 4 kHz, a radio link with one E1 line, and a fibre with 155.52 Mb/s. Which one do you choose, and why not the others? What can you do when the fibre breaks?", [
+        ["Needed", T("Calls: $8 \\times 64 = 512$. Control: $4 \\times 19.2 = 76.8$.<br>Cameras: $2 \\times 2000 = 4000$. Protection: 64."), "\\cT{512 + 76.8 + 4000 + 64} = \\cT{4653}\\ \\text{kb/s}"],
+        ["Compare", T("Carrier: 4 kHz is enough for one call only.<br>E1: $30 \\times 64 = 1920$ kb/s is less than 4653 kb/s.<br>Fibre: $4.653/155.52 = 0.03$, so only 3% is used.")],
+        ["Break", T("Without the cameras: $4653 - 4000 = 653$ kb/s. This fits into the E1 line.")],
+        ["ans", T("The fibre. When it breaks, all signals but the cameras use the E1 link.")],
+      ], W("muxSys", { w: FW, h: 300, lw: 104, in: ["calls", "control", "cameras", "protection"], out: ["", "", "", ""], mid: "which link?" }), { labelw: 110, gap: 9 }),
 
       inClass(4, 1, 2, practice(P6, "Practice: what do the four sensors send?", "Four wireless sensors send in the same band at the same time. Their codes are $w_1 = (+1, +1, +1, +1)$, $w_2 = (+1, -1, +1, -1)$, $w_3 = (+1, +1, -1, -1)$ and $w_4 = (+1, -1, -1, +1)$. Each sensor sends +1 V, −1 V or nothing. A receiver measures −1, 3, 1 and 1 V for the four chips. What does each sensor send? How large can the sum be when all four send?", [
         ["Equation", "\\text{bit} = \\tfrac{1}{4}\\textstyle\\sum s\\,w_i"],
@@ -799,19 +865,6 @@
       /* ---------------- 8. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P8, W("tfPlane", { w: FW, h: 330, kind: "ofdma" })),
 
-      home(P1, false, (() => {
-        const ax = { h: 280, x: [0, 4.2], y: [0, 1.7], xaxis: "bottom", xticks: [0, 1, [2.2, "2.2"], [3.8, "3.8"]], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 24, r: 66, t: 24, b: 42 } };
-        const speech = band(1.15, 0.85, 1), lab = [[1.15, 0.5, "speech", "c", "c1"]];
-        return solved(P1, "Example: speech and data on one power line", "A power line carrier has a band of 4 kHz on a 115 kV line. A filter ends the speech at 2.0 kHz. The part from 2.2 to 3.8 kHz is free for the data channels of the remote control. Each data channel needs 240 Hz, with guard bands of 80 Hz between them. How many data channels fit, and where is the last one? How narrow must the guard bands be for one more channel?", [
-          ["Variables", T("$B_T = 1600$, $B_s = 240$, $B_g = 80$ (in Hz)")],
-          ["Number", "N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}} = \\dfrac{\\cT{1680}}{\\cT{320}} = 5.25 \\;\\Rightarrow\\; N = 5"],
-          ["Last", "\\text{lower edge: } \\cT{2200} + 4 \\times \\cT{320} = \\cT{3480}\\ \\text{Hz}"],
-          ["Sixth", "6 \\times \\cT{240} + 5\\cT{B_g} \\le \\cT{1600} \\;\\Rightarrow\\; \\cT{B_g} \\le \\cT{32}\\ \\text{Hz}"],
-          ["ans", T("5 channels, the last from 3480 to 3720 Hz. Six need gaps of 32 Hz.")],
-        ], DRAW(plot(Object.assign({ curves: [speech, { f: (f) => (f > 2.2 && f < 3.8 ? 1 : 0), x: [2.19, 3.81], n: 1600, cls: "sd pl-dash" }], labels: lab.concat([[3, 0.5, "free", "c", "dim"]]) }, ax)),
-          plot(Object.assign({ curves: [speech].concat(range(0, 4, 1).map((i) => band(2.32 + 0.32 * i, 0.12, 2))), labels: lab.concat([[2.32, 1.04, "1", "b", "c2"], [3.6, 1.04, "5", "b", "c2"]]) }, ax)), { step: 2 }), { labelw: 112, gap: 12 });
-      })()),
-
       home(P1, true, solved(P1, "Example: a neighbour that is too strong", "At a receiver, the neighbouring channel arrives 15 dB stronger than the wanted one. Behind the filter, it must be 40 dB weaker than the wanted one. Outside its channel, the filter attenuates 2.5 dB more for each kilohertz. How wide must the guard band be, and how many channels of 50 kHz fit into 1 MHz? Is a better filter with 5 dB per kilohertz useful?", [
         ["Needed", T("The filter must take away $15 + 40 = 55$ dB.")],
         ["Equation", "\\cT{B_g} = \\dfrac{\\cH{55\\ \\text{dB}}}{\\cH{\\text{dB per kHz}}}, \\qquad N \\le \\dfrac{\\cT{B_T + B_g}}{\\cT{B_s + B_g}}"],
@@ -836,23 +889,6 @@
         ["ans", T("Fixed slots need 384 kb/s. The line is 75% full, and later needs 13 s.")],
       ], bar(230, { T: 12, lw: 6, r: 30, rows: [[[1, 0.8], [7.2, 0.8]], [[3.1, 0.8], [10, 0.8]], [[0.2, 0.8], [5.6, 0.8]]].map((v, k) => ({ y: 20 + 66 * k, h: 34, axis: true, slots: v.map(([a, l]) => [a, l, U[k], ""]) })), labels: [[12.35, 184, "$t$", "bl"]] }), { labelw: 104, gap: 10 })),
 
-      home(P2, false, example(P2, "Example: 24 calls with FDM or with TDM", "<b>24 calls</b> share a cable that passes <b class='c1'>500 kHz</b>. FDM needs <b class='c1'>4 kHz</b> for each call (SSB). TDM needs <b class='c1'>64 kb/s</b> for each call.", "the bandwidth of both methods", [
-        ["FDM", "\\cT{B_T} = 24 \\times \\cT{4} = \\cT{96}\\ \\text{kHz}"],
-        ["TDM", "\\cT{R_T} = 24 \\times \\cT{64} = \\cT{1536}\\ \\text{kb/s}", rule("\\cT{B_{\\min}} = \\cT{R_T}/2 \\;\\text{(two bits per cycle)}"), "\\cT{B_{\\min}} = \\cT{1536}/2 = \\cT{768}\\ \\text{kHz}"],
-        ["ans", T("Only FDM fits into this cable. TDM needs 8 times as much bandwidth.")],
-      ], [
-        plot({ h: 236, x: [0, 850], y: [0, 3], xaxis: "bottom", xticks: [0, 96, 500, 768], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 14, r: 66, t: 14, b: 42 }, curves: [[96, 2.1, 1], [768, 1.1, 2]].map(([v, y, c]) => ({ f: () => y + 0.6, x: [0, v], n: 2, base: y, cls: "s" + c, fill: "f" + c })), vlines: [[500, "s3 pl-dash"]], labels: [[116, 2.4, "FDM", "l", "c1"], [250, 1.4, "TDM", "c", "c2"], [490, 0.45, "cable", "r", "c3"]] }),
-        T("On a fibre, bandwidth is cheap. TDM is the usual choice there, because repeaters make the bits clean again."),
-      ], { labelw: 104, gap: 14, show: [[0, 2], [1, 3]] })),
-
-      home(P3, false, solved(P3, "Example: the telephone system of a ship", "A company builds a private telephone system for ships. It carries 20 calls. Each voice is filtered at 3.4 kHz, sampled at 8 kSa/s and coded with 10 bits. Each slot has one more bit for the signalling, and each frame has one framing bit. Find the bit rate of the line and the time of one bit. Is a cable that passes 1 MHz good enough? Which part of the bits is speech?", [
-        ["Variables", T("$N = 20$, $n = 11$, $b = 1$, $F = 8000$")],
-        ["Equation", "\\cT{R_T} = (\\cH{Nn + b})\\cT{F}, \\;\\; \\cT{T_b} = \\dfrac{1}{\\cT{R_T}}, \\;\\; \\cT{B_{\\min}} = \\dfrac{\\cT{R_T}}{2}"],
-        ["Substitute", "\\cT{R_T} = (\\cH{20 \\times 11 + 1}) \\times \\cT{8000} = \\cT{1.768}\\ \\text{Mb/s}"],
-        ["Calculate", "\\cT{T_b} = \\cT{0.566}\\ \\text{µs}, \\qquad \\cT{B_{\\min}} = \\cT{884}\\ \\text{kHz}", "\\text{speech: } \\cH{20 \\times 10}/\\cH{221} = \\cR{90.5\\%}"],
-        ["ans", T("1.768 Mb/s and 0.566 µs. The cable is good enough. 90.5% is speech.")],
-      ], bar(200, { T: 12, rows: [{ y: 60, h: 56, slots: range(0, 9, 1).map((k) => [0.5 + k, 1, 1, "", k % 2 ? 0.15 : 0.32]).concat([[10.5, 1, 4, "", 0.5]]), spans: [[0.5, 10.5, "speech", 1]] }], labels: [[11.5, 38, "signalling", "r", "c4"]] }), { labelw: 116, gap: 9 })),
-
       home(P4, true, solved(P4, "Example: more bits in the fibre of a hospital", "Two hospitals use 8 CWDM channels of 10 Gb/s in one fibre, but now they need 200 Gb/s. An engineer replaces the laser at 1550 nm by many DWDM lasers with a spacing of 100 GHz. They must all fit into the 13 nm that its filter passes. How many lasers fit, and which bit rate does the fibre carry then? What do the new lasers need?", [
         ["Spacing", rule("\\cT{\\Delta\\lambda} = \\cT{\\lambda}^2\\,\\cT{\\Delta f}/c"), "\\cT{\\Delta\\lambda} = \\dfrac{(1550 \\times 10^{-9})^2 \\times 10^{11}}{3 \\times 10^8} = \\cT{0.80}\\ \\text{nm}"],
         ["Lasers", "N \\le \\cT{13}/\\cT{0.80} = 16.2 \\;\\Rightarrow\\; N = 16"],
@@ -868,16 +904,6 @@
         ["ans", T("128 chips, 1.92 Mchip/s, and at most 39 kb/s in 5 MHz")],
       ], mini(260, { x: [0, 4], y: [-100, -60], xaxis: "bottom", xlabel: "", pad: { l: 14, r: 24, t: 34, b: 10 }, curves: [{ f: () => -85, x: [0.5, 1.5], n: 2, base: -100, cls: "s2", fill: "f2" }, { f: () => -75, x: [2.4, 3.4], n: 2, base: -100, cls: "sd", fill: "fd" }], labels: [[1, -84, "−85 dBm", "b", "c2"], [2.9, -74, "−75 dBm", "b"], [1, -93, "sensor", "c", "c2"], [2.9, -88, "other", "c"]] }), { labelw: 112, gap: 10 })),
 
-      home(P6, false, solved(P6, "Example: electricity meters on the power line", "Electricity meters send with OFDM over the low-voltage line. The useful symbol time is 2.048 ms, and the prefix lasts 0.192 ms. Each of the 96 data subcarriers carries 1 bit per symbol on a noisy line, and 3 bits on a clean one. Find the spacing, the bandwidth and both bit rates. How long does it take to read 500 meters with 300 bytes each on a noisy line?", [
-        ["Spacing", "\\cT{\\Delta f} = 1/\\cT{T_u} = 1/(\\cT{2.048}\\ \\text{ms}) = \\cT{488}\\ \\text{Hz}"],
-        ["Band", "\\cT{B} = K\\,\\cT{\\Delta f} = 96 \\times \\cT{488} = \\cT{46.9}\\ \\text{kHz}"],
-        ["Symbol", "\\cT{T_{\\text{sym}}} = \\cT{2.048 + 0.192} = \\cT{2.24}\\ \\text{ms}"],
-        ["Bit rate", "\\cT{R_b} = \\cH{96}/(\\cT{2.24}\\ \\text{ms}) = \\cT{42.9}\\ \\text{kb/s}, \\;\\; 3\\cT{R_b} = \\cT{129}"],
-        ["Reading", "\\cH{500 \\times 300 \\times 8} = \\cH{1\\,200\\,000}\\ \\text{bits}", "\\cH{1\\,200\\,000}/\\cT{42\\,900} = \\cT{28}\\ \\text{s}"],
-        ["ans", T("488 Hz, 46.9 kHz, 42.9 kb/s and 28 s")],
-      ], [bar(110, { T: 2.24, rows: [{ y: 10, h: 50, slots: [[0, 0.192, 2, "", 0.5], [0.192, 2.048, 1, "one symbol", 0.25]] }] }),
-        mini(150, { x: [0, 1], y: [-1.1, 1.1], curves: [{ f: (t) => 0.13 * range(1, 9, 1).reduce((s, k) => s + sin(TAU * (k + 3) * t + k * k * 1.7), 0), cls: "s0", n: 1400 }] })], { labelw: 100, gap: 5 })),
-
       home(P6, true, solved(P6, "Example: a camera in a mountain valley", "A camera sends its pictures through a mountain valley. The channel is 10 MHz wide, and the echoes arrive up to 12 µs late. The prefix may take at most 20% of each symbol. How long must the useful symbol be? An FFT works with 256, 512 or 1024 subcarriers: which number do you choose? 400 of them then carry 4 bits each per symbol. Find the bit rate.", [
         ["Symbol", "\\cT{T_{\\text{sym}}} \\ge \\dfrac{\\cT{12}}{0.2} = \\cT{60}, \\quad \\cT{T_u} \\ge \\cT{60 - 12} = \\cT{48}\\ \\text{µs}"],
         ["Number", "K = \\cT{B}/\\cT{\\Delta f} = \\cT{B}\\,\\cT{T_u} \\ge \\cT{10} \\times \\cT{48} = 480\\text{: } 512"],
@@ -888,13 +914,6 @@
         { y: 20, h: 50, name: "direct", axis: true, slots: [[0.2, 1.5, 1, "", 0.35]] },
         { y: 100, h: 50, name: "echo", axis: true, slots: [[0.9, 1.5, 1, "", 0.15]] },
       ], labels: [[0.55, 186, "12 µs", "c", "c1"]], vlines: [[0.2, 74, 168], [0.9, 152, 168]] }), { labelw: 108, gap: 9 })),
-
-      home(P6, false, solved(P6, "Example: the links of a power station", "A power station sends 8 calls of 64 kb/s, 4 control channels of 19.2 kb/s, 2 camera signals of 2 Mb/s and a protection signal of 64 kb/s to the control centre. Three links are possible: a power line carrier with 4 kHz, a radio link with one E1 line, and a fibre with 155.52 Mb/s. Which one do you choose, and why not the others? What can you do when the fibre breaks?", [
-        ["Needed", "\\cT{512} + \\cT{76.8} + \\cT{4000} + \\cT{64} = \\cT{4653}\\ \\text{kb/s}"],
-        ["Compare", T("Carrier: 4 kHz is enough for one call only.<br>E1: $30 \\times 64 = 1920$ kb/s is too slow.<br>Fibre: only $4.65/155.52$ = 3% is used.")],
-        ["Break", T("Without cameras: $4653 - 4000 = 653$ kb/s")],
-        ["ans", T("The fibre. When it breaks, all signals but the cameras use the E1 link.")],
-      ], W("muxSys", { w: FW, h: 300, lw: 104, in: ["calls", "control", "cameras", "protection"], out: ["", "", "", ""], mid: "which link?" }), { labelw: 110, gap: 10 })),
     ],
   });
 })();

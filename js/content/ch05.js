@@ -18,7 +18,7 @@
   // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
   const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
-  // a word problem with visible steps, for reading at home: a figure to draw is shown finished
+  // a word problem with visible steps, in class or for reading at home: a figure to draw is shown finished
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b) => (b.type === "draw" ? b.done : b)), { top: [PB(problem)] });
   // Part 9: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P9, kicker: "Review at home · " + topic.replace(/^The /, "the ") + (hard ? " · harder" : "") });
@@ -150,6 +150,15 @@
         ["ans", T("50.05 Hz: a little above 50 Hz")],
       ], plot({ x: [0, 3], y: [0, 90], xaxis: "bottom", xticks: [0, 1, 2, 3], yticks: [[20, "20°"], [65, "65°"]], xlabel: "$t$ (s)", ylabel: "$\\phi$", curves: [{ f: (t) => 20 + 18 * t, cls: "s4" }], dots: [[0, 20, "f4 s4"], [2.5, 65, "f4 s4"]], vlines: [[2.5, "sd pl-dash"]] })),
 
+      solved(P1, "Example: a frequency sweep for a transformer", "A technician tests the windings of a transformer with a voltage whose frequency grows with time. The generator gives $v(t) = 10\\cos(40\\pi t + 200\\pi t^2)$ V, with $t$ in seconds. Which frequency does the voltage have at the start, and which one after 3 s? When does it reach 2 kHz?", [
+        ["Angle", "\\cS{\\theta} = 40\\pi t + 200\\pi t^2"],
+        ["Slope", T("The slope of $t$ is 1, and the slope of $t^2$ is $2t$:"), "\\dfrac{d\\cS{\\theta}}{dt} = 40\\pi + 200\\pi \\times 2t = 40\\pi + 400\\pi t"],
+        ["Frequency", "\\cT{f_i} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\theta}}{dt} = \\dfrac{40\\pi}{2\\pi} + \\dfrac{400\\pi t}{2\\pi} = \\cT{20 + 200t}"],
+        ["Values", "t = 0{:}\\; \\cT{20}\\ \\text{Hz}, \\quad t = 3{:}\\; 20 + 200 \\times 3 = \\cT{620}\\ \\text{Hz}"],
+        ["2 kHz", "20 + 200t = 2000 \\Rightarrow 200t = 1980 \\Rightarrow t = \\cT{9.9}\\ \\text{s}"],
+        ["ans", T("20 Hz, 620 Hz, and 2 kHz after 9.9 s")],
+      ], mini(240, { x: [0, 1], y: [-1.4, 1.4], curves: [{ f: (t) => cos(TAU * (2 * t + 7 * t * t)), cls: "s1", n: N }], ylabel: "$v(t)$", pad: { l: 14, r: 44, t: 30, b: 8 } }), { gap: 12 }),
+
       /* ---------------- 2. FM and PM ---------------- */
       divider(P2, { y: [-4.4, 4.4], xaxis: "bottom", curves: [{ f: (t) => 2.2 + 1.5 * fm(tri, 9, 5.5, 0, 2)(t), cls: "s1", n: N }, { f: (t) => -2.2 + 1.5 * pm(tri, 9, 5.5 * TAU / 4)(t), cls: "s4", n: N }] }),
 
@@ -216,6 +225,29 @@
         plot({ h: 200, x: [0, 4], y: [-3.6, 5.6], xticks: [0, 1, 2, 3, 4], yticks: [[-3, "−3"], [3, "3"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", curves: [{ f: (t) => 3 * tri(t / 2), cls: "s0", n: 1600 }] }),
         plot({ h: 200, x: [0, 4], y: [-1.8, 2.2], xaxis: "bottom", xticks: [0, 1, 2, 3, 4], yticks: [[-1, blue("48.09")], [1, blue("51.91")]], xlabel: "$t$ (ms)", ylabel: "$f_i$ (kHz)", pad: { l: 78, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => square(t / 2), cls: "s1", n: N }] }),
       ], { gap: 12, show: [[1, 5]] }),
+
+      example(P2, "Example: the frequency tells the method (1): modulator A", "The message rises evenly from <b class='c2'>−2 V</b> to <b class='c2'>+2 V</b> in <b class='c1'>4 ms</b>. The frequency of modulator A rises from <b class='c1'>80 kHz</b> to <b class='c1'>84 kHz</b>.", "the method, $f_c$ and the sensitivity", [
+        ["Method", T("The frequency rises evenly, like the message itself: this is <b>FM</b>.")],
+        ["Equation", "\\cT{f_i} = \\cT{f_c} + k_f\\,\\cH{m}"],
+        ["Carrier", T("At 2 ms, $m = 0$, so $f_i = f_c$. This is the middle:"), "\\cT{f_c} = (80 + 84)/2 = \\cT{82}\\ \\text{kHz}"],
+        ["Sensitivity", T("4 V move the frequency by $84 - 80 = 4$ kHz:"), "k_f = \\dfrac{\\cT{4\\ \\text{kHz}}}{\\cH{4\\ \\text{V}}} = 1\\ \\text{kHz/V}"],
+        ["ans", T("FM with $f_c = 82$ kHz and $k_f = 1$ kHz/V")],
+      ], [
+        plot({ h: 156, x: [0, 4], y: [-2.6, 4], xticks: [0, 2, 4], yticks: [[-2, "−2"], [2, "2"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", pad: { l: 58, r: 88, t: 30, b: 12 }, curves: [{ f: (t) => t - 2, cls: "s0", n: 2 }] }),
+        plot({ h: 220, x: [0, 4], y: [79.4, 85.6], xaxis: "bottom", xticks: [0, 2, 4], yticks: [80, 82, 84], xlabel: "$t$ (ms)", ylabel: "$f_i$ (kHz)", pad: { l: 58, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 80 + t, cls: "s1", n: 2 }], dots: [[2, 82, "f1 s1"]], labels: [[4.05, 84.1, "A", "l", "c1"]] }),
+      ], { labelw: 124, gap: 11 }),
+
+      example(P2, "Example: the frequency tells the method (2): modulator B", "Modulator B gets the same message, from <b class='c2'>−2 V</b> to <b class='c2'>+2 V</b> in <b class='c1'>4 ms</b>, and it has the same carrier of <b class='c1'>82 kHz</b>. Its frequency stays at <b class='c1'>82.5 kHz</b>.", "FM or PM, and the sensitivity", [
+        ["Method", T("The message rises, but the frequency is constant. It follows the slope of the message, which is constant: this is <b>PM</b>.")],
+        ["Slope", "\\dfrac{d\\cH{m}}{dt} = \\dfrac{\\cH{4\\ \\text{V}}}{\\cT{0.004\\ \\text{s}}} = 1000\\ \\text{V/s}"],
+        ["Equation", "\\cT{f_i} = \\cT{f_c} + \\dfrac{k_p}{2\\pi}\\,\\dfrac{d\\cH{m}}{dt}"],
+        ["Substitute", "82\\,500 = 82\\,000 + \\dfrac{k_p}{2\\pi} \\times 1000"],
+        ["Calculate", "\\dfrac{k_p}{2\\pi} \\times 1000 = 500 \\;\\Rightarrow\\; k_p = \\dfrac{500 \\times 2\\pi}{1000} = \\cS{\\pi}\\ \\text{rad/V}"],
+        ["ans", T("PM with $k_p = 3.14$ rad/V")],
+      ], [
+        plot({ h: 156, x: [0, 4], y: [-2.6, 4], xticks: [0, 2, 4], yticks: [[-2, "−2"], [2, "2"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", pad: { l: 58, r: 88, t: 30, b: 12 }, curves: [{ f: (t) => t - 2, cls: "s0", n: 2 }] }),
+        plot({ h: 220, x: [0, 4], y: [79.4, 85.6], xaxis: "bottom", xticks: [0, 2, 4], yticks: [80, 82, 84], xlabel: "$t$ (ms)", ylabel: "$f_i$ (kHz)", pad: { l: 58, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 80 + t, cls: "sd pl-dash", n: 2 }, { f: () => 82.5, cls: "s4", n: 2 }], labels: [[4.05, 84.1, "A", "l", "dim"], [4.05, 82.5, "B", "l", "c4"]] }),
+      ], { labelw: 116, gap: 10 }),
 
       inClass(1, 1, 2, (() => {
         const ax = (o) => plot(Object.assign({ x: [0, 20], y: [-180, 270], xticks: [], yticks: [[-180, "−180°"], [0, "0"], [180, "180°"]], xlabel: "$t$ (s)", ylabel: "phase difference", pad: { l: 78, r: 74, t: 24, b: 42 } }, o));
@@ -441,6 +473,14 @@
           T("Choose wideband FM when the sound must be good and the band has room."),
         ] },
 
+      solved(P4, "Example: choose narrowband or wideband FM", "(a) A provincial electricity company needs 60 speech channels, and it has a band of 1 MHz.<br>(b) A concert hall needs wireless microphones for music up to 15 kHz. The sound must have little noise, and a free channel is 200 kHz wide. Choose narrowband or wideband FM for each one. Show with numbers that the signals fit.", [
+        ["", T("<b>Narrowband</b>, as in a two-way radio: $\\Delta f = 2.5$ kHz, speech up to 3 kHz"), "\\cT{B_T} = 2(2.5 + 3) = \\cT{11}\\ \\text{kHz} < 12.5\\ \\text{kHz}", T("60 channels need $60 \\times 12.5 = 750$ kHz, less than 1 MHz. With channels of 200 kHz, only $1000/200 = 5$ fit.")],
+        ["", T("<b>Wideband.</b> A large $\\Delta f$ gives little noise. The largest one fills the channel:"), "2(\\cT{\\Delta f} + 15) = 200 \\;\\Rightarrow\\; \\cT{\\Delta f} + 15 = 100 \\;\\Rightarrow\\; \\cT{\\Delta f} = 85\\ \\text{kHz}", T("Take 75 kHz, as in FM radio: $B_T = 2(75 + 15) = 180$ kHz. This fits into 200 kHz.")],
+      ], [
+        W("fmUse", { kind: "crew", w: FW, h: 150, label: "60 channels" }),
+        plot({ h: 170, x: [0, 220], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [200, blue("200")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 8, b: 42 }, curves: [{ f: () => 1, x: [0, 200], n: 2, cls: "none", fill: "f1" }], labels: [[100, 0.5, "free channel", "c", "c1"]] }),
+      ], { labelw: 0, letters: true, gap: 7 }),
+
       inClass(3, 1, 2, practice(P4, "Practice: new narrow radio channels", "The two-way radios of an electricity company use $\\Delta f = 5$ kHz, and speech goes up to 3 kHz. The authority now divides the old channels of 25 kHz into channels of 12.5 kHz. Show that the old radios do not fit. The new signal may be 11 kHz wide. Which $\\Delta f$ is allowed? By how many decibels must the message voltage at the modulator fall?", [
         ["Equation", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) \\;\\Rightarrow\\; \\cT{\\Delta f} = \\dfrac{\\cT{B_T}}{2} - \\cT{f_m}"],
         ["Old signal", "\\cT{B_T} = 2(5 + 3) = \\cT{16}\\ \\text{kHz} > 12.5\\ \\text{kHz}"],
@@ -510,6 +550,17 @@
         ]);
       })(),
 
+      solved(P5, "Example: the level at the output of a receiver", "The discriminator of a receiver gives 5 mV for each kilohertz of frequency change. A technician sends a test tone of 3 kHz, and a voltmeter at the output shows 150 mV RMS. Find the peak frequency deviation, $\\beta$ and the bandwidth of the FM signal. The filter in front of the limiter passes 100 kHz. Does the signal fit?", [
+        ["Peak", T("The peak of a sine is $\\sqrt{2}$ times its RMS value:"), "\\sqrt{2} \\times 150 = 1.414 \\times 150 = \\cH{212}\\ \\text{mV}"],
+        ["Deviation", T("5 mV are 1 kHz, so divide by 5:"), "\\cT{\\Delta f} = 212/5 = \\cT{42.4}\\ \\text{kHz}"],
+        ["Index", "\\cS{\\beta} = \\cT{\\Delta f}/\\cT{f_m} = 42.4/3 = \\cS{14.1}"],
+        ["Bandwidth", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(42.4 + 3) = \\cT{90.8}\\ \\text{kHz}"],
+        ["ans", T("$\\Delta f = 42.4$ kHz, $\\beta = 14.1$. It fits: 90.8 kHz is less than 100 kHz.")],
+      ], [
+        W("chain", { w: FW, h: 90, blocks: [["Filter, limiter", "", ""], ["Discriminator", "", ""]] }),
+        mini(150, { y: [-1.3, 2.3], curves: [{ f: (t) => tone(1.5 * t), cls: "s2" }], labels: [[0.06, 2.5, "output voltage", "tl", "c2"]] }),
+      ], { gap: 11 }),
+
       concept(P5, "What a phase-locked loop does", [
         FL([
           ["Compare", T("The phase detector measures the phase difference between the input and the VCO.")],
@@ -526,6 +577,17 @@
         mini(140, { y: [-1.3, 2.3], curves: [{ f: tone, cls: "s1", n: 600 }], labels: [[0.06, 2.5, "$f_i$ of the input and of the VCO", "tl", "c1"]] }),
         mini(120, { y: [-1.3, 2.3], curves: [{ f: tone, cls: "s2" }], labels: [[0.06, 2.5, "control voltage $v$", "tl", "c2"]] }),
       ]),
+
+      example(P5, "Example: the output of a phase-locked loop", "The loop of a receiver works at <b class='c1'>10.7 MHz</b>. Its VCO has <b class='c1'>50 kHz/V</b>. The station has $\\Delta f =$ <b class='c1'>75 kHz</b>.", "$v$ at 10.73 MHz, and the peak of $v$", [
+        ["Variables", T("$f_c = 10.7$ MHz. The VCO of the receiver has the sensitivity $k_v = 50$ kHz/V.")],
+        ["Equation", T("The loop is locked, so the VCO runs at $f_i$:"), "\\cT{f_i} = \\cT{f_c} + k_v\\cH{v} \\;\\Rightarrow\\; \\cH{v} = \\dfrac{\\cT{f_i} - \\cT{f_c}}{k_v}"],
+        ["10.73 MHz", "\\cH{v} = \\dfrac{10\\,730 - 10\\,700}{50} = \\dfrac{30}{50} = \\cH{0.6}\\ \\text{V}"],
+        ["Peak", T("The largest value of $f_i - f_c$ is $\\Delta f$:"), "\\cH{v} = \\dfrac{\\cT{\\Delta f}}{k_v} = \\dfrac{75}{50} = \\cH{1.5}\\ \\text{V}"],
+        ["ans", T("0.6 V, and a peak of 1.5 V")],
+      ], [
+        W("pllLoop", { w: FW, h: 206 }),
+        plot({ h: 192, x: [10.6, 10.8], y: [-2, 2.6], xticks: [[10.7, "10.7"], [10.775, "10.775"]], yticks: [[1.5, "1.5"]], xlabel: "MHz", ylabel: "$v$ (V)", pad: { l: 52, r: 74, t: 30, b: 42 }, curves: [{ f: (x) => (x - 10.7) * 20, cls: "s2" }], dots: [[10.73, 0.6, "f2 s2"], [10.775, 1.5, "f2 s2"]] }),
+      ], { gap: 12, show: [[1, 4]] }),
 
       { kind: "concept", part: P5, title: "Choose the FM demodulator",
         blocks: [
@@ -587,6 +649,14 @@
         ];
       })(), { bottom: [T("The filters start to work at $f_1 = 1/(2\\pi\\tau)$, with the time constant $\\tau = RC$. At this frequency the reactance of $C$ is equal to $R$. FM radio uses 50 µs in Thailand and Europe, and 75 µs in the United States. With 50 µs, the noise power up to 15 kHz falls by about 10 dB (calculated).")] }),
 
+      solved(P6, "Example: a radio from the United States", "A tourist brings an FM radio from the United States to Thailand. Its de-emphasis filter has $R = 15$ kΩ and $C = 5$ nF, but Thai stations use pre-emphasis with 50 µs. Are high sounds too weak or too loud? Which capacitor makes the radio right for Thailand?", [
+        ["Radio", "\\cT{\\tau} = RC = 15 \\times 10^3 \\times 5 \\times 10^{-9} = 75 \\times 10^{-6}\\ \\text{s}", "\\cT{f_1} = 1/(2\\pi\\cT{\\tau}) = 1/(2\\pi \\times 75 \\times 10^{-6}) = \\cT{2.12}\\ \\text{kHz}"],
+        ["Station", "\\cT{f_1} = 1/(2\\pi \\times 50 \\times 10^{-6}) = \\cT{3.18}\\ \\text{kHz}"],
+        ["Compare", T("The radio lowers sounds above 2.12 kHz. The station raises them only above 3.18 kHz.")],
+        ["Capacitor", T("The product $RC$ must be 50 µs:"), "C = \\dfrac{\\cT{\\tau}}{R} = \\dfrac{50 \\times 10^{-6}}{15 \\times 10^3} = 3.3 \\times 10^{-9}\\ \\text{F}"],
+        ["ans", T("High sounds are too weak. The radio needs 3.3 nF.")],
+      ], W("rcLow", { w: FW, h: 190 }), { labelw: 118, gap: 9 }),
+
       /* ---------------- 7. Choosing AM, FM or PM ---------------- */
       divider(P7, { y: [-6.2, 6.2], xaxis: "bottom", curves: [{ f: (t) => 4 + 1.5 * (0.6 + 0.4 * tone(t)) * cos(TAU * 9 * t), cls: "s2", n: N }, { f: ((w) => (t) => 1.4 * w(t))(fm(tone, 9, 5.5, 0, 2)), cls: "s1", n: N }, { f: (t) => -4 + 1.4 * pm(tone, 9, 5.5)(t), cls: "s4", n: N }] }),
 
@@ -630,6 +700,13 @@
         mini(150, { y: [-1.9, 2.6], curves: [{ f: (t) => (0.8 + 0.4 * tone(t) + 0.45 * noise(t, 40)) * cos(TAU * 12 * t), cls: "s2 pl-thin", n: N }], labels: [[0.06, 2.8, "AM near a motor", "tl", "c2"]] }),
         mini(150, { y: [-1.9, 2.6], curves: [{ f: (t) => clip(3 * (1 + 0.45 * noise(t, 40)) * fm(tone, 7, 4, 0, 2)(t), 1), cls: "s1", n: 1500 }], labels: [[0.06, 2.8, "FM after the limiter", "tl", "c1"]] }),
       ], { gap: 12, show: [[0, 1], [1, 3]] }),
+
+      solved(P7, "Example: how many stations?", "A region has 1080 kHz of free spectrum in the medium-wave band, and 80 small towns want their own station for news. An AM station has sound up to 4.5 kHz. An FM station has sound up to 15 kHz and $\\Delta f = 75$ kHz. How many stations of each kind fit? Which method do you choose, and what does the listener lose?", [
+        ["AM", "\\cT{B_T} = 2\\cT{f_m} = 2 \\times 4.5 = \\cT{9}\\ \\text{kHz}", "1080/9 = \\cR{120}\\ \\text{stations}"],
+        ["FM", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(75 + 15) = \\cT{180}\\ \\text{kHz}", "1080/180 = \\cR{6}\\ \\text{stations}"],
+        ["Choose", T("Only AM has enough channels for 80 towns. AM receivers are also cheap.")],
+        ["ans", T("AM. The listener loses the sounds above 4.5 kHz.")],
+      ], plot({ h: 220, x: [0, 1080], y: [0, 1.6], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [1080, blue("1080")]], xlabel: "kHz", pad: { l: 20, r: 70, t: 14, b: 42 }, curves: [{ f: () => 1, x: [0, 1080], n: 2, cls: "none", fill: "f1" }], labels: [[540, 0.5, "free spectrum", "c", "c1"]] }), { gap: 9 }),
 
       inClass(4, 1, 2, (() => {
         const s = fm(tone, 7, 4, 0, 2), a = (t) => 0.8 + 0.5 * noise(t, 14);
@@ -758,25 +835,6 @@
       /* ---------------- 9. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P9, { y: [-1.5, 1.5], curves: [{ f: (t) => 1.3 * cos(TAU * t), cls: "s4 pl-dash" }, { f: (t) => cos(TAU * (3 * t + 0.4 * sin(TAU * t))), cls: "s1", n: N }] }),
 
-      home(P1, false, solved(P1, "Example: a frequency sweep for a transformer", "A technician tests the windings of a transformer with a voltage whose frequency grows with time. The generator gives $v(t) = 10\\cos(40\\pi t + 200\\pi t^2)$ V, with $t$ in seconds. Which frequency does the voltage have at the start, and which one after 3 s? When does it reach 2 kHz?", [
-        ["Variables", T("$\\theta = 40\\pi t + 200\\pi t^2$. Slope of $t^2$: $2t$")],
-        ["Equation", "\\cT{f_i(t)} = \\dfrac{1}{2\\pi}\\,\\dfrac{d\\cS{\\theta}}{dt}"],
-        ["Substitute", "\\cT{f_i(t)} = \\dfrac{40\\pi + 400\\pi t}{2\\pi} = 20 + 200t"],
-        ["Calculate", "t = 0{:}\\; \\cT{20}\\ \\text{Hz}, \\quad t = 3{:}\\; 20 + 600 = \\cT{620}\\ \\text{Hz}"],
-        ["2 kHz", "2000 = 20 + 200t \\;\\Rightarrow\\; t = \\dfrac{1980}{200} = \\cT{9.9}\\ \\text{s}"],
-        ["ans", T("20 Hz, 620 Hz, and 2 kHz after 9.9 s")],
-      ], mini(240, { x: [0, 1], y: [-1.4, 1.4], curves: [{ f: (t) => cos(TAU * (2 * t + 7 * t * t)), cls: "s1", n: N }], ylabel: "$v(t)$", pad: { l: 14, r: 44, t: 30, b: 8 } }), { gap: 14 })),
-
-      home(P2, false, example(P2, "Example: the frequency tells the method", "The message rises evenly from <b class='c2'>−2 V</b> to <b class='c2'>+2 V</b> in <b class='c1'>4 ms</b>. Modulator A starts at 80 kHz and ends at 84 kHz. Modulator B stays at 82.5 kHz.", "FM or PM, and the sensitivity", [
-        ["A", T("The frequency follows $m(t)$: this is FM. 4 V move it by 4 kHz, so $k_f = 1$ kHz/V.")],
-        ["Carrier", T("At 0 V, A is in the middle: $f_c = 82$ kHz.")],
-        ["B", T("It follows the constant slope: PM."), "\\dfrac{d\\cH{m}}{dt} = \\dfrac{4\\ \\text{V}}{0.004\\ \\text{s}} = 1000\\ \\text{V/s}", "\\dfrac{k_p}{2\\pi} \\times 1000 = \\cT{500}\\ \\text{Hz} \\;\\to\\; k_p = \\pi\\ \\text{rad/V}"],
-        ["ans", T("A: FM, 1 kHz/V. B: PM, 3.14 rad/V")],
-      ], [
-        plot({ h: 156, x: [0, 4], y: [-2.6, 4], xticks: [0, 2, 4], yticks: [[-2, "−2"], [2, "2"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", pad: { l: 58, r: 88, t: 30, b: 12 }, curves: [{ f: (t) => t - 2, cls: "s0", n: 2 }] }),
-        plot({ h: 220, x: [0, 4], y: [79.4, 85.6], xaxis: "bottom", xticks: [0, 2, 4], yticks: [80, 82, 84], xlabel: "$t$ (ms)", ylabel: "$f_i$ (kHz)", pad: { l: 58, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 80 + t, cls: "s1", n: 2 }, { f: () => 82.5, cls: "s4", n: 2 }], labels: [[4.05, 84.1, "A", "l", "c1"], [4.05, 82.5, "B", "l", "c4"]] }),
-      ], { labelw: 104, gap: 4 })),
-
       home(P3, false, example(P3, "Example: an FM equation with ω", "$s(t) = 8\\cos\\big(6.2 \\times 10^8\\,t + 6\\sin(2 \\times 10^4\\,t)\\big)$ V is an FM signal, made with $k_f =$ <b class='c1'>10 kHz/V</b>.", "$f_c$, $\\Delta f$ and $A_m$", [
         ["Variables", T("$\\omega_c = 6.2 \\times 10^8$ rad/s, $\\omega_m = 2 \\times 10^4$ rad/s, $\\beta = 6$")],
         ["Equation", "\\cT{f} = \\dfrac{\\omega}{2\\pi}, \\qquad \\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m}, \\qquad \\cH{A_m} = \\dfrac{\\cT{\\Delta f}}{k_f}"],
@@ -793,14 +851,6 @@
         ["ans", T("22.4 V at 160 MHz with $\\beta = 4$")],
       ], W("chain", { w: FW, h: 120, blocks: [["Amplifier", "", ""], ["FM", "", ""]] }), { gap: 9 })),
 
-      home(P4, false, solved(P4, "Example: choose narrowband or wideband FM", "(a) A provincial electricity company needs 60 speech channels, and it has a band of 1 MHz.<br>(b) A concert hall needs wireless microphones for music up to 15 kHz. The sound must have little noise, and a free channel is 200 kHz wide. Choose narrowband or wideband FM for each one. Show with numbers that the signals fit.", [
-        ["", T("<b>Narrowband.</b> With $\\Delta f = 2.5$ kHz and speech up to 3 kHz, $B_T = 2(2.5 + 3) = 11$ kHz fits into 12.5 kHz. 60 × 12.5 = 750 kHz, less than 1 MHz. With wideband channels of 200 kHz, only 5 fit.")],
-        ["", T("<b>Wideband.</b> A large $\\Delta f$ gives little noise. The largest one is $\\Delta f = 200/2 - 15 = 85$ kHz. With 75 kHz, $B_T = 2(75 + 15) = 180$ kHz fits.")],
-      ], [
-        W("fmUse", { kind: "crew", w: FW, h: 150, label: "60 channels" }),
-        plot({ h: 170, x: [0, 220], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [200, blue("200")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 8, b: 42 }, curves: [{ f: () => 1, x: [0, 200], n: 2, cls: "none", fill: "f1" }], labels: [[100, 0.5, "free channel", "c", "c1"]] }),
-      ], { labelw: 0, letters: true, gap: 20 })),
-
       home(P4, true, solved(P4, "Example: FM or PM for a pump sensor", "A vibration sensor on a pump gives tones from 100 Hz to 5 kHz, all with an amplitude of 1 V. The radio channel is 25 kHz wide. The company can buy a PM modulator with $k_p = 2$ rad/V or an FM modulator with $k_f = 7$ kHz/V. Which modulator fits into the channel for all tones? Which $k_p$ makes PM fit, and which disadvantage does it have at 100 Hz?", [
         ["PM, 5 kHz", "2(\\cS{\\beta} + 1)\\cT{f_m} = 2(2 + 1) \\times 5 = \\cT{30}\\ \\text{kHz}"],
         ["FM, 5 kHz", "2(\\cT{\\Delta f} + \\cT{f_m}) = 2(7 + 5) = \\cT{24}\\ \\text{kHz}"],
@@ -812,42 +862,12 @@
         return DRAW(plot(Object.assign({ labels: [lab] }, o)), plot(Object.assign({ labels: [lab, [5.3, 33, "PM", "br", "c4"], [6, 21, "FM", "tr", "c1"]], curves: [{ f: (x) => 6 * x, cls: "s4" }, { f: (x) => 2 * (7 + x), cls: "s1" }] }, o)), { step: 2 });
       })(), { labelw: 136, gap: 12 })),
 
-      home(P5, false, example(P5, "Example: the output of a phase-locked loop", "The loop of a receiver works at <b class='c1'>10.7 MHz</b>. Its VCO has <b class='c1'>50 kHz/V</b>. The station has $\\Delta f =$ <b class='c1'>75 kHz</b>.", "$v$ at 10.73 MHz, and the peak of $v$", [
-        ["Variables", T("$f_c = 10.7$ MHz. The VCO of the receiver has the sensitivity $k_v = 50$ kHz/V.")],
-        ["Equation", T("The loop is locked: the VCO runs at $f_i$."), "\\cT{f_i} = \\cT{f_c} + k_v\\cH{v} \\;\\Rightarrow\\; \\cH{v} = \\dfrac{\\cT{f_i} - \\cT{f_c}}{k_v}"],
-        ["10.73 MHz", "\\cH{v} = \\dfrac{10\\,730 - 10\\,700}{50} = \\dfrac{30}{50} = \\cH{0.6}\\ \\text{V}"],
-        ["Peak", "\\cH{v} = \\dfrac{\\cT{\\Delta f}}{k_v} = \\dfrac{75}{50} = \\cH{1.5}\\ \\text{V}"],
-        ["ans", T("0.6 V, and a peak of 1.5 V")],
-      ], [
-        W("pllLoop", { w: FW, h: 206 }),
-        plot({ h: 192, x: [10.6, 10.8], y: [-2, 2.6], xticks: [[10.7, "10.7"], [10.775, "10.775"]], yticks: [[1.5, "1.5"]], xlabel: "MHz", ylabel: "$v$ (V)", pad: { l: 52, r: 74, t: 30, b: 42 }, curves: [{ f: (x) => (x - 10.7) * 20, cls: "s2" }], dots: [[10.73, 0.6, "f2 s2"], [10.775, 1.5, "f2 s2"]] }),
-      ], { gap: 12, show: [[1, 4]] })),
-
-      home(P5, false, solved(P5, "Example: the level at the output of a receiver", "The discriminator of a receiver gives 5 mV for each kilohertz of frequency change. A technician sends a test tone of 3 kHz, and a voltmeter at the output shows 150 mV RMS. Find the peak frequency deviation, $\\beta$ and the bandwidth of the FM signal. The filter in front of the limiter passes 100 kHz. Does the signal fit?", [
-        ["Peak", "\\sqrt{2} \\times 150 = \\cH{212}\\ \\text{mV}"],
-        ["Deviation", "\\cT{\\Delta f} = \\dfrac{212\\ \\text{mV}}{5\\ \\text{mV/kHz}} = \\cT{42.4}\\ \\text{kHz}"],
-        ["Index", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} = \\dfrac{42.4}{3} = \\cS{14.1}"],
-        ["Bandwidth", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m})", "\\cT{B_T} = 2(42.4 + 3) = \\cT{90.8}\\ \\text{kHz}"],
-        ["ans", T("Yes: 90.8 kHz is less than 100 kHz.")],
-      ], [
-        W("chain", { w: FW, h: 90, blocks: [["Filter, limiter", "", ""], ["Discriminator", "", ""]] }),
-        mini(150, { y: [-1.3, 2.3], curves: [{ f: (t) => tone(1.5 * t), cls: "s2" }], labels: [[0.06, 2.5, "output voltage", "tl", "c2"]] }),
-      ], { gap: 12 })),
-
       home(P5, true, solved(P5, "Example: a transmitter that drifts", "A radio in an electricity meter sends at 433 MHz with a VCO. In the sun, its frequency moves by 0.02%. The signal is 16 kHz wide, and its channel is 25 kHz wide. Does the signal stay in the channel? A crystal oscillator moves by only 5 parts per million. Which circuit must the engineer add, and is it good enough?", [
         ["Margin", "\\dfrac{25 - 16}{2} = \\cT{4.5}\\ \\text{kHz on each side}"],
         ["VCO", "433 \\times 10^6 \\times \\dfrac{0.02}{100} = 86\\,600\\ \\text{Hz} = \\cT{86.6}\\ \\text{kHz}"],
         ["Crystal", "433 \\times 10^6 \\times \\dfrac{5}{10^6} = 2165\\ \\text{Hz} = \\cT{2.2}\\ \\text{kHz}"],
         ["ans", T("The VCO alone leaves the channel. A phase-locked loop with a crystal is good enough: 2.2 kHz is less than 4.5 kHz.")],
       ], plot({ h: 230, x: [-16, 16], y: [0, 1.5], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[-12.5, blue("−12.5")], [0, blue("433 MHz")], [12.5, blue("+12.5")]], xlabel: "kHz", pad: { l: 20, r: 66, t: 20, b: 42 }, curves: [{ f: () => 1, x: [-12.5, 12.5], n: 2, cls: "none", fill: "f1" }, { f: () => 0.7, x: [-8, 8], n: 2, cls: "s1", fill: "f1" }], labels: [[0, 0.36, "signal", "c", "c1"], [0, 1.03, "channel", "b", "c1"]] }), { gap: 11 })),
-
-      home(P6, false, solved(P6, "Example: a radio from the United States", "A tourist brings an FM radio from the United States to Thailand. Its de-emphasis filter has $R = 15$ kΩ and $C = 5$ nF, but Thai stations use pre-emphasis with 50 µs. Are high sounds too weak or too loud? Which capacitor makes the radio right for Thailand?", [
-        ["Radio", "\\cT{\\tau} = RC = 15 \\times 10^3 \\times 5 \\times 10^{-9} = \\cT{75}\\ \\text{µs}", "\\cT{f_1} = 1/(2\\pi\\cT{\\tau}) = \\cT{2.12}\\ \\text{kHz}"],
-        ["Station", "\\cT{f_1} = 1/(2\\pi \\times 50\\ \\text{µs}) = \\cT{3.18}\\ \\text{kHz}"],
-        ["Compare", T("The radio lowers sounds above 2.12 kHz. The station raises them only above 3.18 kHz.")],
-        ["Capacitor", "C = \\dfrac{\\cT{\\tau}}{R} = \\dfrac{50 \\times 10^{-6}}{15 \\times 10^3} = 3.3\\ \\text{nF}"],
-        ["ans", T("Too weak. It needs 3.3 nF.")],
-      ], W("rcLow", { w: FW, h: 190 }), { gap: 6 })),
 
       home(P6, true, solved(P6, "Example: a better sound for the control room", "The control room of a dam talks to its boats by FM with $\\Delta f = 2.5$ kHz and speech up to 3 kHz. The SNR at the output of the receiver is 32 dB, but the recorder needs 44 dB. Which $\\Delta f$ gives this SNR? The channel is 25 kHz wide. Does the new signal fit? The transmitter sends 5 W. Which power would give 44 dB with the old $\\Delta f$?", [
         ["Equation", "20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}} = 44 - 32 = 12\\ \\text{dB}"],
@@ -856,13 +876,6 @@
         ["Power", T("The signal power must grow by 12 dB:"), "P = 5 \\times 10^{\\,12/10} = 5 \\times 15.8 = \\cH{79}\\ \\text{W}"],
         ["ans", T("9.95 kHz is too wide for the channel. The old $\\Delta f$ needs 79 W.")],
       ], plot({ h: 260, x: [0, 14], y: [28, 48], xaxis: "bottom", xticks: [[2.5, "2.5"]], yticks: [[32, "32"], [44, "44"]], xlabel: "$\\Delta f$ (kHz)", ylabel: "SNR (dB)", pad: { l: 58, r: 124, t: 34, b: 42 }, hlines: [[44, "s3 pl-dash"]], dots: [[2.5, 32, "f0 s0"]] }), { gap: 9 })),
-
-      home(P7, false, solved(P7, "Example: how many stations?", "A region has 1080 kHz of free spectrum in the medium-wave band, and 80 small towns want their own station for news. An AM station has sound up to 4.5 kHz. An FM station has sound up to 15 kHz and $\\Delta f = 75$ kHz. How many stations of each kind fit? Which method do you choose, and what does the listener lose?", [
-        ["AM", "\\cT{B_T} = 2\\cT{f_m} = 2 \\times 4.5 = \\cT{9}\\ \\text{kHz}", "1080/9 = \\cR{120}\\ \\text{stations}"],
-        ["FM", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(75 + 15) = \\cT{180}", "1080/180 = \\cR{6}\\ \\text{stations}"],
-        ["Choose", T("Only AM has enough channels for 80 towns. AM receivers are also cheap.")],
-        ["ans", T("AM. The listener loses the sounds above 4.5 kHz.")],
-      ], plot({ h: 220, x: [0, 1080], y: [0, 1.6], xaxis: "bottom", yticks: [], grid: false, yaxisLine: false, xticks: [[0, "0"], [1080, blue("1080")]], xlabel: "kHz", pad: { l: 20, r: 70, t: 14, b: 42 }, curves: [{ f: () => 1, x: [0, 1080], n: 2, cls: "none", fill: "f1" }], labels: [[540, 0.5, "free spectrum", "c", "c1"]] }), { gap: 9 })),
     ],
   });
 })();

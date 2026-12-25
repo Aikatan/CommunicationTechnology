@@ -18,7 +18,7 @@
   // show: [[k, n]] = the figure k (from 0) appears with the step n, because it shows a result
   const example = (part, title, given, find, rows, fig, { show = [], ...o } = {}) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b, k) => { const at = show.find((x) => x[0] === k); return at ? F(at[1], b) : b; }), { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
-  // a word problem with visible steps, for reading at home: a figure to draw is shown finished
+  // a word problem with visible steps, in class or for reading at home: a figure to draw is shown finished
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), [].concat(fig).map((b) => (b.type === "draw" ? b.done : b)), { top: [PB(problem)] });
   // Part 8: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P8, kicker: "Review at home · " + topic.replace(/^The /, "the ") + (hard ? " · harder" : "") });
@@ -143,6 +143,15 @@
         return plot({ x: [0, 122], y: [-7.5, 10], xticks: [0, 40, 80, 120], yticks: [[-5, "−5"], 0, 5], xlabel: "$t$ (ms)", ylabel: "current (kA)", curves: [{ f: i, cls: "s0", n: 1600 }] });
       })(), { gap: 13 }),
 
+      solved(P1, "Example: a temperature logger on a transformer", "A logger measures the oil temperature of a transformer every 5 s. Its converter has 12 bits, and each sample takes 2 bytes of a memory of 2 MB (2 million bytes). Find the number of levels. How many days does the memory last, and how many days with one sample per second?", [
+        ["Levels", "\\cH{L} = 2^{\\,\\cH{n}} = 2^{\\,12} = \\cH{4096}"],
+        ["Samples", "N = 2\\,000\\,000\\ \\text{bytes}/2\\ \\text{bytes} = 1\\,000\\,000"],
+        ["Time", T("One sample every 5 s:"), "\\cT{T} = N\\,\\cT{T_s} = 1\\,000\\,000 \\times 5 = \\cT{5\\,000\\,000}\\ \\text{s}"],
+        ["Days", T("One day has $24 \\times 3600 = 86\\,400$ s:"), "5\\,000\\,000/86\\,400 = \\cT{57.9}\\ \\text{days}"],
+        ["Every 1 s", T("The memory is full 5 times earlier: $57.9/5 = 11.6$ days.")],
+        ["ans", T("4096 levels, 57.9 days, and 11.6 days")],
+      ], plot({ h: 300, x: [0, 24], y: [50, 82], xaxis: "bottom", xticks: [0, 8, 16, 24], yticks: [50, 60, 70, 80], xlabel: "hour", ylabel: "oil temperature (°C)", pad: { l: 52, r: 74, t: 34, b: 42 }, curves: [{ f: (t) => 64 + 9 * sin(TAU * (t - 9) / 24) + 2 * sin(TAU * t / 7), cls: "s0" }] }), { gap: 9 }),
+
       /* ---------------- 2. Sampling ---------------- */
       divider(P2, { x: [-4.2, 4.2], y: [0, 1.3], xaxis: "bottom", yaxis: "zero", curves: copies(2.8, -4.2, 4.2) }),
 
@@ -257,6 +266,15 @@
         ["ans", T("6400 Sa/s. The gap for the filter is $6400 - 5000 = 1400$ Hz.")],
       ], plot({ x: [0, 41.2], y: [-1.6, 2], xticks: [0, 20, 40], yticks: [], xlabel: "$t$ (ms)", ylabel: "current of a rectifier", pad: { l: 14, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => { const p = ((t / 20) % 1 + 1) % 1; return p > 1 / 12 && p < 5 / 12 ? 1 : p > 7 / 12 && p < 11 / 12 ? -1 : 0; }, cls: "s0", n: 2400 }] }), { gap: 13 }),
 
+      example(P2, "Example: the filter of a music player", "Music has frequencies up to <b class='c1'>20 kHz</b>. An audio CD uses <b class='c1'>44.1 kSa/s</b>, and a studio <b class='c1'>88.2 kSa/s</b>.", "the gap for the filter in both cases", [
+        ["Variables", T("$W = 20$ kHz, $f_s = 44.1$ or 88.2 kHz")],
+        ["Equation", T("The gap is from $W$ to $f_s - W$:"), "\\text{gap} = \\cT{(f_s - W)} - \\cT{W} = \\cT{f_s - 2W}"],
+        ["Substitute", "\\cT{44.1 - 2 \\times 20}, \\qquad \\cT{88.2 - 2 \\times 20}"],
+        ["Calculate", "\\cT{4.1}\\ \\text{kHz}, \\qquad \\cT{48.2}\\ \\text{kHz}"],
+        ["ans", T("4.1 kHz or 48.2 kHz: a simpler filter, but double the memory")],
+      ], [[44.1, [20, 44.1]], [88.2, [20, 88.2]]].map(([fs, t]) => plot({ h: 188, x: [0, 100], y: [0, 1.55], xticks: t, yticks: [], grid: false, xlabel: "$f$ (kHz)", pad: { l: 14, r: 100, t: 22, b: 42 },
+        curves: range(0, 2, 1).map((k) => ({ f: (f) => spec((f - k * fs) / 20), x: [Math.max(0, k * fs - 20.01), Math.min(100, k * fs + 20.01)], n: 500, cls: k ? "s4" : "s2", fill: k ? "f4" : "f2" })).filter((c) => c.x[0] < 100), spans: [[20, fs - 20, 0.75, "3", ""]], labels: [[fs / 2, 1.5, "gap " + (fs === 44.1 ? "4.1" : "48.2"), "t", "c3"]] })), { gap: 12, show: [[0, 4], [1, 4]] }),
+
       inClass(1, 1, 2, practice(P2, "Practice: an energy meter", "The voltage at a machine is $325\\cos(100\\pi t)$ V, and its current is $10\\cos(100\\pi t) + 4\\cos(300\\pi t)$ A. An energy meter multiplies the two and then samples the power. Which frequencies does the power have? How fast must the meter sample, and how long may the time between two samples be?", [
         ["Variables", T("Voltage: 50 Hz. Current: 50 and 150 Hz.")],
         ["Equation", "\\cos^2\\theta = \\tfrac{1}{2} + \\tfrac{1}{2}\\cos 2\\theta, \\qquad \\cT{f_s > 2W}", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
@@ -325,6 +343,14 @@
       ], { rowh: 126, gap: 14 }), [30, 0, -30].map((deg) => W("wheels", { w: FW, h: 131, deg })),
         { top: [T("A film camera is a sampler with 24 pictures per second. The figures show five of them.")],
           bottom: [T("Seen speed: $f - kf_s$. With $k = 1$, it is $26 - 24 = 2$, 0 and $22 - 24 = -2$ turns per second.")] }),
+
+      solved(P3, "Example: a grinding machine under a lamp", "A fluorescent lamp on 50 Hz mains flashes 100 times per second. Under it, the shaft of a grinding machine with one mark turns at 5880 turns per minute. How does the mark seem to turn? At which speed near this one does it seem to stand still? Why is this dangerous?", [
+        ["Variables", T("Lamp: $f_s = 100$ flashes per second<br>Shaft: $f = 5880/60 = 98$ turns per second")],
+        ["Find $k$", T("$98/100 = 0.98$ is nearest to $k = 1$.")],
+        ["Calculate", "\\text{seen speed} = \\cT{f} - \\cS{k}\\cT{f_s} = \\cT{98} - \\cS{1} \\times \\cT{100} = -2"],
+        ["Still", T("It is 0 when $f = f_s$: $100 \\times 60 = 6000$ per minute.")],
+        ["ans", T("2 turns per second, backwards. At 6000 per minute it looks still: a worker may touch it.")],
+      ], [W("fnplot", { w: FW, h: 250, x: [0, 41], y: [0, 1.5], xaxis: "bottom", xticks: [0, 10, 20, 30, 40], yticks: [], grid: false, xlabel: "$t$ (ms)", ylabel: "light of the lamp", xlabelAnchor: "bl", pad: { l: 14, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 0.12 + 0.9 * sin(0.1 * PI * t) ** 2, cls: "s0" }] }), T("A minus sign means that the mark seems to turn backwards.")], { gap: 10 }),
 
       concept(P3, "The anti-aliasing filter", [
         T("The <b>anti-aliasing filter</b> is a low-pass filter <b>before</b> the sampler. Without it, a disturbance at 5.6 kHz folds to $8 - 5.6 = 2.4$ kHz, into the speech, and no filter can remove it later."),
@@ -443,6 +469,15 @@
         ], { gap: 12 }),
         T("This is the <b>aperture effect</b>. An <b>equalizer</b>, a filter with the opposite gain, corrects it."),
       ], plot({ h: 400, x: [0, 1.08], y: [0, 1.35], xticks: [[0.5, "$f_s/2$"], [1, "$f_s$"]], yticks: [[1, "1"]], grid: false, xlabel: "$f$", ylabel: "gain", pad: { l: 34, r: 50, t: 34, b: 42 }, curves: [{ f: (f) => sinc(f / 4), cls: "s1" }, { f: (f) => sinc(f), cls: "s2" }], vlines: [[0.5, "sd pl-dash"]], dots: [[0.5, sinc(0.5), "f2 s2"]], labels: [[0.54, 0.7, "0.637", "bl", "c2"], [0.62, 1.0, "$\\tau = T_s/4$", "bl", "c1"], [0.72, 0.42, "$\\tau = T_s$", "bl", "c2"]] })),
+
+      example(P4, "Example: the output of a telephone converter", "A digital-to-analog converter (DAC) holds each sample for the full $T_s$. Speech ends at <b class='c1'>3.4 kHz</b>, and $f_s$ is <b class='c1'>8 kHz</b>.", "the gain at 1 and 3.4 kHz", [
+        ["Variables", T("$\\tau = T_s = 1/f_s$, so $f\\tau = f/f_s$")],
+        ["Equation", "\\cH{\\text{gain}} = \\sinc(\\cT{f\\tau}) = \\dfrac{\\sin(\\pi\\cT{f/f_s})}{\\pi\\cT{f/f_s}} \\;\\;\\text{(radians)}"],
+        ["1 kHz", "f/f_s = 1/8 = 0.125, \\qquad \\pi \\times 0.125 = 0.3927", "\\sin(0.3927)/0.3927 = 0.3827/0.3927 = \\cH{0.974}"],
+        ["3.4 kHz", "f/f_s = 3.4/8 = 0.425, \\qquad \\pi \\times 0.425 = 1.335", "\\sin(1.335)/1.335 = 0.972/1.335 = \\cH{0.728}"],
+        ["In dB", "20\\log_{10}0.974 = \\cH{-0.2}, \\;\\; 20\\log_{10}0.728 = \\cH{-2.8}"],
+        ["ans", T("−0.2 dB and −2.8 dB. An equalizer raises 3.4 kHz by 2.8 dB.")],
+      ], plot({ x: [0, 4.4], y: [0, 1.4], xticks: [0, 1, 2, 3, 4], yticks: [[1, "1"]], xlabel: "$f$ (kHz)", ylabel: "gain", pad: { l: 34, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => sinc(f / 8), cls: "s2" }], dots: [[1, sinc(1 / 8), "f2 s2"], [3.4, sinc(3.4 / 8), "f2 s2"]], labels: [[1, 1.02, "0.974", "b", "c2"], [3.5, 0.76, "0.728", "b", "c2"]] }), { gap: 10, show: [[0, 4]] }),
 
       { kind: "concept", part: P4, title: "Compare the three kinds of sampling",
         blocks: [TB(["", "Ideal", "Natural", "Flat-top"], [
@@ -646,6 +681,16 @@
         ]);
       })(),
 
+      solved(P6, "Example: equal steps or companding?", "Three systems need a converter with 8 bits: (a) the telephone of a control room with loud and quiet speakers, (b) a controller that measures 20 °C to 80 °C with an error below 0.2 °C everywhere, and (c) a maintenance radio that sends speech with only 64 kb/s. Choose equal steps or companding for each system, and give the reason.", [
+        ["", T("<b>Companding.</b> The SQNR is almost the same for loud and for quiet voices, about 38 dB.")],
+        ["", T("<b>Equal steps.</b> 256 levels give steps of 60/256 = 0.23 °C. The error is at most half a step, 0.12 °C, everywhere.")],
+        ["", T("<b>Companding.</b> $8000 \\times 8 = 64\\,000$ b/s, so there are only 8 bits. With companding, quiet speech is still clear.")],
+      ], [
+        mini(108, { y: [-1.1, 1.1], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => (t < 2 ? 0.9 : 0.12) * (0.6 * sin(TAU * 2.3 * t) + 0.4 * sin(TAU * 5.1 * t + 1)), cls: "s0", n: 1600 }] }),
+        mini(108, { y: [0, 1.2], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => 0.15 + 0.75 * (1 - exp(-t / 1.1)) + 0.03 * sin(5 * t), cls: "s0" }] }),
+        mini(108, { y: [-1.1, 1.1], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => 0.75 * exp(-Math.pow((t % 1.4 - 0.7) / 0.36, 2)) * sin(TAU * 4 * t), cls: "s0", n: 1600 }] }),
+      ], { labelw: 0, letters: true, rowh: 106, gap: 8 }),
+
       /* ---------------- 7. Chapter review and homework ---------------- */
       divider(P7, { y: [-1.1, 1.1], curves: [dashed(both), { f: flat((t) => q(both(t), 4), 0.25, 0.25), x: [0, 3.99], cls: "s3", n: 2400 }], stems: [stems(both, 0, 0.25, 16, "2")] }),
 
@@ -759,14 +804,6 @@
       /* ---------------- 8. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P8, { y: [0, 1.3], xaxis: "bottom", curves: [dashed(wave)], stems: [stems(wave, 0.2, 0.4, 10, "3")] }),
 
-      home(P1, false, solved(P1, "Example: a temperature logger on a transformer", "A logger measures the oil temperature of a transformer every 5 s. Its converter has 12 bits, and each sample takes 2 bytes of a memory of 2 MB (2 million bytes). Find the number of levels. How many days does the memory last, and how many days with one sample per second?", [
-        ["Variables", T("$n = 12$, $T_s = 5$ s, 1 day = 86 400 s")],
-        ["Equation", "\\cH{L} = 2^{\\,\\cH{n}}, \\quad N = \\dfrac{\\text{memory}}{2\\ \\text{bytes}}, \\quad \\cT{T} = N\\,\\cT{T_s}"],
-        ["Substitute", "N = \\dfrac{2 \\times 10^6}{2} = 10^6, \\quad \\cT{T} = 10^6 \\times \\cT{5}\\ \\text{s}"],
-        ["Calculate", "\\cH{L} = 4096, \\;\\; \\dfrac{5 \\times 10^6}{86\\,400} = \\cT{57.9}, \\;\\; \\dfrac{57.9}{5} = \\cT{11.6}"],
-        ["ans", T("4096 levels, 57.9 days. With one sample per second: 11.6 days")],
-      ], plot({ h: 300, x: [0, 24], y: [50, 82], xaxis: "bottom", xticks: [0, 8, 16, 24], yticks: [50, 60, 70, 80], xlabel: "hour", ylabel: "oil temperature (°C)", pad: { l: 52, r: 74, t: 34, b: 42 }, curves: [{ f: (t) => 64 + 9 * sin(TAU * (t - 9) / 24) + 2 * sin(TAU * t / 7), cls: "s0" }] }), { gap: 12 })),
-
       home(P1, true, solved(P1, "Example: a converter without a data sheet", "The data sheet of a converter is lost. A technician finds that it takes one sample every 25 µs and sends 480 kb/s to a computer. How many bits per sample and how many levels does it have? A better converter has four times as many levels and the same sampling rate. How many bits per second must its cable carry?", [
         ["Variables", T("$T_s = 25$ µs, 480 000 bits per second")],
         ["Equation", "\\cT{f_s} = \\dfrac{1}{\\cT{T_s}}, \\;\\; \\cT{f_s}\\,\\cH{n} = \\text{bits per second}, \\;\\; \\cH{L} = 2^{\\,\\cH{n}}"],
@@ -778,15 +815,6 @@
         return plot({ h: 300, x: [0, 212], y: [0, 5.6], xticks: [0, 100, 200], yticks: [], xlabel: "$t$ (µs)", ylabel: "input and samples", pad: { l: 24, r: 88, t: 34, b: 42 }, curves: [dashed(x)], stems: [stems(x, 0, 25, 9, "0")] });
       })(), { gap: 12 })),
 
-      home(P2, false, example(P2, "Example: the filter of a music player", "Music has frequencies up to <b class='c1'>20 kHz</b>. An audio CD uses <b class='c1'>44.1 kSa/s</b>, and a studio <b class='c1'>88.2 kSa/s</b>.", "the gap for the filter in both cases", [
-        ["Variables", T("$W = 20$ kHz, $f_s = 44.1$ or 88.2 kHz")],
-        ["Equation", T("The gap is from $W$ to $f_s - W$:"), "\\text{gap} = \\cT{(f_s - W)} - \\cT{W} = \\cT{f_s - 2W}"],
-        ["Substitute", "\\cT{44.1 - 2 \\times 20}, \\qquad \\cT{88.2 - 2 \\times 20}"],
-        ["Calculate", "\\cT{4.1}\\ \\text{kHz}, \\qquad \\cT{48.2}\\ \\text{kHz}"],
-        ["ans", T("4.1 kHz or 48.2 kHz: a simpler filter, but double the memory")],
-      ], [[44.1, [20, 44.1]], [88.2, [20, 88.2]]].map(([fs, t]) => plot({ h: 188, x: [0, 100], y: [0, 1.55], xticks: t, yticks: [], grid: false, xlabel: "$f$ (kHz)", pad: { l: 14, r: 100, t: 22, b: 42 },
-        curves: range(0, 2, 1).map((k) => ({ f: (f) => spec((f - k * fs) / 20), x: [Math.max(0, k * fs - 20.01), Math.min(100, k * fs + 20.01)], n: 500, cls: k ? "s4" : "s2", fill: k ? "f4" : "f2" })).filter((c) => c.x[0] < 100), spans: [[20, fs - 20, 0.75, "3", ""]], labels: [[fs / 2, 1.5, "gap " + (fs === 44.1 ? "4.1" : "48.2"), "t", "c3"]] })), { gap: 12, show: [[0, 4], [1, 4]] })),
-
       home(P2, true, solved(P2, "Example: the vibration of a gearbox", "A damaged gearbox vibrates as $x(t) = 6\\cos(200\\pi t)\\cos(3000\\pi t)$ mm/s. A logger can take 2000, 3000, 5000 or 10 000 samples per second with 16 bits. Which is the lowest setting that keeps the signal? How wide is the gap for the filter, and how many megabytes does one hour need?", [
         ["Variables", T("100 and 1500 Hz, $n = 16$, $T = 3600$ s")],
         ["Equation", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)", "\\cT{f_s > 2W}, \\qquad \\text{bits} = \\cT{f_sT}\\,\\cH{n}"],
@@ -794,14 +822,6 @@
         ["Calculate", "\\cT{5000 \\times 3600} \\times \\cH{16} = 288 \\times 10^6\\ \\text{bits}"],
         ["ans", T("5000 Sa/s (3000 is too low), a gap of 1800 Hz, $288/8 = 36$ MB")],
       ], plot({ h: 300, x: [0, 11], y: [-7.5, 9.5], xticks: [0, 5, 10], yticks: [[-6, "−6"], 0, 6], xlabel: "$t$ (ms)", ylabel: "$x(t)$ (mm/s)", pad: { l: 44, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 6 * cos(0.2 * PI * t) * cos(3 * PI * t), cls: "s0", n: 1600 }] }), { gap: 10 })),
-
-      home(P3, false, solved(P3, "Example: a grinding machine under a lamp", "A fluorescent lamp on 50 Hz mains becomes bright and dark 100 times per second. Under this lamp, the shaft of a grinding machine with one mark turns at 5880 turns per minute. How fast, and in which direction, does the mark seem to turn? At which speed near this one does the shaft seem to stand still? Why is this dangerous?", [
-        ["Variables", T("$f = 5880/60 = 98$ per second, $f_s = 100$")],
-        ["Equation", "\\text{seen speed} = \\cT{f} - \\cS{k}\\cT{f_s}, \\qquad \\cS{k} = 1"],
-        ["Calculate", "\\cT{98} - \\cS{1} \\times \\cT{100} = -2\\ \\text{turns per second}"],
-        ["Still", "\\cT{f} = \\cT{f_s}: \\quad 100 \\times 60 = 6000\\ \\text{per minute}"],
-        ["ans", T("2 turns per second, backwards. At 6000 per minute it seems to stand still, and a worker may touch it.")],
-      ], W("fnplot", { w: FW, h: 270, x: [0, 41], y: [0, 1.5], xaxis: "bottom", xticks: [0, 10, 20, 30, 40], yticks: [], grid: false, xlabel: "$t$ (ms)", ylabel: "light of the lamp", xlabelAnchor: "bl", pad: { l: 14, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 0.12 + 0.9 * sin(0.1 * PI * t) ** 2, cls: "s0" }] }), { gap: 12 })),
 
       home(P3, true, solved(P3, "Example: a test of a converter", "To test a converter, an engineer gives it the voltage $x(t) = 6\\cos(2000\\pi t)\\cos(9000\\pi t)$ V. The converter takes 8000 samples per second and has no filter at its input. An ideal low-pass filter with the cutoff 4 kHz makes a voltage from the samples again. Which voltage does the engineer see, and which part of it is wrong?", [
         ["Variables", T("1000 Hz and 4500 Hz, $f_s = 8000$ Sa/s")],
@@ -817,15 +837,6 @@
         ["Recording 2", "\\cT{1}, \\quad 9 - 1 = \\cT{8}, \\quad 9 + 1 = \\cT{10}\\ \\text{kHz}"],
         ["ans", T("8 kHz is in both lists. One recording leaves three possible answers.")],
       ], [["10 kSa/s", 2], ["9 kSa/s", 1]].map(([name, f]) => plot({ h: 160, x: [0, 5], y: [0, 1.6], xticks: [0, 1, 2, 3, 4, 5], yticks: [], grid: false, xlabel: "$f$ (kHz)", ylabel: "display, " + name, pad: { l: 14, r: 100, t: 30, b: 42 }, stems: [{ x: [f], y: [1], cls: "0", arrow: true }] })), { labelw: 150, gap: 12 })),
-
-      home(P4, false, example(P4, "Example: the output of a telephone converter", "A digital-to-analog converter (DAC) holds each sample for the full $T_s$. Speech ends at <b class='c1'>3.4 kHz</b>, and $f_s$ is <b class='c1'>8 kHz</b>.", "the gain at 1 and 3.4 kHz", [
-        ["Variables", T("$\\tau = T_s = 1/f_s$, so $f\\tau = f/f_s$")],
-        ["Equation", "\\cH{\\text{gain}} = \\sinc(\\cT{f\\tau}) = \\dfrac{\\sin(\\pi\\cT{f/f_s})}{\\pi\\cT{f/f_s}} \\;\\;\\text{(radians)}"],
-        ["1 kHz", "\\sinc(1/8) = \\dfrac{\\sin(0.3927)}{0.3927} = \\cH{0.974}"],
-        ["3.4 kHz", "\\sinc(3.4/8) = \\dfrac{\\sin(1.335)}{1.335} = \\cH{0.728}"],
-        ["In dB", "20\\log_{10}(\\text{gain}) = \\cH{-0.2} \\;\\;\\text{and}\\;\\; \\cH{{-}2.8}\\ \\text{dB}"],
-        ["ans", T("−0.2 dB and −2.8 dB. An equalizer raises 3.4 kHz by 2.8 dB.")],
-      ], plot({ x: [0, 4.4], y: [0, 1.4], xticks: [0, 1, 2, 3, 4], yticks: [[1, "1"]], xlabel: "$f$ (kHz)", ylabel: "gain", pad: { l: 34, r: 100, t: 34, b: 42 }, curves: [{ f: (f) => sinc(f / 8), cls: "s2" }], dots: [[1, sinc(1 / 8), "f2 s2"], [3.4, sinc(3.4 / 8), "f2 s2"]], labels: [[1, 1.02, "0.974", "b", "c2"], [3.5, 0.76, "0.728", "b", "c2"]] }), { gap: 12, show: [[0, 4]] })),
 
       home(P5, false, example(P5, "Example: a sine that fills a quarter of the range", "A <b class='c2'>12-bit</b> converter has the range <b class='c2'>−10 V to 10 V</b>. The input is a sine of <b class='c2'>2.5 V</b>.", "$N_q$ and the SQNR", [
         ["Variables", T("$V = 10$ V, $n = 12$, $A = 2.5$ V, in 1 Ω")],
@@ -849,16 +860,6 @@
         ["Substitute", "\\cH{n} \\ge \\dfrac{50 + 40 - 1.76}{6.02} = 14.7, \\quad \\cT{f_s > 20}"],
         ["ans", T("The second: 15 bits and 20 kSa/s are needed. The first has too few bits (34 dB at night). The third has aliases above 8 kHz.")],
       ], mini(270, { y: [-1.2, 1.7], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [{ f: (t) => (t < 2 ? 0.9 : 0.05) * (0.7 * sin(TAU * 2 * t) + 0.3 * sin(TAU * 6 * t)), cls: "s0", n: 1600 }], vlines: [[2, "sd pl-dash"]], labels: [[0.6, 1.72, "day", "tl"], [2.6, 1.72, "night", "tl"]] }), { gap: 12 })),
-
-      home(P6, false, solved(P6, "Example: equal steps or companding?", "Three systems need a converter with 8 bits: (a) the telephone of a control room with loud and quiet speakers, (b) a controller that measures 20 °C to 80 °C with an error below 0.2 °C everywhere, and (c) a maintenance radio that sends speech with only 64 kb/s. Choose equal steps or companding for each system, and give the reason.", [
-        ["", T("Companding: the SQNR is almost the same for loud and for quiet voices.")],
-        ["", T("Equal steps: the error is the same everywhere, $(80 - 20)/256/2 = 0.12$ °C.")],
-        ["", T("Companding: 8 kSa/s with 8 bits is 64 kb/s, and quiet speech is still clear.")],
-      ], [
-        mini(108, { y: [-1.1, 1.1], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => (t < 2 ? 0.9 : 0.12) * (0.6 * sin(TAU * 2.3 * t) + 0.4 * sin(TAU * 5.1 * t + 1)), cls: "s0", n: 1600 }] }),
-        mini(108, { y: [0, 1.2], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => 0.15 + 0.75 * (1 - exp(-t / 1.1)) + 0.03 * sin(5 * t), cls: "s0" }] }),
-        mini(108, { y: [-1.1, 1.1], pad: { l: 10, r: 40, t: 10, b: 4 }, curves: [{ f: (t) => 0.75 * exp(-Math.pow((t % 1.4 - 0.7) / 0.36, 2)) * sin(TAU * 4 * t), cls: "s0", n: 1600 }] }),
-      ], { labelw: 0, letters: true, rowh: 106, gap: 8 })),
     ],
   });
 })();

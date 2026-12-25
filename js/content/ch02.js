@@ -16,7 +16,7 @@
   const example = (part, title, given, find, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), fig, { top: [PB(given, find)] });
   const practice = (part, title, problem, rows, fig, o) => two("practice", part, title, FL(rows, Object.assign({ labelw: 128, guide: true, gap: 18 }, o)), fig, { top: [PB(problem)] });
 
-  // a word problem with visible steps, for reading at home
+  // a word problem with visible steps, in class or for reading at home
   const solved = (part, title, problem, rows, fig, o) => two("example", part, title, FL(rows, Object.assign({ labelw: 128, gap: 18 }, o)), fig, { top: [PB(problem)] });
   // Part 9: examples to read at home. They use only what the lecture part teaches. The kicker names the topic
   const home = (topic, hard, x) => Object.assign(x, { part: P9, kicker: "Review at home · " + topic + (hard ? " · harder" : "") });
@@ -134,6 +134,18 @@
         { curves: [{ f: (t) => 1.15 * noise(t, 14), cls: "s0", n: 1200 }] },
         { curves: [{ f: (t) => (t < 0.5 ? 0 : 1.5 * (exp(-(t - 0.5) / 0.9) - exp(-(t - 0.5) / 0.08))), cls: "s0", n: 1200 }] },
       ].map((b, i) => mini(100, Object.assign({ pad: { l: 10, r: 40, t: 14, b: 4 }, xlabel: i === 1 ? "$n$" : "$t$" }, b))), { labelw: 150, rowh: 100, gap: 8 }),
+
+      solved(P1, "Example: four recordings in a substation", "A substation stores four signals: (a) the 50 Hz busbar voltage, (b) the same voltage after a relay takes 1000 samples per second, (c) the voltage of one surge test, and (d) the noise of a radio with no message. Give the three classes of each one.", [
+        ["", T("Continuous and deterministic. It repeats every $1/50 = 0.02\\ \\text{s}$: periodic.")],
+        ["", T("Discrete: it has only samples. It repeats after $1000/50 = 20$ samples: periodic.")],
+        ["", T("Continuous and deterministic. It comes only once: aperiodic.")],
+        ["", T("Continuous and random. Noise never repeats: aperiodic.")],
+      ], [
+        { curves: [{ f: (t) => cos(PI * t), cls: "s0" }] },
+        { stems: [Object.assign({ cls: "0" }, samples(21, (t) => cos(PI * t / 2), 0.2))] },
+        { curves: [{ f: (t) => (t < 0.5 ? 0 : 1.5 * (exp(-(t - 0.5) / 0.9) - exp(-(t - 0.5) / 0.08))), cls: "s0", n: 1200 }] },
+        { curves: [{ f: (t) => 1.15 * noise(t, 14), cls: "s0", n: 1200 }] },
+      ].map((b, i) => mini(82, Object.assign({ pad: { l: 10, r: 40, t: 12, b: 4 }, xlabel: i === 1 ? "$n$" : "$t$" }, b))), { labelw: 0, letters: true, rowh: 82, gap: 8 }),
 
       /* ---------------- 2. Shift and scale ---------------- */
       divider(P2, { x: [-2.4, 3], y: [0, 1.25], yaxis: "zero", curves: [{ f: pulse, cls: "sd pl-dash", n: 2400 }, { f: (t) => pulse(-t), cls: "s1", fill: "f1", n: 2400 }, { f: (t) => pulse(2 * (t - 1.7)), cls: "s4", fill: "f4", n: 2400 }] }),
@@ -264,6 +276,16 @@
         ["ans", T("$6\\cos(200\\pi t - 120^\\circ)$ and $t_0 = 3.33$ ms")],
       ], plot({ x: [0, 16], y: [-7, 8.8], xticks: [0, [3.333, "<span class='c4'>3.33</span>"], 10], yticks: [-6, 6], xlabel: "$t$ (ms)", ylabel: "$x(t)$",
         curves: [{ f: (t) => 6 * cos(0.2 * PI * t - rad(120)), cls: "s0" }], vlines: [[3.333, "s4 pl-dash pl-thin"]] }), { gap: 14, labelw: 98 }),
+
+      example(P3, "Example: the delay between two sensors", "Two sensors measure the same 50 Hz wave: $v_1 = 10\\cos(100\\pi t + 30^\\circ)$ V and $v_2 = 10\\cos(100\\pi t - 42^\\circ)$ V.", "the delay at sensor 2", [
+        ["Variables", T("$\\phi_1 = 30^\\circ$, $\\phi_2 = -42^\\circ$, $f = 50$ Hz")],
+        ["Equation", rule("360^\\circ \\text{ is one period } T"), "\\cS{\\Delta t} = \\dfrac{\\cS{\\phi_1 - \\phi_2}}{360^\\circ} \\times \\cT{T}, \\qquad \\cT{T} = \\dfrac{1}{f}"],
+        ["Substitute", "\\cS{\\Delta t} = \\dfrac{30^\\circ - (-42^\\circ)}{360^\\circ} \\times \\dfrac{1}{50}\\ \\text{s}"],
+        ["Calculate", "\\cS{\\Delta t} = \\dfrac{72^\\circ}{360^\\circ} \\times 20\\ \\text{ms} = 0.2 \\times 20 = \\cS{4}\\ \\text{ms}"],
+        ["ans", T("Sensor 2 has the smaller phase: it gets the wave 4 ms later")],
+      ], plot({ x: [0, 30], y: [-11, 16], xticks: [0, 10, 20, 30], yticks: [-10, 10], xlabel: "$t$ (ms)", ylabel: "$v$ (V)",
+        curves: [{ f: (t) => 10 * cos(0.1 * PI * t + rad(30)), cls: "s0" }, { f: (t) => 10 * cos(0.1 * PI * t - rad(42)), cls: "sd" }], spans: [[18.333, 22.333, 11.8, 4, "4 ms"]],
+        labels: [[15.3, 7.5, "$v_1$", "r"], [25.2, 7.5, "$v_2$", "l", "dim"]] }), { gap: 15 }),
 
       example(P3, "Example: the period of three terms", "$x(t) = 4\\cos(80\\pi t) + 2\\sin(120\\pi t) - \\cos(200\\pi t + 45^\\circ)$", "$T_0$ and the harmonics", [
         ["Variables", T("$\\omega = 80\\pi$, $120\\pi$ and $200\\pi$ rad/s")],
@@ -534,6 +556,18 @@
         mini(210, { x: [0, 2], y: [-0.4, 1.6], curves: [{ f: (t) => cos(TAU * t) ** 2, cls: "s2", fill: "f2" }, { f: () => 0.5, n: 2, cls: "s3" }], labels: [[0.08, 1.65, "$\\cos^2\\theta$: <span class='c3'>average ½</span>", "tl"]] }),
       ]),
 
+      example(P6, "Example: energy or power?", "The figure shows four voltages across 1 Ω.", "the class of each one, and $E$ or $P$", [
+        ["Pulse", T("It ends: energy signal.<br>2 V for 3 s: $E = 2^2 \\times 3 = 12$ J")],
+        ["$5e^{-3t}$", T("It dies away: energy signal. $(5e^{-3t})^2 = 25e^{-6t}$<br>$E = \\int_0^\\infty 25e^{-6t}\\,dt = \\left[25e^{-6t}/(-6)\\right]_0^\\infty$<br>At $t = \\infty$: 0. At $t = 0$: $25/(-6) = -4.17$<br>$E = 0 - (-4.17) = 4.17$ J")],
+        ["$4\\cos(10t)$", T("It goes on for ever: power signal.<br>$P = A^2/2 = 4^2/2 = 8$ W")],
+        ["3 V DC", T("It goes on for ever: power signal.<br>$P = 3^2 = 9$ W")],
+      ], [
+        { y: [-0.2, 1.3], curves: [{ f: (t) => (t > 0.6 && t < 2.6 ? 0.9 : 0), cls: "s2", fill: "f2", n: 2400 }] },
+        { y: [-0.2, 1.3], curves: [{ f: (t) => (t < 0.6 ? 0 : exp(-1.2 * (t - 0.6))), cls: "s2", fill: "f2", n: 2400 }] },
+        { curves: [{ f: (t) => cos(2.2 * PI * t), cls: "s2", fill: "f2" }] },
+        { y: [-0.2, 1.3], curves: [{ f: () => 0.8, n: 2, cls: "s2", fill: "f2" }] },
+      ].map((b) => mini(108, Object.assign({ pad: { l: 10, r: 40, t: 14, b: 4 } }, b))), { labelw: 128, rowh: 108, gap: 5 }),
+
       concept(P6, "The RMS value", [
         T("Which DC voltage heats a resistor as much as this signal? Its square must be the average power:"),
         FL([
@@ -576,6 +610,18 @@
           ["The reading of a meter", "Power: $V_{\\text{rms}}^2/R$ or $I_{\\text{rms}}^2 R$", "Meters and ratings give RMS, not peak."],
         ], { full: true, widths: [370, 400, 350] }),
         T("Choose the spectrum when the signal is a sum of sinusoids: there is no integral to solve.")] },
+
+      solved(P6, "Example: choose the method", "An engineer has four results for a heater of 50 Ω: (a) one surge on a screen, (b) the spectrum of its current, with a line of 4 A at 50 Hz and a line of 2 A at 150 Hz, (c) a voltage that is 400 V for 2 ms of each 5 ms and 0 V for the rest, and (d) a multimeter that shows 230 V. How does the engineer find the energy or the power in each case?", [
+        ["", T("It dies away: an energy signal. Integrate $v^2(t)/50$ from the start of the surge until it is over.")],
+        ["", T("Lines: add $A^2/2$ for each line, then multiply by $R$.<br>$P = (4^2/2 + 2^2/2) \\times 50 = (8 + 2) \\times 50 = 500$ W")],
+        ["", T("Periodic with gaps: average over one period.<br>$P = 400^2/50 \\times 2/5 = 3200 \\times 0.4 = 1280$ W")],
+        ["", T("The meter already shows the RMS value.<br>$P = 230^2/50 = 1058$ W")],
+      ], [
+        mini(84, { y: [-0.2, 1.2], curves: [{ f: (t) => (t < 0.5 ? 0 : 1.35 * (exp(-(t - 0.5) / 0.9) - exp(-(t - 0.5) / 0.08))), cls: "s0", n: 1200 }] }),
+        mini(84, { y: [0, 1.3], xlabel: "$f$", stems: [{ x: [0.9, 2.7], y: [1, 0.5], cls: "2", arrow: true }], labels: [[1.02, 0.8, "4 A", "l", "c2"], [2.82, 0.45, "2 A", "l", "c2"]] }),
+        mini(84, { y: [0, 1.2], curves: [{ f: (t) => (t % 1 < 0.4 ? 1 : 0), x: [0, 3.99], cls: "s0", n: 2400 }] }),
+        mini(84, { y: [-1.2, 1.2], curves: [{ f: (t) => cos(PI * t), cls: "s0" }, { f: () => 0.707, n: 2, cls: "s3" }] }),
+      ], { labelw: 0, letters: true, rowh: 84, gap: 5 }),
 
       /* ---------------- 7. The impulse ---------------- */
       divider(P7, { x: [-1, 3], y: [0, 4.6], xaxis: "bottom", curves: [[1, "sd pl-dash"], [0.5, "s1"], [0.25, "s2"]].map(([w, cls]) => ({ f: (t) => (Math.abs(t - 0.6) < w / 2 ? 1 / w : 0), cls, n: 2400 })), stems: [{ x: [2.3], y: [4], cls: "3", arrow: true }] }),
@@ -737,18 +783,6 @@
       /* ---------------- 9. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P9, { curves: [{ f: (t) => cos(PI * t), cls: "sd pl-dash" }, { f: (t) => cos(PI * t - 1.1), cls: "s2" }], spans: [[0, 0.35, 1.17, 4, ""], [0.35, 2.35, 1.17, 1, ""]] }),
 
-      home(P1, false, solved(P1, "Example: four recordings in a substation", "A substation stores four signals: (a) the 50 Hz busbar voltage, (b) the same voltage after a relay takes 1000 samples per second, (c) the voltage of one surge test, and (d) the noise of a radio with no message. Give the three classes of each one.", [
-        ["", T("Continuous and deterministic. It repeats every $1/50 = 0.02$ s: periodic.")],
-        ["", T("Discrete: it has only samples. It repeats after $1000/50 = 20$ samples: periodic.")],
-        ["", T("Continuous and deterministic. It comes only once: aperiodic.")],
-        ["", T("Continuous and random. Noise never repeats: aperiodic.")],
-      ], [
-        { curves: [{ f: (t) => cos(PI * t), cls: "s0" }] },
-        { stems: [Object.assign({ cls: "0" }, samples(21, (t) => cos(PI * t / 2), 0.2))] },
-        { curves: [{ f: (t) => (t < 0.5 ? 0 : 1.5 * (exp(-(t - 0.5) / 0.9) - exp(-(t - 0.5) / 0.08))), cls: "s0", n: 1200 }] },
-        { curves: [{ f: (t) => 1.15 * noise(t, 14), cls: "s0", n: 1200 }] },
-      ].map((b, i) => mini(82, Object.assign({ pad: { l: 10, r: 40, t: 12, b: 4 }, xlabel: i === 1 ? "$n$" : "$t$" }, b))), { labelw: 0, letters: true, rowh: 82, gap: 8 })),
-
       home(P2, false, solved(P2, "Example: play a fault record again", "A recorder stores the fault pulse $x(t)$ in the figure. An engineer plays the record 3 times faster, and starts the playback 2 ms before $t = 0$. Write the new signal $y(t)$ in terms of $x(t)$, and find its begin and its end.", [
         ["Factor", T("3 times faster: $a = 3$<br>2 ms earlier: $t_0 = -2$ ms")],
         ["Equation", "y(t) = x\\big(\\cT{3}(t + \\cS{2})\\big) = x(3t + 6)"],
@@ -769,16 +803,6 @@
       ], plot({ h: 340, x: [-2, 4], y: [0, 1.3], xticks: [-1, 0, 1, 2, 3], yticks: [], yaxis: "zero", xlabel: "$t$ (s)", pad: { l: 14, r: 78, t: 24, b: 42 },
         curves: [{ f: pulse, cls: "sd pl-dash", n: 2400 }, { f: (t) => pulse(-(t - 3) / 2), cls: "s4", fill: "f4", n: 2400 }],
         dots: [[0, 1, "fb sd"], [2, 0, "fb sd"], [3, 1, "fb s4"], [-1, 0, "fb s4"]], labels: [[0.15, 1.08, "$x(t)$", "l", "dim"], [2.9, 1.1, "$y(t)$", "r", "c4"]] }))),
-
-      home(P3, false, example(P3, "Example: the delay between two sensors", "Two sensors measure the same 50 Hz wave: $v_1 = 10\\cos(100\\pi t + 30^\\circ)$ V and $v_2 = 10\\cos(100\\pi t - 42^\\circ)$ V.", "the delay at sensor 2", [
-        ["Variables", T("$\\phi_1 = 30^\\circ$, $\\phi_2 = -42^\\circ$, $f = 50$ Hz")],
-        ["Equation", rule("360^\\circ \\text{ is one period } T"), "\\cS{\\Delta t} = \\dfrac{\\cS{\\phi_1 - \\phi_2}}{360^\\circ} \\times \\cT{T}, \\qquad \\cT{T} = \\dfrac{1}{f}"],
-        ["Substitute", "\\cS{\\Delta t} = \\dfrac{30^\\circ - (-42^\\circ)}{360^\\circ} \\times \\dfrac{1}{50}\\ \\text{s}"],
-        ["Calculate", "\\cS{\\Delta t} = \\dfrac{72^\\circ}{360^\\circ} \\times 20\\ \\text{ms} = 0.2 \\times 20\\ \\text{ms}"],
-        ["ans", T("Sensor 2 has the smaller phase: it gets the wave 4 ms later")],
-      ], plot({ x: [0, 30], y: [-11, 16], xticks: [0, 10, 20, 30], yticks: [-10, 10], xlabel: "$t$ (ms)", ylabel: "$v$ (V)",
-        curves: [{ f: (t) => 10 * cos(0.1 * PI * t + rad(30)), cls: "s0" }, { f: (t) => 10 * cos(0.1 * PI * t - rad(42)), cls: "sd" }], spans: [[18.333, 22.333, 11.8, 4, "4 ms"]],
-        labels: [[15.3, 7.5, "$v_1$", "r"], [25.2, 7.5, "$v_2$", "l", "dim"]] }), { gap: 15 })),
 
       home(P3, false, solved(P3, "Example: the vibration of three machines", "Two machines stand on one floor. One vibrates at 15 Hz and the other at 25 Hz, and a sensor measures the sum. After what time does the measured signal repeat, and which harmonics does it have? A third machine at 40 Hz is then switched on. Does the repeat time change?", [
         ["Variables", T("$f = 15$ Hz and $25$ Hz, later also $40$ Hz")],
@@ -824,18 +848,6 @@
         ["ans", T("0.5 m. At 170 Hz, it is not quiet there: 1.41 times one wave.")],
       ], [[180, "340 Hz: half a turn"], [90, "170 Hz: a quarter turn"]].map(([d, name]) => mini(170, { x: [0, 2.4], y: [-1.6, 2.6], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => cos(TAU * t - rad(d)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) + cos(TAU * t - rad(d)), cls: "s3" }], labels: [[0.05, 2.7, name, "tl"]] })), { gap: 16 })),
 
-      home(P6, false, example(P6, "Example: energy or power?", "The figure shows four voltages across 1 Ω.", "the class of each one, and $E$ or $P$", [
-        ["Pulse", T("It ends: energy signal.<br>2 V for 3 s: $E = 2^2 \\times 3 = 12$ J")],
-        ["$5e^{-3t}$", T("It dies away: energy signal. The square is $25e^{-6t}$.<br>$E = [25e^{-6t}/(-6)]_0^\\infty = 0 + 25/6 = 4.17$ J")],
-        ["$4\\cos(10t)$", T("It goes on for ever: power signal.<br>$P = A^2/2 = 4^2/2 = 8$ W")],
-        ["3 V DC", T("It goes on for ever: power signal.<br>$P = 3^2 = 9$ W")],
-      ], [
-        { y: [-0.2, 1.3], curves: [{ f: (t) => (t > 0.6 && t < 2.6 ? 0.9 : 0), cls: "s2", fill: "f2", n: 2400 }] },
-        { y: [-0.2, 1.3], curves: [{ f: (t) => (t < 0.6 ? 0 : exp(-1.2 * (t - 0.6))), cls: "s2", fill: "f2", n: 2400 }] },
-        { curves: [{ f: (t) => cos(2.2 * PI * t), cls: "s2", fill: "f2" }] },
-        { y: [-0.2, 1.3], curves: [{ f: () => 0.8, n: 2, cls: "s2", fill: "f2" }] },
-      ].map((b) => mini(100, Object.assign({ pad: { l: 10, r: 40, t: 14, b: 4 } }, b))), { labelw: 128, rowh: 100, gap: 8 })),
-
       home(P6, false, solved(P6, "Example: the energy of a surge generator", "A surge generator tests an insulator. At $t = 0$ its switch closes, and a charged capacitor discharges into a 50 Ω resistor. The voltage across the resistor is $v(t) = 400e^{-100t}$ V. How much energy does the resistor turn into heat?", [
         ["Square", "v^2(t) = \\cH{400}^2e^{-200t} = \\cH{160\\,000}\\,e^{-200t}"],
         ["Integrate", "\\int_0^\\infty \\cH{160\\,000}\\,e^{-200t}\\,dt = \\left[\\dfrac{\\cH{160\\,000}\\,e^{-200t}}{-200}\\right]_0^\\infty", "= \\left[-800e^{-200t}\\right]_0^\\infty"],
@@ -853,18 +865,6 @@
         ["ans", T("$P = 18.5$ W")],
       ], plane({ x: [-0.4, 5.9], y: [-0.6, 4], arrows: [[0, 0, 3, 0, "d"], [3, 0, 5, 3.464, "d"], [0, 0, 5, 3.464, 2]],
         labels: [[1.5, 0.08, "3", "b", "dim"], [4.2, 1.7, "4", "l", "dim"], [2.3, 1.9, "6.08", "br", "c2"], [3.55, 0.42, "$60^\\circ$", "l", "c4"]] }), { gap: 16 })),
-
-      home(P6, false, solved(P6, "Example: choose the method", "An engineer has four results: (a) a single lightning impulse on a screen, (b) the spectrum of a motor current, (c) a voltage that switches between 0 and 400 V, and (d) a multimeter that shows 230 V. How should the engineer find the energy or the power in each case?", [
-        ["", T("It dies away: integrate $v^2(t)/R$ to find the energy.")],
-        ["", T("Lines: add $A^2/2$ for each line, then multiply by $R$.")],
-        ["", T("Periodic with gaps: $P = 400^2/R$ × on-time ÷ period")],
-        ["", T("The reading is RMS: $P = 230^2/R$.")],
-      ], [
-        mini(82, { y: [-0.2, 1.2], curves: [{ f: (t) => (t < 0.5 ? 0 : 1.35 * (exp(-(t - 0.5) / 0.9) - exp(-(t - 0.5) / 0.08))), cls: "s0", n: 1200 }] }),
-        mini(82, { y: [0, 1.2], xlabel: "$f$", stems: [{ x: [0.4, 2, 2.8], y: [1, 0.62, 0.45], cls: "2", arrow: true }] }),
-        mini(82, { y: [0, 1.2], curves: [{ f: (t) => (t % 1 < 0.4 ? 1 : 0), x: [0, 3.99], cls: "s0", n: 2400 }] }),
-        mini(82, { y: [-1.2, 1.2], curves: [{ f: (t) => cos(PI * t), cls: "s0" }, { f: () => 0.707, n: 2, cls: "s3" }] }),
-      ], { labelw: 0, letters: true, rowh: 82, gap: 8 })),
 
       home(P7, true, example(P7, "Example: two impulses in one integral", "$\\int_{0}^{10} (2t + 1)\\,\\big[\\delta(t - 3) - 2\\,\\delta(t - 4) + \\delta(t - 12)\\big]\\,dt$", "the value", [
         ["Split", T("The integral of a sum is the sum of three integrals.")],
