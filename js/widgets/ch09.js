@@ -245,7 +245,7 @@
     return null;
   };
 
-  /* 6. adaptive modulation: the fastest method with p = 1e-6 at each SNR (B = Rs), and the Shannon limit. cfg: { snr } */
+  /* 6. adaptive modulation: the fastest method with p = 1e-6 at each SNR (B = Rs), and the capacity for each hertz. cfg: { snr } */
   W.adaptive = function (host, cfg) {
     const X = 36;
     const MCS = [["BPSK", 1, "bpsk"], ["QPSK", 2, "bpsk"], ["16-QAM", 4, "qam16"], ["64-QAM", 6, "qam64"], ["256-QAM", 8, "qam256"]]
@@ -253,7 +253,7 @@
     const P = App.plot(host, { w: App.BW, h: 356, x: [0, X], y: [0, 10], xticks: [0, 5, 10, 15, 20, 25, 30, 35], yticks: [0, 2, 4, 6, 8, 10], xlabel: "SNR (dB)", xlabelAnchor: "bl", ylabel: "bits per second in each hertz", pad: { l: 50, r: 130, t: 34, b: 42 } });
     const xs = D.linspace(0, X, 361);
     P.line(xs, xs.map((x) => { const c = Math.log2(1 + undb(x)); return c > 10.2 ? null : c; }), "s0 pl-dash");
-    P.label(17.6, 6.6, "Shannon limit", "br");
+    P.label(17.6, 6.6, "capacity", "br");
     const sx = [0], sy = [0];
     MCS.forEach(([nm, n, t]) => { sx.push(t, t); sy.push(sy[sy.length - 1], n); P.label(t + 0.2, n + 0.1, nm, "bl", "c1"); });
     sx.push(X); sy.push(8);
@@ -267,7 +267,7 @@
       P.vline(snr, "s3 pl-dash", g);
       P.dot(snr, c, "f0 s0", 7, g);
       P.dot(snr, best ? best[1] : 0, "f3 s3", 9, g);
-      read.set("<span class='c3'>" + (best ? "<b>" + best[0] + "</b>: " + best[1] + " bit/s/Hz" : "no method is good enough") + "</span>, limit: " + fix(c, 1) + " bit/s/Hz");
+      read.set("<span class='c3'>" + (best ? "<b>" + best[0] + "</b>: " + best[1] + " b/s/Hz" : "no method is good enough") + "</span>, capacity: " + fix(c, 1) + " b/s/Hz");
     }
     host.append(ui.row(sS, read));
     draw();

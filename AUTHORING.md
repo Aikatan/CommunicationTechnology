@@ -28,7 +28,7 @@ measurable ones; read the others before writing a slide.
 3. End block, before Homework: Summary → Key formulas → Key terms → Review questions.
 4. Homework: at most 6 problems, about 55 minutes in total.
 5. "Examples to review at home" (`home(topic, harder, solved(...))`): worked problems that use only what the lecture part
-   teaches. Ch09 to Ch12 do not have this part yet; their homework is still last.
+   teaches. Ch10 to Ch12 do not have this part yet; their homework is still last.
 
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
@@ -40,6 +40,7 @@ All chapters use it with the blocks below. Where this part and the rules above o
 - `PB(given, find)`: the problem band. An example has a Find box. A practice has full sentences only:
   no Find box and no coloured values, so that students learn to read a problem.
 - `FL(rows, o)`: numbered steps on a line, 18 px apart (14 px at least), the name level with the first line of its step; `["ans", ...]` is the green answer. No "Check" step.
+  A second list on the same slide continues the numbers with `num: 3`.
   With `guide: true` (practice) students see an empty space; the steps are instructor answer steps and
   start with "Variables", or with "Read" when there are no values to list.
 - A calculation has the steps "Variables", "Equation" (symbols only), "Substitute" (numbers) and "Calculate", and then the answer.

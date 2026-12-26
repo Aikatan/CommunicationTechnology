@@ -134,7 +134,7 @@
 
   /* ---- the compact problem layout ----
      PB(given, find)       the problem: the statement in a light band, what to find in a dark one
-     FL(rows, {labelw, start, guide, rowh, gap})   the working: numbered circles on a line, a short label, the equations;
+     FL(rows, {labelw, start, num, guide, rowh, gap})   the working: numbered circles on a line, a short label, the equations;
                            a row ["ans", ...] is the green answer
      DRAW(blank, done)     empty axes for the student, the finished graph in the answer
      PARTS(names, now)     the list of parts on a divider slide (kind: "divider")
@@ -165,7 +165,7 @@
       items.forEach((it) => body.appendChild(render(typeof it === "string" ? { type: "math", tex: it } : it, ctx)));
       const lab = name ? h("div", { class: "fl-lab", "data-x": "text", html: App.rich(name) }) : null;
       if (lab && !b.labelw) body.prepend(lab);
-      const r = h("div", { class: "fl-row k-" + k }, i ? rule("up") : null, i < b.rows.length - 1 ? rule("dn") : null, mark(k, b.letters ? "abcdefg"[i] : i + 1), b.labelw ? lab || h("div") : null, body);
+      const r = h("div", { class: "fl-row k-" + k }, i ? rule("up") : null, i < b.rows.length - 1 ? rule("dn") : null, mark(k, b.letters ? "abcdefg"[i] : i + (b.num || 1)), b.labelw ? lab || h("div") : null, body);
       if (b.rowh) { r.style.height = b.rowh + "px"; r.classList.add("tall"); }
       if (b.guide) r.dataset.astep = i + 1;
       else if (b.frag !== false) r.dataset.frag = i + (b.start || 1);
