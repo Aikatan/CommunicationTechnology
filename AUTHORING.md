@@ -28,7 +28,7 @@ measurable ones; read the others before writing a slide.
 3. End block, before Homework: Summary → Key formulas → Key terms → Review questions.
 4. Homework: at most 6 problems, about 55 minutes in total.
 5. "Examples to review at home" (`home(topic, harder, solved(...))`): worked problems that use only what the lecture part
-   teaches. Ch10 to Ch12 do not have this part yet; their homework is still last.
+   teaches. Ch11 and Ch12 do not have this part yet; their homework is still last.
 
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
