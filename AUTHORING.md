@@ -28,7 +28,11 @@ measurable ones; read the others before writing a slide.
 3. End block, before Homework: Summary → Key formulas → Key terms → Review questions.
 4. Homework: at most 6 problems, about 55 minutes in total.
 5. "Examples to review at home" (`home(topic, harder, solved(...))`): worked problems that use only what the lecture part
-   teaches. Ch11 and Ch12 do not have this part yet; their homework is still last.
+   teaches.
+
+Chapter 11–12 (`js/content/ch11-12.js`, id `11-12`) is the main version for week 12. `ch11.js` and `ch12.js` are reserve
+chapters (`reserve: true`): visitors see them only after the switch in **Settings**. Many slides stand in two of the three files:
+change them in both. `tools/audit.mjs 11-12` works like every other chapter number.
 
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.

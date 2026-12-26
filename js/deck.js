@@ -17,7 +17,7 @@
   App.chapterSlides = function (ch) {
     const parts = [];
     ch.slides.forEach((s) => { if (s.part && !parts.includes(s.part)) parts.push(s.part); });
-    const cover = { cover: true, kicker: "Chapter " + Number(ch.id) + (ch.week ? " · Week " + ch.week : ""), title: ch.title, parts: ch.coverParts || parts };
+    const cover = { cover: true, kicker: "Chapter " + App.chNo(ch.id) + (ch.reserve ? " · Reserve chapter" : ch.week ? " · Week " + ch.week : ""), title: ch.title, parts: ch.coverParts || parts };
     return [cover].concat(ch.slides);
   };
 
@@ -48,7 +48,7 @@
     const kick = s.kicker || ((App.KINDS[s.kind] || "") + (s.part ? " · " + s.part : ""));
     el.appendChild(h("div", { class: "s-head" },
       h("div", { class: "s-kicker", "data-x": "kicker" }, kick),
-      h("div", { class: "s-num", "data-x": "num" }, "Ch " + ch.id + " · " + (idx + 1))));
+      h("div", { class: "s-num", "data-x": "num" }, "Ch " + ch.id.replace("-", "–") + " · " + (idx + 1))));
     el.appendChild(h("h2", { class: "s-title", "data-x": "title" }, s.title || ""));
     const body = h("div", { class: "s-body" });
     el.appendChild(body);
@@ -152,7 +152,7 @@
     const D = { ch, slides, i: 0, cur: null };
     App.deck = D;
     const top = document.getElementById("topLoc");
-    if (top) top.textContent = "Chapter " + Number(ch.id) + ". " + ch.title;
+    if (top) top.textContent = "Chapter " + App.chNo(ch.id) + ". " + ch.title;
 
     function get(i) { if (!cache[i]) cache[i] = App.renderSlide(slides[i], ch, i); return cache[i]; }
 
@@ -194,9 +194,9 @@
     D.redraw = () => { cache.length = 0; D.cur = null; draw(1); };
 
     function chapterStep(delta) {
-      const k = App.CHAPTERS.indexOf(ch) + delta;
-      if (k < 0 || k >= App.CHAPTERS.length) return;
-      location.hash = "#/c/" + App.CHAPTERS[k].id + (delta < 0 ? "/9999" : "/1");
+      const all = App.openChapters(), k = all.indexOf(ch) + delta;
+      if (k < 0 || k >= all.length) return;
+      location.hash = "#/c/" + all[k].id + (delta < 0 ? "/9999" : "/1");
     }
     function goNext() { if (D.i < slides.length - 1) { D.i++; draw(1); } else chapterStep(1); }
     function goPrev() { if (D.i > 0) { D.i--; draw(-1); } else chapterStep(-1); }

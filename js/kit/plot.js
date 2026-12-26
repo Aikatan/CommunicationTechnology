@@ -5,7 +5,7 @@
 
    const P = App.plot(host, { w, h, x:[x0,x1], y:[y0,y1],
      pad: {l,r,t,b}, xticks:[v | [v,label]], yticks:[...], xlabel, ylabel,
-     xaxis: "zero" | "bottom" (where the x axis line is drawn), grid: true });
+     xaxis: "zero" | "bottom" (where the x axis line is drawn) | "none", grid: true });
    P.line(xs, ys, cls) / P.set(path, xs, ys) / P.stems(xs, ys, cls) / P.area(...)
    P.vline(x, cls) / P.hline(y, cls) / P.dot(x, y, cls) / P.label(x, y, html, anchor)
    P.layer() -> an SVG group for shapes redrawn by a widget; P.clear(group)
@@ -72,8 +72,10 @@
         gAxes.appendChild(sv("line", { x1: yAxisX - 6, y1: py, x2: yAxisX + 6, y2: py, class: "pl-axis" }));
         if (lab !== "") P.labelPx(L - 10, py, lab, "r", "tick");
       });
-      gAxes.appendChild(sv("line", { x1: L, y1: xAxisY, x2: R + 10, y2: xAxisY, class: "pl-axis" }));
-      gAxes.appendChild(sv("path", { d: "M" + (R + 18) + "," + xAxisY + " l-12,-6 v12 z", class: "pl-arrow" }));
+      if (o.xaxis !== "none") {
+        gAxes.appendChild(sv("line", { x1: L, y1: xAxisY, x2: R + 10, y2: xAxisY, class: "pl-axis" }));
+        gAxes.appendChild(sv("path", { d: "M" + (R + 18) + "," + xAxisY + " l-12,-6 v12 z", class: "pl-arrow" }));
+      }
       if (o.yaxisLine !== false) {
         gAxes.appendChild(sv("line", { x1: yAxisX, y1: Bm, x2: yAxisX, y2: T - 6, class: "pl-axis" }));
         gAxes.appendChild(sv("path", { d: "M" + yAxisX + "," + (T - 14) + " l-6,12 h12 z", class: "pl-arrow" }));

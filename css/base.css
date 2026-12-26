@@ -147,6 +147,10 @@ body.fs.nav-peek .deck-nav { opacity: .96; }
 .instr-input { width: 100%; background: var(--panel); border: 1px solid var(--dim); color: var(--chrome-text); border-radius: 8px; padding: 8px 11px; font: inherit; }
 .instr-msg { min-height: 1.5em; }
 .instr-msg:not(:empty) { border-left: 3px solid var(--danger); padding-left: 10px; }
+.closed-row { display: flex; align-items: center; gap: 16px; }
+.set-row { display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+.set-row input { width: 20px; height: 20px; flex: none; }
+.set-note { margin: 4px 0 0; font-size: 16px; }
 .instr-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 
 /* ---------- export mode: only the stage, unscaled, at (0,0) ---------- */

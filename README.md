@@ -23,8 +23,8 @@ Website: <https://aikatan.github.io/CommunicationTechnology/>
 | 9 | 08 Multiplexing |
 | 10 | 09 Noise and Digital Modulation |
 | 11 | 10 Radio Wave Propagation |
-| 12 | 11 Transmission Lines and Microwave Links |
-| 13 | 12 Satellite and Fibre-Optic Communication |
+| 12 | 11–12 Transmission Lines, Microwave, Satellite and Fibre |
+| 13 | Time to finish the chapters |
 | 14 to 16 | Presentations, review and final examination |
 
 Every chapter has the same order: the lesson in parts, each part with worked examples and
@@ -38,6 +38,8 @@ practice; then a summary, the key formulas, the key terms, review questions and 
 - The button at the top switches between the light and the dark theme.
 - Many slides have an interactive figure. Move the sliders and click the buttons to change
   the numbers, and watch how the signal, the spectrum or the link changes.
+- **Settings** in the top bar shows the two reserve chapters 11 and 12. They are longer versions of
+  Chapter 11–12 and are not part of the course plan. The setting is kept in the browser.
 - The website works on a phone or a tablet. Turn the device sideways for larger slides.
 
 ### Using the PDF and the PowerPoint file

@@ -28,9 +28,16 @@ App.registerChapter = function (ch) {
   App.CHAPTERS.push(ch);
 };
 App.buildIndex = function () {
-  App.CHAPTERS.sort((a, b) => a.id.localeCompare(b.id));
+  App.CHAPTERS.sort((a, b) => (a.reserve ? 1 : 0) - (b.reserve ? 1 : 0) || a.id.localeCompare(b.id));
 };
 App.getChapter = (id) => App.CHAPTERS.find((c) => c.id === id);
+// "01" -> "1", "11-12" -> "11–12" (one chapter that takes the place of two)
+App.chNo = (id) => id.split("-").map(Number).join("–");
+// a reserve chapter (reserve: true) is not in the course plan. It opens only after the switch in the settings is on, in this browser
+App.reserveOn = (() => { try { return localStorage.getItem("ct_reserve") === "1"; } catch (e) { return false; } })();
+App.setReserve = function (on) { App.reserveOn = !!on; try { localStorage.setItem("ct_reserve", on ? "1" : "0"); } catch (e) {} };
+// the chapters that the next and previous keys reach
+App.openChapters = () => App.CHAPTERS.filter((c) => !c.reserve || App.reserveOn || App.isStatic);
 
 /* ---- DOM helpers ---- */
 App.h = function (tag, attrs, ...kids) {

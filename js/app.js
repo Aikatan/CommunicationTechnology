@@ -18,9 +18,14 @@
     { id: "08", week: 9, title: "Multiplexing", blurb: "FDM, TDM, E1 and T1 lines, WDM, CDMA, OFDM, and the choice of a method." },
     { id: "09", week: 10, title: "Noise and Digital Modulation", blurb: "Noise in a receiver; ASK, FSK, PSK and QAM, bandwidth, bit errors, and the choice of a method." },
     { id: "10", week: 11, title: "Radio Wave Propagation", blurb: "Antennas, free-space path loss, the link budget, ground and sky wave, line of sight, several paths and the Fresnel zone." },
-    { id: "11", week: 12, title: "Transmission Lines and Microwave Links", blurb: "Transmission lines, reflection and matching, cable loss and waveguides, dishes, planning a microwave hop, and the choice of a medium." },
-    { id: "12", week: 13, title: "Satellite and Fibre-Optic Communication", blurb: "Satellite orbits GEO, MEO and LEO, satellite links, optical fibre, power budget and choosing a medium." },
-    { sep: "Week 14: Presentations · Week 15: Review · Week 16: Final examination" },
+    { id: "11-12", week: 12, title: "Transmission Lines, Microwave, Satellite and Fibre", blurb: "Transmission lines and reflection, microwave links in rain, satellite orbits, optical fibre, and the choice of the medium." },
+    { sep: "Week 13: Time to finish the chapters · Week 14: Presentations · Week 15: Review · Week 16: Final examination" },
+  ];
+  // the longer, separate versions of Chapter 11–12. They are shown only when the switch in the settings is on
+  App.RESERVE = [
+    { sep: "Reserve chapters: not part of the course plan" },
+    { id: "11", title: "Transmission Lines and Microwave Links", blurb: "Transmission lines, reflection and matching, cable loss and waveguides, dishes, planning a microwave hop, and the choice of a medium." },
+    { id: "12", title: "Satellite and Fibre-Optic Communication", blurb: "Satellite orbits GEO, MEO and LEO, satellite links, optical fibre, power budget and choosing a medium." },
   ];
 
   /* ---------- home ---------- */
@@ -30,11 +35,11 @@
     view.innerHTML = "";
     document.getElementById("topLoc").textContent = "";
     const grid = h("div", { class: "ch-grid" });
-    App.PLAN.forEach((p) => {
+    App.PLAN.concat(App.reserveOn ? App.RESERVE : []).forEach((p) => {
       if (p.sep) { grid.appendChild(h("div", { class: "ch-sep" }, p.sep)); return; }
       const ready = !!App.getChapter(p.id);
       grid.appendChild(h("a", { class: "ch-card" + (ready ? "" : " soon"), href: ready ? "#/c/" + p.id : null },
-        h("span", { class: "num" }, "Chapter " + Number(p.id) + " · Week " + p.week + (ready ? "" : " · in preparation")),
+        h("span", { class: "num" }, "Chapter " + App.chNo(p.id) + (p.week ? " · Week " + p.week : " · Reserve") + (ready ? "" : " · in preparation")),
         h("h3", null, p.title),
         h("p", null, p.blurb)));
     });
@@ -62,12 +67,25 @@
     view.appendChild(pages);
   }
 
+  /* ---------- a reserve chapter while the switch is off ---------- */
+  function renderClosed(ch) {
+    App.deck = null;
+    document.getElementById("topLoc").textContent = "";
+    const open = h("button", { class: "nav-btn primary", type: "button" }, "Open the settings");
+    open.addEventListener("click", openSettings);
+    document.getElementById("view").replaceChildren(h("div", { class: "home" }, h("div", { class: "home-in" },
+      h("h1", null, "Chapter " + App.chNo(ch.id) + " is a reserve chapter"),
+      h("p", { class: "sub" }, "The course uses Chapter 11–12, which covers both chapters in one week. To open this longer version, turn on the reserve chapters in the settings."),
+      h("p", { class: "closed-row" }, open, h("a", { href: "#/c/11-12" }, "Go to Chapter 11–12")))));
+  }
+
   /* ---------- router ---------- */
   function route() {
     const hash = location.hash || "#/";
-    const m = hash.match(/^#\/c\/(\d\d)(?:\/(\d+))?$/);
+    const m = hash.match(/^#\/c\/(\d\d(?:-\d\d)?)(?:\/(\d+))?$/), ch = m && App.getChapter(m[1]);
     if (App.mode.export === "print" && m) { renderPrint(m[1]); return; }
-    if (m) App.openDeck(m[1], m[2] ? +m[2] : 1);
+    if (ch && ch.reserve && !App.reserveOn && !App.isStatic) renderClosed(ch);
+    else if (m) App.openDeck(m[1], m[2] ? +m[2] : 1);
     else renderHome();
   }
 
@@ -83,6 +101,30 @@
     window.dispatchEvent(new CustomEvent("themechange"));
   });
   document.getElementById("fsBtn").addEventListener("click", (e) => { App.toggleFullscreen(); e.currentTarget.blur(); });
+
+  /* ---------- settings: one switch, kept in this browser ---------- */
+  const setBtn = document.getElementById("setBtn");
+  function openSettings() {
+    if (document.querySelector(".instr-overlay")) return;
+    const box = h("input", { type: "checkbox", id: "setReserve" });
+    box.checked = App.reserveOn;
+    const done = h("button", { class: "nav-btn primary", type: "button" }, "Close");
+    const overlay = h("div", { class: "instr-overlay" }, h("div", { class: "instr-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Settings" },
+      h("h2", { class: "instr-title" }, "Settings"),
+      h("label", { class: "set-row", for: "setReserve" }, box, h("span", null, "Show the reserve chapters 11 and 12")),
+      h("p", { class: "set-note" }, "The course uses Chapter 11–12. The two separate chapters are longer and have more calculations. This setting is kept in this browser only."),
+      h("div", { class: "instr-actions" }, done)));
+    function close() { overlay.remove(); document.removeEventListener("keydown", onKey, true); setBtn.blur(); if (box.checked !== was) route(); }
+    function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+    const was = App.reserveOn;
+    box.addEventListener("change", () => App.setReserve(box.checked));
+    document.addEventListener("keydown", onKey, true);
+    overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) close(); });
+    done.addEventListener("click", close);
+    document.body.appendChild(overlay);
+    box.focus();
+  }
+  setBtn.addEventListener("click", openSettings);
 
   /* ---------- instructor sign-in (as on the Computer Programming site) ---------- */
   const instrBtn = document.getElementById("instrBtn");
