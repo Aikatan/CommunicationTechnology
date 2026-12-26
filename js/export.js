@@ -95,6 +95,8 @@
       const t = n.localName;
       if (t === "annotation") return;
       if (t === "math" || t === "semantics" || t === "mrow" || t === "mpadded" || t === "mphantom") { [...n.children].forEach((c) => walk(c, pos, color)); return; }
+      // a large formula inside a sentence (\displaystyle: an integral with its limits) becomes a picture, as a display formula does
+      if (t === "mstyle" && n.getAttribute("displaystyle") === "true") throw COMPLEX;
       if (t === "mstyle") { const c = n.getAttribute("mathcolor"); [...n.children].forEach((ch) => walk(ch, pos, c ? hexName(c) : color)); return; }
       if (t === "msub" || t === "msup") { walk(n.children[0], pos, color); walk(n.children[1], t === "msup" ? "sup" : "sub", color); return; }
       if (t === "msubsup") { walk(n.children[0], pos, color); walk(n.children[1], "sub", color); walk(n.children[2], "sup", color); return; }
