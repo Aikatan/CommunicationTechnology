@@ -139,8 +139,23 @@
         ["Waveguide", "The lowest loss at microwave frequencies, very high power", "Stiff, expensive, only for a limited band", "Radar, large dish antennas"],
       ], [180, 330, 330, 280], "Choose a twisted pair for data over short distances, a coaxial cable between a radio and its antenna, and a microstrip on a circuit board. Choose a waveguide for high power, or where a cable would lose too much."),
 
+      concept(P1, "A wave starts on a line: first with numbers", [
+        T("A source switches 10 V onto a long cable. Each metre of the cable has a capacitance of 100 pF. The wave moves with $2\\times10^8$ m/s. Look at the first 1 µs."),
+        FL([
+          ["Length", "2\\times10^8 \\times 10^{-6} = \\cT{200}\\ \\text{m of the cable have } \\cH{10}\\ \\text{V}"],
+          ["Charge", T("These 200 m are a capacitor. The source must charge it:"), "C = 200 \\times 100\\ \\text{pF} = 20\\ \\text{nF}", "Q = C\\,V = 20\\ \\text{nF} \\times 10\\ \\text{V} = 200\\ \\text{nC}"],
+          ["Current", T("The charge flows during 1 µs:"), "I = \\dfrac{Q}{t} = \\dfrac{200\\ \\text{nC}}{1\\ \\text{µs}} = 0.2\\ \\text{A}"],
+          ["Ratio", "\\dfrac{V}{I} = \\dfrac{10}{0.2} = \\cR{50}\\ \\Omega"],
+        ], { labelw: 104, frag: false, gap: 10 }),
+        SP(10),
+      ], [
+        W("ladder", { w: FW, h: 150 }),
+        plot({ h: 160, x: [0, 4], y: [0, 1.4], xticks: [], yticks: [], grid: false, xlabel: "place", ylabel: "voltage after 1 µs", pad: { l: 14, r: 76, t: 34, b: 10 }, curves: [{ f: (x) => (x < 2.4 ? 1 : 0), cls: "s2", fill: "f2", n: 1600 }], arrows: [[2.5, 0.6, 3.4, 0.6, 2]], spans: [[0, 2.4, 0.35, 1, "200 m"]], labels: [[2.5, 1.02, "10 V", "l", "c2"]] }),
+        T("The current flows although the wave has not reached the far end. After 2 µs, there is two times the charge, but it needed two times the time. So the current stays 0.2 A, and the ratio stays 50 Ω."),
+      ]),
+
       concept(P1, "The characteristic impedance", [
-        T("A source of 10 V is connected to a long cable. A current flows at once, although the wave has not reached the far end. It charges the cable, metre by metre."),
+        T("The last slide had a wave of 10 V with a current of 0.2 A. Each cable has its own ratio of these two values:"),
         KEY("Z_0 = \\dfrac{V}{I} = \\dfrac{10\\ \\text{V}}{0.2\\ \\text{A}} = \\cR{50}\\ \\Omega"),
         DEF([
           ["$Z_0$", 3, "Characteristic impedance", "The ratio of voltage and current in the wave, in ohms"],
@@ -148,9 +163,9 @@
           ["$\\ell$", 1, "The length has no effect", "The shape of the conductors and the insulation decide the value. 10 m and 10 km of the same cable have the same $Z_0$."],
         ], { gap: 12 }),
       ], [
-        W("ladder", { w: FW, h: 150 }),
-        plot({ h: 170, x: [0, 4], y: [0, 1.4], xticks: [], yticks: [], grid: false, xlabel: "place", ylabel: "voltage after a short time", pad: { l: 14, r: 76, t: 34, b: 10 }, curves: [{ f: (x) => (x < 2.4 ? 1 : 0), cls: "s2", fill: "f2", n: 1600 }], arrows: [[2.5, 0.6, 3.4, 0.6, 2]], labels: [[2.5, 1.02, "10 V", "l", "c2"]] }),
-        T("Each metre of a line has a small inductance and a small capacitance. Usual values: network cables 100 Ω, coaxial cables 50 Ω or 75 Ω, overhead power lines 300 to 400 Ω."),
+        W("lineCross", { kind: "coax", w: FW, h: 130 }),
+        W("lineCross", { kind: "pair", w: FW, h: 130 }),
+        TB(["Line", "Usual $Z_0$"], [["coaxial cable", "50 Ω or 75 Ω"], ["network cable", "100 Ω"], ["overhead power line", "300 to 400 Ω"]], { widths: [264, 170] }),
       ]),
 
       concept(P1, "What happens at the end of a line", DEF([
@@ -224,11 +239,11 @@
 
       concept(P1, "What a mismatch does", DEF([
         ["1", 4, "Less power reaches the load", "With $\\Gamma = 0.5$, $0.5^2$ = 25% of the power comes back. It heats the cable or the transmitter."],
-        ["2", 2, "High voltage at some places", "The largest voltage is up to two times the forward voltage. Many transmitters then lower their power to protect their transistors."],
-        ["3", 1, "Echoes in data", "A reflected pulse arrives later and falls into the time of other bits. The receiver can read them wrong."],
+        ["2", 2, "High voltage at some places", "The two waves add at some places and cancel at others. So the voltage can be two times the forward voltage. Many transmitters then lower their power."],
+        ["3", 1, "Echoes in data", "A reflected pulse (purple) arrives later and falls into the time of other bits. The receiver gets the sum (black) and can read a bit wrong."],
       ], { rowh: 158, gap: 14 }), [
         plot({ h: 158, x: [0, 4], y: [0, 1], xaxis: "bottom", yaxisLine: false, xticks: [], yticks: [], grid: false, pad: { l: 10, r: 10, t: 50, b: 34 }, curves: [{ f: () => 1, x: [0.1, 2.92], n: 2, cls: "s3", fill: "f3" }, { f: () => 1, x: [2.96, 3.9], n: 2, cls: "s4", fill: "f4" }], labels: [[1.5, 0.5, "75% to the load", "c", "c3"], [3.43, 0.5, "25%", "c", "c4"]] }),
-        mini(158, { x: [-1.5, 0], y: [0, 2.4], xaxis: "bottom", pad: { l: 10, r: 60, t: 18, b: 6 }, curves: [{ f: env(0.92), cls: "s2", fill: "f2", n: 700 }], hlines: [[1, "sd pl-dash"], [2, "sd pl-dash"]], labels: [[0.03, 1, "1", "l"], [0.03, 2, "2", "l", "c2"]] }),
+        mini(158, { x: [-1.5, 0], y: [0, 2.7], xaxis: "bottom", ylabel: "voltage along the line", pad: { l: 10, r: 60, t: 40, b: 6 }, curves: [{ f: env(0.92), cls: "s2", fill: "f2", n: 700 }], hlines: [[1, "sd pl-dash"], [2, "sd pl-dash"]], labels: [[0.03, 1, "1", "l"], [0.03, 2, "2", "l", "c2"]] }),
         (() => { const b = [1, 0, 0, 1, 1, 0, 0, 0], v = (t) => (t < 0 || t >= 8 ? 0 : b[Math.floor(t)]); return mini(158, { x: [0, 8], y: [-0.5, 1.7], pad: { l: 10, r: 40, t: 18, b: 6 }, xlabel: "$t$", curves: [{ f: (t) => 0.4 * v(t - 2.4), cls: "s4 pl-thin", fill: "f4", n: 1600 }, { f: v, cls: "s2 pl-thin pl-dash", n: 1600 }, { f: (t) => v(t) + 0.4 * v(t - 2.4), cls: "s0", n: 1600 }] }); })(),
       ]),
 
@@ -238,6 +253,18 @@
         ["Coils, capacitors", "They change the load to $Z_0$ at one frequency", "Adjustable, little loss", "A narrow band", "Transmitters, power line carrier"],
         ["$\\lambda/4$ of another line", "Its two reflections cancel", "No extra parts", "One frequency", "Antennas, microstrip"],
       ], [200, 270, 210, 210, 230], "<b>Matching</b> makes the load look like $Z_0$, so that no wave comes back. Choose a resistor where the power is small, and a transformer or a network of coils and capacitors where the power must reach the load."),
+
+      example(P1, "Example: a transformer between cable and antenna", "A shortwave radio with a <b>50 Ω</b> cable feeds a long wire antenna of <b class='c3'>450 Ω</b>. A transformer stands between them.", "its turns ratio $n$", [
+        ["Without", "\\cS{\\Gamma} = \\dfrac{450 - 50}{450 + 50} = \\cS{0.8}, \\quad 0.8^2 = 0.64 = 64\\%"],
+        ["Idea", T("The transformer makes the voltage $n$ times larger for the antenna, and the current $n$ times smaller.")],
+        ["Equation", T("The cable sees $V/I$ divided by $n \\times n$:"), "\\cR{Z} = \\dfrac{450}{n^2}"],
+        ["Matched", "\\dfrac{450}{n^2} = 50 \\;\\Rightarrow\\; n^2 = \\dfrac{450}{50} = 9, \\quad \\cR{n = 3}"],
+        ["ans", T("1 : 3. Nothing comes back. Without the transformer, 64% of the power would.")],
+      ], [
+        W("chain", { w: FW, h: 108, blocks: [["Cable", "50 Ω", ""], ["1 : 3", "transformer", ""], ["Antenna", "450 Ω", ""]] }),
+        TB(["", "Cable side", "Antenna side"], [["Voltage", "10 V", "30 V"], ["Current", "0.2 A", "0.067 A"], ["$V/I$", "50 Ω", "450 Ω"], ["Power", "2 W", "2 W"]], { widths: [104, 150, 180], center: [1, 2] }),
+        T("A wave of 10 V: the transformer changes voltage and current, but not the power."),
+      ], { gap: 12 }),
 
       solved(P1, "Example: find the fault in an underground cable", "An underground power cable is 3.2 km long and has a fault. Its sheath and conductor form a line of 40 Ω, and pulses travel with $1.6\\times10^8$ m/s. A test set sends a pulse of 10 V into the cable. After 22.5 µs, an echo of −6 V arrives. Where is the fault? Is the conductor broken, or does it touch the sheath? How large is the impedance at the fault? Ignore the loss.", [
         ["Distance", T("There and back, with $v$ = 160 m/µs:"), "\\cT{\\ell} = \\dfrac{\\cT{vt}}{2} = \\dfrac{160 \\times 22.5}{2} = \\cT{1800}\\ \\text{m}"],
@@ -278,7 +305,7 @@
           ["5 mm cable", "26", "37", "62", "98", "Cheap, easy to bend, for a few metres"],
           ["10 mm cable", "9", "13", "22", "35", "For a mast, up to about 1 GHz"],
           ["28 mm cable", "2.7", "3.9", "6.8", "–", "Low loss, but stiff and expensive, up to 5 GHz"],
-          ["Waveguide", "–", "–", "–", "4.6", "The lowest loss, but only for one band (here 6 to 7 GHz)"],
+          ["Waveguide", "–", "–", "–", "4.6", "The lowest loss, but only for one band (here about 5 to 7 GHz)"],
           ["Radio at the top", "0", "0", "0", "0", "Almost no loss, but repair means a climb"],
         ], { full: true, widths: [190, 118, 118, 118, 118, 458], center: [1, 2, 3, 4] }),
         T("The <b>feeder</b> is the line between a radio and its antenna. The numbers are typical losses in <span class='c2'><b>dB per 100 m</b></span>."),
@@ -338,7 +365,7 @@
       concept(P2, "A larger dish has more gain", [
         DEF([
           ["×2", 2, "Two times the diameter: 6 dB more", "The area of a circle grows with $D^2$. So the dish collects $2^2 = 4$ times the power, and $10\\log_{10}4 = 6$ dB."],
-          ["$f$", 1, "Two times the frequency: also 6 dB more", "The gain depends on the diameter measured in wavelengths. A half as long wave has the same effect as a dish of twice the size."],
+          ["$f$", 1, "Two times the frequency: also 6 dB more", "The gain depends on the diameter measured in wavelengths. A wave of half the length has the same effect as a dish of twice the size."],
           ["θ", 0, "The beam becomes narrower", "The same power goes into a smaller angle. With twice the diameter, the beam is half as wide."],
           ["!", 4, "The tower must be stiff", "When wind turns a dish with a narrow beam, the beam passes beside the other station."],
         ], { gap: 14 }),
@@ -350,16 +377,34 @@
         T("Usual values at 6 GHz. The <b>beamwidth</b> is the angle between the two directions with half of the power."),
       ]),
 
+      concept(P2, "The earth bulge", [
+        T("The curved earth stands above the straight line between the feet of two towers. This height is the <b>earth bulge</b> $h_b$. It is largest in the middle of the hop."),
+        FL([
+          ["Rule", T("Chapter 10: over the distance $x$, the earth falls by (all in km)"), "h = \\dfrac{x^2}{2 \\times 8493}"],
+          ["30 km", T("From the middle, each tower is 15 km away:"), "\\cT{h_b} = \\dfrac{15^2}{2 \\times 8493} = 0.013\\ \\text{km} = \\cT{13}\\ \\text{m}"],
+          ["50 km", T("Now each tower is 25 km away:"), "\\cT{h_b} = \\dfrac{25^2}{2 \\times 8493} = 0.037\\ \\text{km} = \\cT{37}\\ \\text{m}"],
+        ], { labelw: 104, frag: false, gap: 16 }),
+        T("The bulge grows with the square of the length. This is one reason why a hop is seldom longer than 50 km."),
+      ], [
+        plot({ h: 270, x: [-25, 25], y: [0, 47], xaxis: "bottom", yaxisLine: false, xticks: [], yticks: [], grid: false, pad: { l: 30, r: 30, t: 14, b: 10 },
+          curves: [50, 30, 10].map((d) => ({ f: (x) => Math.max(0, (d / 2 - x) * (d / 2 + x) / 17), x: [-d / 2, d / 2], cls: "s1", fill: "fd", n: 300 })), labels: [[0, 37.4, "50 km: <b>37 m</b>", "b", "c1"], [0, 13.8, "30 km: <b>13 m</b>", "b", "c1"], [0, 2, "10 km: <b>1.5 m</b>", "b", "c1"]] }),
+        T("The curves are the ground of three hops. 8493 km is the radius of the earth times $\\tfrac{4}{3}$, because the air bends the wave a little downward."),
+      ]),
+
       concept(P2, "What the towers must clear", [
-        T("The straight line between the two dishes needs free space around it. Three heights stand one above the other:"),
+        T("The line between the dishes needs free space. In the middle of a hop of 30 km, three heights stand one above the other:"),
         DEF([
-          ["$h_b$", 1, "The earth bulge", "The earth is curved, so the ground is higher in the middle: about 13 m for a hop of 30 km, and 37 m for 50 km."],
+          ["$h_b$", 1, "The earth bulge", "13 m, from the last slide"],
           ["$h_o$", 0, "The obstacles", "Trees and buildings on this ground, here 10 m"],
-          ["$0.6\\,r_1$", 2, "60% of the first Fresnel zone", "Chapter 10: most of the power travels in this zone around the line. If 60% of its radius is free, the loss is almost 0. Here this is 10 m."],
-        ], { gap: 14 }),
-        T("Together: $13 + 10 + 10$ = 33 m. Both antennas must be at least this high."),
-      ], [W("hopProfile", { w: FW, h: 340, d: 30, f: 8, ha: 42, hb: 42, tree: 10, ymax: 66, xticks: [[0, "0"], [15, "15"], [30, "30"]], pad: { l: 30, r: 60 }, rises: [[15, 0, 13.2, 1, "$h_b$"], [15, 13.6, 23.2, 1, "$h_o$"], [15, 23.6, 42, 2, ""]], labels: [[15.8, 37.4, "free", "l", "c2"], [15, 52, "Fresnel zone", "c", "c1"]] }),
-        T("A hop of 30 km at 8 GHz. In the drawing, the antennas are 42 m high, so there is more free space than necessary.")]),
+          ["$0.6\\,r_1$", 2, "60% of the first Fresnel zone", "Most of the power travels in this zone. If 60% of its radius is free, the loss is almost 0."],
+        ], { gap: 8 }),
+        FL([
+          ["Radius", "\\cH{r_1} = \\sqrt{\\dfrac{\\lambda\\,d_1 d_2}{d_1 + d_2}} = \\sqrt{\\dfrac{0.0375 \\times 15\\,000^2}{30\\,000}} = 16.8\\ \\text{m}"],
+          ["60%", "0.6 \\times 16.8 = \\cH{10}\\ \\text{m}"],
+          ["Height", "13 + 10 + 10 = \\cR{33}\\ \\text{m for both antennas}"],
+        ], { labelw: 104, frag: false, gap: 8 }),
+      ], [W("hopProfile", { w: FW, h: 350, d: 30, f: 8, ha: 33.5, hb: 33.5, tree: 10, ymax: 54, xticks: [[0, "0"], [15, "15"], [30, "30"]], pad: { l: 30, r: 60 }, rises: [[15, 0, 13.2, 1, "$h_b$"], [15, 13.5, 23.2, 1, "$h_o$"], [15, 23.5, 33.5, 2, ""]], labels: [[15.8, 28.5, "$0.6\\,r_1$", "l", "c2"], [15, 43, "Fresnel zone", "c", "c1"]] }),
+        T("The radius $r_1$ is the formula of Chapter 10. At 8 GHz, $\\lambda = 0.0375$ m. The dashed line marks 60% of it: it just touches the trees.")]),
 
       { kind: "visual", part: P2, title: "The profile of a hop",
         blocks: [T("A hop of 30 km over trees of 10 m. The blue zone is the first Fresnel zone, and the dashed line marks 60% of its radius. The link is good when the dashed line stays above the trees. On the website, the buttons change the frequency, and the slider changes the height of both antennas."),
@@ -418,7 +463,7 @@
         ["23 GHz becomes 11 GHz", "4.7 instead of 14.2 dB/km in heavy rain", "6 dB less in clear air with the same dishes"],
         ["Two times the power", "3 dB", "More interference to other links"],
         ["4 instead of 256 symbols while it rains", "19 dB: 256-QAM needs an SNR of 32.5 dB, QPSK only 13.5 dB", "2 instead of 8 bits per symbol: a quarter of the bit rate"],
-      ], [350, 400, 370], "Choose a lower band or a shorter hop where heavy rain is frequent, because rain takes a loss on every kilometre. Choose fewer symbols when a low bit rate is acceptable for some minutes."),
+      ], [350, 400, 370], "From 23 to 11 GHz, each of the two dishes loses 6 dB of gain, but the path loss is also 6 dB smaller. Together, 6 dB less arrive in clear air. Choose a lower band or a shorter hop where heavy rain is frequent, because rain takes a loss on every kilometre. Choose fewer symbols when a low bit rate is acceptable for some minutes."),
 
       solved(P2, "Example: a hop that fails in every storm", "A 23 GHz hop of 8 km has dishes of 0.6 m and a margin of 30 dB in clear air. In a storm, 3 km of the path lose 14.2 dB per km, and the link fails. Plan A puts dishes of 1.2 m on both towers. Plan B keeps the dishes and uses 11 GHz radios. The margin in clear air is then 24 dB, and the rain takes 4.7 dB per km. Which plan works? Show both margins.", [
         ["Now", "3 \\times 14.2 = 42.6\\ \\text{dB}, \\qquad 30 - 42.6 = \\cH{-12.6}\\ \\text{dB}"],
@@ -439,13 +484,13 @@
         T("Choose the highest frequency that survives the rain on this distance, because it has wide channels and small dishes. For a long hop, choose 7 or 8 GHz.")] },
 
       example(P2, "Example: a factory on both sides of a river", "Two halves of a factory, <b class='c1'>9 km</b> apart across a river, with a clear view, need <b class='c1'>300 Mb/s</b> in <b>two months</b>.", "the medium and the band", [
-        ["Copper", T("9000 m with 3.9 dB per 100 m: $90 \\times 3.9$ = 351 dB")],
+        ["Copper", T("Even the 28 mm cable loses 3.9 dB per 100 m. For 9000 m: $90 \\times 3.9$ = 351 dB")],
         ["Fibre", T("It must cross the river. Permits and work take longer than two months.")],
         ["Microwave", T("No cable in the river, and two towers are ready in some weeks.")],
-        ["Channel", T("300/7 = 43 MHz (7 b/s in each hertz)")],
-        ["Rain, 4 km", T("15 GHz: $4 \\times 7.9$ = 32 dB<br>23 GHz: $4 \\times 14.2$ = 57 dB")],
+        ["Channel", T("With 7 b/s in each hertz: 300/7 = 43 MHz")],
+        ["Rain, 4 km", T("15 GHz: $4 \\times 7.9$ = 32 dB<br>23 GHz: $4 \\times 14.2$ = 57 dB<br>A usual margin is 40 dB: only 15 GHz fits.")],
         ["ans", T("A microwave link at 15 GHz")],
-      ], scene("river", 230, { label: "9 km" }), { gap: 9, labelw: 136 }),
+      ], scene("river", 230, { label: "9 km" }), { gap: 6, labelw: 136 }),
 
       inClass(2, 1, 2, practice(P2, "Practice: how much rain does the link survive?", "An 18 GHz hop of 7 km connects a dam with the control centre. In clear air, −38.6 dBm arrive, and the receiver needs −72 dBm. A storm takes 10.3 dB per kilometre. How many kilometres of rain does the link survive? The company wants to survive 4.5 km and plans dishes of 1.2 m instead of 0.6 m at both ends. Is this enough? What else can help?", [
         ["Margin", "\\cR{M} = \\cH{P_r} - P_{\\min} = -38.6 - (-72) = \\cR{33.4}\\ \\text{dB}"],
@@ -532,11 +577,29 @@
           ["2", 3, "The right speed", "The path is a circle, and the height stays the same. No motor is necessary, because there is almost no air."],
           ["3", 1, "Too fast", "The satellite moves away from the earth."],
         ], { gap: 9 }),
-        T("Near the earth, gravity is stronger, so a low satellite must fly faster. At a height of 550 km it needs 7.6 km/s, and at 35 786 km only 3.1 km/s."),
-        T("A low satellite is faster, and its path is shorter. So one round takes 96 minutes at 550 km, but almost a day at 35 786 km."),
+        T("The mass has no effect: a heavy and a light satellite need the same speed at the same height."),
       ], [
         orb(380, { kind: "throw", Re: 100 }),
-        T("7.6 km/s is 27 300 km/h: about 30 times as fast as an airliner."),
+        T("The three paths start at the same place, with three different speeds $v$."),
+      ]),
+
+      concept(P3, "A low satellite is faster", [
+        T("Near the earth, gravity is stronger. So a low satellite must fly faster to stay on its circle, and its circle is also shorter. The path is one full round, and its time is the <b>period</b>."),
+        TB(["Height", "Path", "Speed", "Period"], [
+          ["550 km", "43 530 km", "7.59 km/s", "<b class='c2'>96 minutes</b>"],
+          ["20 200 km (GPS)", "167 000 km", "3.87 km/s", "<b class='c4'>12 hours</b>"],
+          ["35 786 km", "264 900 km", "3.07 km/s", "<b class='c1'>23 h 56 min</b>"],
+        ], { widths: [202, 150, 130, 170] }),
+        FL([
+          ["Path", "2\\pi \\times (6378 + 550) = 2\\pi \\times 6928 = \\cT{43\\,530}\\ \\text{km}"],
+          ["Period", T("Time is path divided by speed:"), "\\dfrac{43\\,530}{7.59} = 5735\\ \\text{s} = \\cT{96}\\ \\text{minutes}"],
+        ], { labelw: 104, frag: false, gap: 12 }),
+        SP(8),
+      ], [
+        plot({ h: 350, x: [0, 40], y: [0, 28], xaxis: "bottom", xticks: [0, 10, 20, 30, 40], yticks: [0, 6, 12, 18, 24], xlabel: "$h$", ylabel: "period (hours)", pad: { l: 44, r: 44, t: 34, b: 42 },
+          curves: [{ f: (x) => App.ch12.period(x * 1000) / 3600, cls: "s1" }], dots: [[0.55, 1.594, "f2 s2"], [20.2, 11.98, "f4 s4"], [35.786, 23.93, "f1 s1"]],
+          labels: [[6, 0.1, "96 min", "bl", "c2"], [21.4, 11.2, "GPS: 12 h", "l", "c4"], [34.4, 24.6, "23 h 56 min", "br", "c1"]] }),
+        T("The height $h$ is in thousands of kilometres. 7.59 km/s is about 30 times as fast as an airliner."),
       ]),
 
       concept(P3, "A geostationary satellite stands still", DEF([
@@ -562,24 +625,26 @@
 
       concept(P3, "A few high satellites or many low ones", DEF([
         ["42%", 1, "One GEO satellite sees 42% of the earth", "Three satellites cover everything except the regions near the poles. They always see the same area."],
-        ["4%", 2, "One LEO satellite at 550 km sees 4%", "It also flies on. It crosses the sky in about 12 minutes and then sets."],
+        ["4%", 2, "One LEO satellite at 550 km sees 4%", "It also flies on. A user sees it for about one eighth of its round of 96 minutes: 12 minutes. Then it sets."],
         ["+", 0, "A constellation", "So a service with LEO satellites needs hundreds or thousands of them, a <b>constellation</b>. One of them is always above the user."],
         ["→", 0, "A handover", "Every few minutes, the antenna changes to the next satellite. This change is the <b>handover</b>."],
       ], { gap: 14 }), [
-        orb(200, { kind: "cap", Re: 50, hk: 35786, big: true, cx: 60 }),
-        orb(180, { kind: "cap", Re: 84, hk: 550, cx: 90, name: "550 km", at: [196, 90] }),
-        T("Orange: the area that the satellite sees. At its real edge, hills and trees are in the way."),
+        orb(150, { kind: "cap", Re: 50, hk: 35786, big: true, cx: 60 }),
+        orb(150, { kind: "cap", Re: 68, hk: 550, cx: 78, name: "550 km", at: [170, 75] }),
+        T("Orange: the area that the satellite sees."),
+        rule("\\text{share of the earth} = \\dfrac{h}{2(6378 + h)}"),
+        T("GEO: $35\\,786/(2 \\times 42\\,164)$ = 0.42<br>LEO: $550/(2 \\times 6928)$ = 0.04"),
       ]),
 
       concept(P3, "The delay of one hop", [
         T("One <b>hop</b> goes up to the satellite, over the distance $d$, and down again to the other station. The wave moves with $c = 3 \\times 10^5$ km/s."),
         KEY("\\cT{\\tau} = \\dfrac{2\\cT{d}}{c}"),
-        T("If the satellite is straight above, $d$ is its height:"),
-        TB(["Orbit", "$2d/c$", "Delay"], [
-          ["GEO, 35 786 km", "$2 \\times 35\\,786/(3 \\times 10^5)$", "<b class='c1'>239 ms</b>"],
-          ["MEO, 8000 km", "$2 \\times 8000/(3 \\times 10^5)$", "<b class='c1'>53 ms</b>"],
-          ["LEO, 550 km", "$2 \\times 550/(3 \\times 10^5)$", "<b class='c1'>3.7 ms</b>"],
-        ], { widths: [222, 300, 130] }),
+        T("If the satellite is straight above, $d$ is its height. Near the horizon it is farther away, so the delay is longer (last column):"),
+        TB(["Orbit", "$2d/c$", "Delay", "Horizon"], [
+          ["GEO, 35 786 km", "$2 \\times 35\\,786/(3 \\times 10^5)$", "<b class='c1'>239 ms</b>", "278 ms"],
+          ["MEO, 8000 km", "$2 \\times 8000/(3 \\times 10^5)$", "<b class='c1'>53 ms</b>", "86 ms"],
+          ["LEO, 550 km", "$2 \\times 550/(3 \\times 10^5)$", "<b class='c1'>3.7 ms</b>", "18 ms"],
+        ], { widths: [222, 232, 92, 106] }),
         T("The computers on the way add their own time. A question and its answer need two hops: with GEO, about half a second."),
       ], [
         sky(300, { left: "sender", right: "receiver", up: "$d$", dn: "$d$", s: 1.2, ss: 1.2 }),
@@ -646,18 +711,30 @@
       ], { labelw: 0, letters: true, gap: 26 }),
 
       concept(P3, "Rain and the satellite link", [
-        T("Rain in Bangkok exceeds the loss in the figure only 0.2% of the time: $0.002 \\times 8760$ h = 17.5 h per year. At 12 GHz it takes 4 dB. Rain is also warm and adds up to 3 dB of noise, so a margin of 7 dB is necessary. A television dish of 0.6 m has only about 5 dB. This helps:"),
+        T("Rain takes power from the wave of a satellite too. The figure shows the loss in Bangkok that the rain exceeds only 0.2% of the time."),
         DEF([
-          ["1", 2, "A larger dish", "Double diameter, 4 times the area: +6 dB"],
-          ["2", 1, "A lower band", "At 4 GHz (C band), rain takes almost nothing."],
-          ["3", 0, "Fewer bits per symbol", "QPSK needs less SNR than 8-PSK. The link becomes slower, but it does not stop."],
-          ["4", 0, "A second earth station", "Heavy rain is local. 30 km away, it is often dry."],
-        ], { gap: 8 }),
+          ["0.2%", 0, "Some hours per year", "A year has 8760 hours: $0.002 \\times 8760$ = 17.5 hours."],
+          ["−4 dB", 2, "The signal becomes weaker", "At 12 GHz (Ku band), the rain takes 4 dB."],
+          ["+3 dB", 4, "The noise becomes stronger", "The sky is cold and sends little noise. Rain is warm and sends more: up to 3 dB."],
+          ["7 dB", 3, "The margin that is necessary", "4 + 3 = 7 dB. A television dish of 0.6 m usually has only about 5 dB, so the picture stops in the heaviest rain."],
+        ], { gap: 14 }),
       ], [
-        plot({ h: 400, x: [0, 34], y: [0, 31], xaxis: "bottom", xticks: [[12.2, "12.2"], [20, "20"], [29.5, "29.5"]], yticks: [0, 10, 20, 30], xlabel: "GHz", ylabel: "rain loss (dB)", pad: { l: 48, r: 66, t: 34, b: 42 },
-          curves: [{ f: (x) => (x < 20 ? 4 + 9 * (x - 12.2) / 7.8 : 13 + 14 * (x - 20) / 9.5), x: [12.2, 29.5], n: 300, cls: "sd pl-dash pl-thin" }, { f: () => 5, x: [0, 34], n: 2, cls: "s3 pl-dash" }], dots: [[12.2, 4, "f2 s2"], [20, 13, "f2 s2"], [29.5, 27, "f2 s2"]],
-          labels: [[12.2, 3, "4 dB", "t", "c2"], [20.6, 12.4, "13 dB", "tl", "c2"], [28.6, 27.4, "27 dB", "r", "c2"], [34, 5.2, "margin 5 dB", "br", "c3"]] }),
+        plot({ h: 370, x: [0, 34], y: [0, 31], xaxis: "bottom", xticks: [[12.2, "12.2"], [20, "20"], [29.5, "29.5"]], yticks: [0, 10, 20, 30], xlabel: "GHz", ylabel: "rain loss (dB)", pad: { l: 48, r: 66, t: 34, b: 42 },
+          curves: [{ f: (x) => (x < 20 ? 4 + 9 * (x - 12.2) / 7.8 : 13 + 14 * (x - 20) / 9.5), x: [12.2, 29.5], n: 300, cls: "sd pl-dash pl-thin" }], dots: [[12.2, 4, "f2 s2"], [20, 13, "f2 s2"], [29.5, 27, "f2 s2"]],
+          labels: [[12.2, 3, "4 dB", "t", "c2"], [20.6, 12.4, "13 dB", "tl", "c2"], [28.6, 27.4, "27 dB", "r", "c2"]] }),
+        T("At 20 and 30 GHz (Ka band), the loss is much larger. No usual dish has a margin of 27 dB."),
       ], { src: [SRC("https://www.itu.int/dms_pub/itu-r/md/12/iturka.band/c/R12-ITURKA.BAND-C-0017!!PDF-E.pdf", "Thaicom, ITU workshop 2012")] }),
+
+      concept(P3, "What helps against the rain", DEF([
+        ["1", 2, "A larger dish", "Twice the diameter gives four times the area: 6 dB more. The margin of 5 dB becomes 11 dB, and this is more than 7 dB."],
+        ["2", 1, "A lower band", "At 4 GHz (C band), rain takes almost nothing. But the dish needs a diameter of about 2 m."],
+        ["3", 0, "Fewer bits per symbol", "QPSK needs less SNR than 8-PSK. The link becomes slower while it rains, but it does not stop."],
+        ["4", 4, "A second earth station", "Heavy rain is local. 30 km away, it is often dry, so the operator changes to the other station."],
+      ], { gap: 16 }), [
+        plot({ h: 330, x: [0, 2], y: [0, 13], xaxis: "bottom", xticks: [[0.5, "0.6 m"], [1.5, "1.2 m"]], yticks: [0, 5, 10], grid: false, ylabel: "margin (dB)", pad: { l: 48, r: 40, t: 34, b: 42 },
+          curves: [block(0, 5, 0.2, 0.8, 2), block(0, 11, 1.2, 1.8, 3), flat(7, 0, 2, "s1 pl-dash")], labels: [[0.5, 5.2, "5 dB", "b", "c2"], [1.5, 11.2, "11 dB", "b", "c3"], [0.02, 7.2, "needed: 7 dB", "bl", "c1"]] }),
+        T("A television dish of 0.6 m and one of 1.2 m at 12 GHz. Only the larger one keeps the picture in the rain."),
+      ]),
 
       inClass(3, 1, 2, practice(P3, "Practice: choose the orbit for three systems", "Choose GEO, MEO or LEO for each system, and give two reasons. (a) The weather service wants a picture of the same side of the earth every ten minutes. (b) A rescue team in the mountains wants to speak with a small telephone in the hand. (c) A ship with 3000 guests needs fast internet. It has room for two dishes that turn, but it must not need a large constellation.", [
         ["", T("GEO: one satellite always sees the same side of the earth. A delay does not matter for a picture.")],
@@ -729,7 +806,7 @@
           bottom: [T("A fibre uses case 3. Its core and its cladding are both glass with almost the same index. So only light that travels nearly along the fibre meets the cladding at an angle that is large enough.")] }),
 
       { kind: "visual", part: P4, title: "A ray in a fibre",
-        blocks: [T("The green cone shows the angles that the fibre accepts. This ray enters at 10° and is reflected without loss. On the website, change the angle: outside the cone, light leaves the core at each reflection (red)."),
+        blocks: [T("Between glass and air, the critical angle was 41.8°. Here, core and cladding have almost the same index, so it is 81.8°: only light that is nearly parallel to the fibre stays inside. The green cone shows the angles that the fibre accepts, up to 12.1°. This ray enters at 10° and stays. On the website, change the angle: outside the cone, light leaves the core at each reflection (red)."),
           W("fibreRay", { th: 10 })] },
 
       concept(P4, "Three kinds of fibre", DEF([
@@ -756,16 +833,17 @@
           T("The spread $\\Delta t$ should be at most half as long as one bit. A longer fibre spreads the pulses more, and a faster link has shorter bits. So dispersion limits the bit rate on a long fibre. The next two slides show the two causes.")] },
 
       concept(P4, "First cause: paths of different length", [
-        T("In a step-index fibre, the light takes many paths. This is <b>modal dispersion</b>. Look at a fibre of 1 km:"),
+        T("In a step-index fibre, the light takes many paths. This is <b>modal dispersion</b>. In a fibre of 1 km, the light along the axis moves 1000 m."),
         DEF([
-          ["1", 1, "The shortest path", "The light along the axis moves 1000 m."],
-          ["2", 2, "The longest path", "The steepest light moves in a zigzag, here about 14 m more. At $2\\times10^8$ m/s, it arrives 70 ns later."],
-          ["3", 0, "The result", "A very short pulse becomes 70 ns long. At 10 Mb/s, one bit has only 100 ns, so this fibre is already too slow after about 1 km."],
-          ["+", 3, "What helps", "In a graded-index fibre, the light is faster near the edge, so the long paths arrive almost together with the short one. A single-mode fibre has only one path."],
-        ], { gap: 9 }),
+          ["1", 2, "The longest path", "The steepest light moves in a zigzag. The ratio of the indices, 1.480/1.460 = 1.014, says how much longer it is: 14 m. At $2\\times10^8$ m/s, this takes 70 ns."],
+          ["2", 0, "The result", "A very short pulse becomes 70 ns long. At 10 Mb/s, one bit has 100 ns. The spread is more than half of a bit, so the fibre is too slow."],
+          ["+", 3, "What helps", "Graded-index: the light is faster near the edge, so all paths arrive almost together. Single-mode: there is only one path."],
+        ], { gap: 10 }),
       ], [
-        light(340, { kind: "modes", m: "step", k: 2.4 }),
-        T("The paths in a step-index fibre. In reality, the zigzag is much flatter."),
+        mini(150, { x: [0, 4], y: [-1.5, 2.2], xaxis: "none", yaxisLine: false, pad: { l: 6, r: 6, t: 6, b: 6 }, curves: [{ f: () => 1, n: 2, cls: "s1 pl-thin", fill: "f1", base: -1 }, { f: () => -1, n: 2, cls: "s1 pl-thin" }, { f: () => 0, n: 2, cls: "s1" }, { f: (x) => { const u = (x + 0.5) % 2; return u < 1 ? 2 * u - 1 : 3 - 2 * u; }, n: 1601, cls: "s2" }], labels: [[0.05, 1.1, "short: 1000 m", "bl", "c1"], [3.95, 1.1, "long: 1014 m", "br", "c2"]] }),
+        T("The zigzag is drawn much too steep."),
+        plot({ h: 200, x: [0, 130], y: [0, 1.5], xaxis: "bottom", xticks: [[0, "0"], [70, "70"], [100, "100"]], yticks: [], yaxisLine: false, grid: false, xlabel: "ns", ylabel: "", pad: { l: 14, r: 50, t: 12, b: 42 }, curves: [block(0, 0.55, 0, 70, 2)], vlines: [[100, "s0 pl-dash"]], spans: [[0, 100, 1.1, 1, "one bit"]], labels: [[35, 0.28, "light arrives", "c", "c2"]] }),
+        T("After 1 km: the light of one short pulse, beside the time of one bit at 10 Mb/s."),
       ]),
 
       (() => {
@@ -953,6 +1031,7 @@
           KEY("\\text{satellite: } \\cT{\\tau} = \\dfrac{2\\cT{d}}{c}, \\qquad \\text{fibre: } \\cT{\\tau} = \\dfrac{\\cT{\\ell}\\,n}{c}"),
           KEY("\\text{fibre: } \\cH{P_r} = \\cH{P_t} - \\cH{\\alpha}\\cT{\\ell} - \\cH{L_c} - \\cH{L_s}"),
           KEY("\\text{twice the diameter of a dish: } +6\\ \\text{dB}"),
+          KEY("\\text{matching with a transformer: } \\cR{Z} = \\dfrac{\\cR{Z_L}}{n^2}"),
         ]] },
 
       { kind: "terms", part: P6, title: "Key terms (1): lines and microwave links",

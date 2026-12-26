@@ -406,7 +406,7 @@
           ["5 mm cable", "26", "37", "62", "98", "Cheap, easy to bend, for a few metres"],
           ["10 mm cable", "9", "13", "22", "35", "For a mast, up to about 1 GHz"],
           ["28 mm cable", "2.7", "3.9", "6.8", "–", "Low loss, but stiff and expensive, up to 5 GHz"],
-          ["Waveguide", "–", "–", "–", "4.6", "The lowest loss, but only for one band (here 6 to 7 GHz)"],
+          ["Waveguide", "–", "–", "–", "4.6", "The lowest loss, but only for one band (here about 5 to 7 GHz)"],
           ["Radio at the top", "0", "0", "0", "0", "Almost no loss, but repair means a climb"],
         ], { full: true, widths: [190, 118, 118, 118, 118, 458], center: [1, 2, 3, 4] }),
         T("The <b>feeder</b> is the line between a radio and its antenna. The numbers are typical losses in <span class='c2'><b>dB per 100 m</b></span>."),
@@ -648,7 +648,7 @@
         ["23 GHz becomes 11 GHz", "4.7 instead of 14.2 dB/km in heavy rain", "6 dB less in clear air with the same dishes"],
         ["Two times the power", "3 dB", "More interference to other links"],
         ["4 instead of 256 symbols while it rains", "19 dB: 256-QAM needs an SNR of 32.5 dB, QPSK only 13.5 dB", "2 instead of 8 bits per symbol: a quarter of the bit rate"],
-      ], [350, 400, 370], "Choose a lower band or a shorter hop where heavy rain is frequent, because rain takes a loss on every kilometre. Choose fewer symbols when a low bit rate is acceptable for some minutes."),
+      ], [350, 400, 370], "From 23 to 11 GHz, each of the two dishes loses 6 dB of gain, but the path loss is also 6 dB smaller. Together, 6 dB less arrive in clear air. Choose a lower band or a shorter hop where heavy rain is frequent, because rain takes a loss on every kilometre. Choose fewer symbols when a low bit rate is acceptable for some minutes."),
 
       solved(P5, "Example: a hop that fails in every storm", "A 23 GHz hop of 8 km has dishes of 0.6 m and a margin of 30 dB in clear air. In a storm, 3 km of the path lose 14.2 dB per km, and the link fails. Plan A puts dishes of 1.2 m on both towers. Plan B keeps the dishes and uses 11 GHz radios with the same power. The rain then takes 4.7 dB per km. Which plan works? Show both margins.", [
         ["Now", "30 - 3 \\times 14.2 = 30 - 42.6 = \\cH{-12.6}\\ \\text{dB}"],
@@ -695,13 +695,13 @@
         T("Choose the highest frequency that survives the rain on this distance, because it has wide channels and small dishes. For a long hop, choose 7 or 8 GHz.")] },
 
       example(P6, "Example: a factory on both sides of a river", "Two halves of a factory, <b class='c1'>9 km</b> apart across a river, with a clear view, need <b class='c1'>300 Mb/s</b> in <b>two months</b>.", "the medium and the band", [
-        ["Copper", T("9000 m with 3.9 dB per 100 m: $90 \\times 3.9$ = 351 dB")],
+        ["Copper", T("Even the 28 mm cable loses 3.9 dB per 100 m. For 9000 m: $90 \\times 3.9$ = 351 dB")],
         ["Fibre", T("It must cross the river. Permits and work take longer than two months.")],
         ["Microwave", T("No cable in the river, and two towers are ready in some weeks.")],
-        ["Channel", T("300/7 = 43 MHz (7 b/s in each hertz)")],
-        ["Rain, 4 km", T("15 GHz: $4 \\times 7.9$ = 32 dB<br>23 GHz: $4 \\times 14.2$ = 57 dB")],
+        ["Channel", T("With 7 b/s in each hertz: 300/7 = 43 MHz")],
+        ["Rain, 4 km", T("15 GHz: $4 \\times 7.9$ = 32 dB<br>23 GHz: $4 \\times 14.2$ = 57 dB<br>A usual margin is 40 dB: only 15 GHz fits.")],
         ["ans", T("A microwave link at 15 GHz")],
-      ], scene("river", 230, { label: "9 km" }), { gap: 9, labelw: 136 }),
+      ], scene("river", 230, { label: "9 km" }), { gap: 6, labelw: 136 }),
 
       inClass(4, 1, 2, practice(P6, "Practice: three connections", "Choose a microwave link, a fibre or a copper cable for each connection, and give two reasons. (a) A camera in a power plant sends 20 Mb/s to a room 70 m away and has no power supply. (b) Two data centres in one city are 6 km apart and exchange 400 Gb/s. (c) A weather station on an island, 28 km from the coast and visible from there, sends 200 Mb/s.", [
         ["", T("Copper: 70 m is below 100 m, and the same cable can carry the power for the camera.")],
