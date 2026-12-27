@@ -8,7 +8,7 @@
    Order of the topics: the plan of 2026-12-25. The energy per bit stands in Part 5, just before the bit error rate.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, N, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
   const P1 = "Noise", P2 = "ASK, FSK and PSK", P3 = "More bits per symbol", P4 = "Pulses and bandwidth",
     P5 = "Detection and bit errors", P6 = "Choosing a method", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, floor = Math.floor, log10 = Math.log10, sqrt = Math.sqrt,
@@ -231,18 +231,33 @@
         curves: [flat(-174, 0, 3, "sd pl-dash pl-thin"), block(-174, -122.2, 0.12, 0.88, 1), block(-122.2, -115.2, 1.12, 1.88, "d"), block(-115.2, -103.2, 2.12, 2.88, 3)],
         labels: [[0.5, -148, "+51.8", "c", "c1"], [1.5, -114.2, "+7", "b"], [2.5, -102.4, "−103.2", "b", "c2"], [2.5, -109.4, "+12", "c", "c3"]] }), { gap: 12, show: [[0, 4]] }),
 
-      (() => {
-        const chain = (S, N, names, a, b) => plot({ h: 216, x: [0, 2.35], y: [-126, -56], xaxis: "bottom", xticks: names.map((t, k) => [k + (k ? 0 : 0.12), t]), yticks: [], grid: false, pad: { l: 14, r: 40, t: 14, b: 42 },
+      ...(() => {
+        const chain = (S, N, names) => plot({ h: 400, x: [0, 2.35], y: [-126, -58], xaxis: "bottom", xticks: names.map((t, k) => [k + (k ? 0 : 0.12), t]), yticks: [], grid: false, ylabel: "dBm", pad: { l: 14, r: 44, t: 34, b: 42 },
           curves: [{ f: (x) => (x < 1 ? N[0] + (N[1] - N[0]) * x : x < 2 ? N[1] + (N[2] - N[1]) * (x - 1) : N[2]), cls: "s0", fill: "fd", base: -126 }, { f: (x) => (x < 1 ? S[0] + (S[1] - S[0]) * x : x < 2 ? S[1] + (S[2] - S[1]) * (x - 1) : S[2]), cls: "s2" }],
-          rises: [[0.06, N[0], S[0], 3, a], [2, N[2], S[2], 3, b]] });
-        return concept(P1, "The first amplifier decides", DEF([
-          ["1", 3, "Amplifier at the antenna, then the cable", "The amplifier has a gain of 20 dB and NF = 1 dB. So the SNR becomes 24 − 1 = 23 dB. Signal and noise are now both far above the noise floor. The cable makes both 3 dB smaller, and the SNR stays 23 dB."],
-          ["2", 2, "Cable first, then the amplifier", "The signal loses 3 dB in the cable. The noise does not fall, because the cable is a warm conductor and has the noise floor itself. So the SNR becomes 24 − 3 = 21 dB. After the amplifier, it is 21 − 1 = 20 dB."],
-        ], { rowh: 210, gap: 14 }), [
-          chain([-90, -70, -73], [-114, -93, -96], ["antenna", "amplifier", "cable"], "24", "23 dB"),
-          chain([-90, -93, -73], [-114, -114, -93], ["antenna", "cable", "amplifier"], "24", "20 dB"),
-        ], { top: [T("At the antenna, the SNR is 24 dB. A cable with a loss of 3 dB leads to the receiver.")],
-          bottom: [T("So a <b>low-noise amplifier</b> (LNA) stands at the antenna: on the mast, or in front of a satellite dish.")] });
+          rises: [0, 1, 2].map((k) => [k + (k ? 0 : 0.06), N[k], S[k], 3, (S[k] - N[k]) + (k === 2 ? " dB" : "")]),
+          labels: S.map((v, k) => (k || S[1] < v ? [k + (k ? 0 : 0.04), v + 1.5, String(v).replace("-", "−"), k ? "b" : "bl", "c2"] : [0.16, v - 0.5, String(v).replace("-", "−"), "tl", "c2"])).concat(N.map((v, k) => [k + (k ? 0 : 0.04), v - 1.5, String(v).replace("-", "−"), k ? "t" : "tl"])) });
+        return [
+          concept(P1, "The first amplifier decides (1): amplifier, then cable", [
+            T("The signal at the antenna has −90 dBm. For 1 MHz, the noise floor is −114 dBm. An amplifier (20 dB, NF = 1 dB) stands at the antenna. Then a cable loses 3 dB."),
+            FL([
+              ["Antenna", "\\cR{\\SNR} = \\cH{-90} - (-114) = \\cR{24}\\ \\text{dB}"],
+              ["Amplifier", T("Both get 20 dB. The noise gets 1 dB more:"), "\\cH{S} = -90 + 20 = \\cH{-70}\\ \\text{dBm}", "N = -114 + 20 + 1 = -93\\ \\text{dBm}"],
+              ["Cable", T("Both are far above the noise floor now. So the cable makes both 3 dB smaller:"), "\\cH{S} = -70 - 3 = \\cH{-73}, \\qquad N = -93 - 3 = -96"],
+              ["Receiver", "\\cR{\\SNR} = \\cH{-73} - (-96) = \\cR{23}\\ \\text{dB}"],
+            ], { labelw: 112, gap: 10, frag: false }),
+            T("Only the 1 dB of the amplifier is lost. The cable does not make the SNR worse."),
+          ], chain([-90, -70, -73], [-114, -93, -96], ["antenna", "amplifier", "cable"])),
+          concept(P1, "The first amplifier decides (2): cable, then amplifier", [
+            T("Now the cable comes first. The signal, the noise floor, the cable and the amplifier are the same as before."),
+            FL([
+              ["Signal", "\\cH{S} = -90 - 3 = \\cH{-93}\\ \\text{dBm}"],
+              ["Noise", T("It stays at −114 dBm. The cable is a warm conductor, so it makes thermal noise itself. Its noise is never below the noise floor.")],
+              ["Cable end", "\\cR{\\SNR} = \\cH{-93} - (-114) = \\cR{21}\\ \\text{dB}"],
+              ["Amplifier", "\\cH{S} = -93 + 20 = \\cH{-73}\\ \\text{dBm}", "N = -114 + 20 + 1 = -93\\ \\text{dBm}", "\\cR{\\SNR} = \\cH{-73} - (-93) = \\cR{20}\\ \\text{dB}"],
+            ], { labelw: 112, gap: 10, frag: false }),
+            T("The 3 dB of the cable are lost too. So a <b>low-noise amplifier</b> (LNA) stands at the antenna: on the mast, or in front of a satellite dish."),
+          ], chain([-90, -93, -73], [-114, -114, -93], ["antenna", "cable", "amplifier"])),
+        ];
       })(),
 
       inClass(1, 1, 2, practice(P1, "Practice: the noise in a substation", "An engineer measures the noise at the site of a new radio in a 500 kV substation. A spectrum analyser with a filter of 100 kHz shows −98 dBm. The radio has a channel of 25 kHz, receives −90 dBm and needs an SNR of 15 dB. Will it work? How many decibels is this noise above the thermal noise at 290 K?", [
@@ -255,13 +270,13 @@
       ], plot({ h: 270, x: [0, 10], y: [0, 1.6], xticks: [], yticks: [], grid: false, xlabel: "$f$", ylabel: "noise in the substation", pad: { l: 24, r: 50, t: 34, b: 14 },
         curves: [flat(1, 0, 10, "s0 pl-thin"), block(0, 1, 1, 6, "d", true), block(0, 1, 7.4, 8.65, "d", true)], labels: [[3.5, 0.5, "100 kHz", "c", "c1"], [8.05, 1.04, "25 kHz", "b", "c1"]] }), { gap: 6 })),
 
-      inClass(1, 2, 2, practice(P1, "Practice: a remote switch at the end of a valley", "The radio of a remote switch uses a channel of 12.5 kHz, and its antenna gets −112 dBm. The cable to the receiver loses 4 dB. The receiver has a noise figure of 6 dB and must give an SNR of 14 dB. Does the link work? Does it work with an amplifier of 30 dB and NF = 1 dB at the antenna? (Its gain is so high that the noise of the later parts does not count.)", [
+      inClass(1, 2, 2, practice(P1, "Practice: a remote switch at the end of a valley", "The antenna of a remote switch gets −112 dBm in a channel of 12.5 kHz. The cable loses 4 dB. The receiver has NF = 6 dB and needs an SNR of 14 dB. Does the link work? Does it work with an amplifier (30 dB, NF = 1 dB) at the antenna? Its gain is so high that the noise of the later parts does not count.", [
         ["Variables", T("$S = -112$ dBm, $10\\log_{10}12\\,500 = 41.0$")],
         ["Antenna", "\\cH{N} = -174 + 41.0 = \\cH{-133.0}\\ \\text{dBm}", "\\cR{\\SNR} = -112 - (-133.0) = \\cR{21.0}\\ \\text{dB}"],
         ["Now", T("The cable takes 4 dB, and the receiver 6 dB:"), "21.0 - 4 - 6 = \\cR{11.0}\\ \\text{dB}, \\;\\text{less than 14 dB}"],
         ["Amplifier", T("Only its own noise figure counts:"), "21.0 - 1 = \\cR{20.0}\\ \\text{dB}, \\;\\text{more than 14 dB}"],
         ["ans", T("No, 3 dB are missing. With the amplifier: yes, 6 dB are to spare.")],
-      ], W("chain", { w: FW, h: 120, blocks: [["Cable", "loss 4 dB", ""], ["Receiver", "NF = 6 dB", ""]] }), { gap: 5 })),
+      ], W("chain", { w: FW, h: 120, blocks: [["Cable", "loss 4 dB", ""], ["Receiver", "NF = 6 dB", ""]] }), { gap: 10 })),
 
       /* ---------------- 2. ASK, FSK and PSK ---------------- */
       divider(P2, { x: [0, 4], y: [-1.3, 1.3], curves: [{ f: psk([1, 0, 1, 1], 3), cls: "s4", n: 1600 }, { f: level([1, 0, 1, 1]), cls: "s2", n: 2400 }] }),
@@ -364,6 +379,22 @@
         ["ans", T("150 kHz fits into the channel. BPSK needs only 100 kHz, but its receiver is more complex.")],
       ], plot({ h: 300, x: [-125, 125], y: [0, 1.5], xaxis: "bottom", yaxisLine: false, xticks: [[-100, "−100"], [-25, "−25"], [25, "25"], [100, "100"]], yticks: [], grid: false, xlabel: "kHz", pad: { l: 14, r: 60, t: 34, b: 42 },
         curves: [{ f: (f) => (abs(f) <= 100 ? 1.46 : 0), cls: "sd pl-dash pl-thin", n: 2400 }, { f: (f) => (abs(f + 25) < 50 ? sinc((f + 25) / 50) : 0), cls: "s1", fill: "f1", n: 900 }, { f: (f) => (abs(f - 25) < 50 ? sinc((f - 25) / 50) : 0), cls: "s1", fill: "f1", n: 900 }], spans: [[-75, 75, 1.12, 3, "150 kHz"]], labels: [[-100, 1.5, "the channel", "bl"]] }), { gap: 16, show: [[0, 4]] }),
+
+      (() => {
+        // the voltage behind an envelope detector: it follows the height of each bit with a small delay
+        const env = (b, A) => { const q = Math.exp(-1 / 0.13), v = [0]; b.forEach((x, k) => v.push(A * x + (v[k] - A * x) * q)); return (t) => { const k = Math.max(0, Math.min(b.length - 1, floor(t))), u = A * b[k]; return u + (v[k] - u) * Math.exp(-(t - k) / 0.13); }; };
+        const b = [1, 0, 1, 1], nb = b.map((x) => 1 - x), o = { x: [0, 4], y: [-1.15, 1.75], vlines: grid(4), pad: { l: 40, r: 40, t: 14, b: 4 } }, dots = (f, k) => [0.5, 1.5, 2.5, 3.5].map((t) => [t, f(t), "f" + k + " s" + k]);
+        const fig = (A, lab) => mini(138, Object.assign({}, o, { yticks: [[0.5, "0.5"]], curves: [{ f: (t) => A * ask(b, 6)(t), cls: "sd pl-thin", n: 1800 }, { f: env(b, A), cls: "s2", n: 900 }], hlines: [[0.5, "s0 pl-dash"]], dots: dots(env(b, A), 2), labels: lab }));
+        return concept(P2, "Receivers for ASK and FSK", DEF([
+          ["ASK", 2, "An envelope detector and a limit", "A 1 has the amplitude 1 V. The detector of Chapter 4 gives the height. In the middle of the bit, more than 0.5 V is a 1, and less is a 0."],
+          ["FSK", 1, "Two filters and a comparison", "One filter passes $f_1$, the other $f_0$. Behind each stands an envelope detector. The larger voltage gives the bit."],
+          ["40%", 0, "The level falls to 40%", "ASK: a 1 has only 0.4 V, less than 0.5 V. The receiver reads a 0, and this is wrong. FSK: 0.4 V is still more than 0 V, so the bit is right."],
+        ], { rowh: 138, gap: 14 }), [
+          fig(1, bitLabels(["1", "0", "1", "1"], 1.05)),
+          mini(138, Object.assign({}, o, { y: [-0.1, 1.75], xaxis: "bottom", curves: [{ f: env(b, 1), cls: "s1", n: 900 }, { f: env(nb, 1), cls: "s4 pl-dash", n: 900 }], dots: dots(env(b, 1), 1).concat(dots(env(nb, 1), 4)), labels: [[0.5, 1.1, "filter $f_1$", "b", "c1"], [1.5, 1.1, "filter $f_0$", "b", "c4"], [2.5, 1.1, "$f_1$", "b", "c1"], [3.5, 1.1, "$f_1$", "b", "c1"]] })),
+          fig(0.4, [[0.5, 0.6, "0?", "b", "c2"], [1.5, 0.6, "0", "b"], [2.5, 0.6, "0?", "b", "c2"], [3.5, 0.6, "0?", "b", "c2"]]),
+        ], { bottom: [T("Neither receiver needs the phase of the carrier. A PSK receiver needs it: Part 5 shows how it works.")] });
+      })(),
 
       { kind: "concept", part: P2, title: "Strengths and limits of ASK, FSK and PSK",
         blocks: [TB(["", "ASK", "FSK", "PSK"], [
@@ -489,14 +520,14 @@
       (() => {
         const s = [[1, 45], [1, 135], [1, 225], [1, 315]], q = Math.SQRT1_2, o = { x: [0, 4], vlines: grid(4) };
         return concept(P3, "QPSK is two BPSK signals", DEF([
-          ["$I$", 2, "The first bit of each pair switches the cosine", "The bits 1 0 0 1 give a BPSK signal."],
-          ["$Q$", 2, "The second bit switches the negative sine", "The bits 1 1 0 0 give a second BPSK signal with the same frequency."],
-          ["+", 4, "The transmitter sends the sum", "11 has the phase 45°, 01 has 135°, 00 has 225° and 10 has 315°."],
-        ], { rowh: 140, gap: 14 }), [
-          mini(148, Object.assign({}, o, { y: [-1.2, 1.7], curves: [{ f: (t) => q * level([1, 0, 0, 1])(t) * cos(TAU * 2 * t), cls: "s2", n: 1600 }], labels: bitLabels([1, 0, 0, 1], 0.85) })),
-          mini(148, Object.assign({}, o, { y: [-1.2, 1.7], curves: [{ f: (t) => -q * level([1, 1, 0, 0])(t) * sin(TAU * 2 * t), cls: "s2", n: 1600 }], labels: bitLabels([1, 1, 0, 0], 0.85) })),
-          mini(148, Object.assign({}, o, { y: [-1.2, 1.9], curves: [{ f: symbols(s, 2), cls: "s4", n: 1600 }], labels: bitLabels(["11", "01", "00", "10"], 1.05) })),
-        ], { bottom: [T("The receiver can read the cosine and the negative sine one by one (Part 5 shows this). So QPSK sends twice as many bits as BPSK in the same bandwidth.")] });
+          ["$I$", 2, "The first bit of each pair switches the cosine", "A 1 gives $I = +1$, and a 0 gives $I = -1$. The bits 1 0 0 1 give a BPSK signal."],
+          ["$Q$", 2, "The second bit switches the negative sine", "A 1 gives $Q = +1$, and a 0 gives $Q = -1$. The bits 1 1 0 0 give a second BPSK signal."],
+          ["+", 4, "The transmitter sends the sum", "$\\tan\\phi = Q/I$. For 11, this is $1/1 = 1$, so $\\phi$ is 45°. 01 has 135°, 00 has 225°, and 10 has 315°."],
+        ], { rowh: 128, gap: 11 }), [
+          mini(133, Object.assign({}, o, { y: [-1.2, 1.7], curves: [{ f: (t) => q * level([1, 0, 0, 1])(t) * cos(TAU * 2 * t), cls: "s2", n: 1600 }], labels: bitLabels([1, 0, 0, 1], 0.85) })),
+          mini(133, Object.assign({}, o, { y: [-1.2, 1.7], curves: [{ f: (t) => -q * level([1, 1, 0, 0])(t) * sin(TAU * 2 * t), cls: "s2", n: 1600 }], labels: bitLabels([1, 1, 0, 0], 0.85) })),
+          mini(133, Object.assign({}, o, { y: [-1.2, 1.9], curves: [{ f: symbols(s, 2), cls: "s4", n: 1600 }], labels: bitLabels(["11", "01", "00", "10"], 1.05) })),
+        ], { bottom: [T("For 01, $\\tan\\phi = 1/(-1) = -1$. The calculator shows −45°, but the point is on the left: −45° + 180° = 135°."), T("The receiver reads both waves one by one (Part 5). So QPSK sends twice the bits of BPSK in the same band.")] });
       })(),
 
       (() => {
@@ -508,19 +539,32 @@
         ], { rowh: 226, gap: 14 }), [
           fig(["000", "001", "010", "011", "100", "101", "110", "111"], "011", "100"),
           fig(["000", "001", "011", "010", "110", "111", "101", "100"], "010", "110"),
-        ], { bottom: [T("With the Gray code and 3 bits in each symbol, 3% wrong symbols give only about 1% wrong bits.")] });
+        ], { bottom: [T("Only one of the 3 bits in a wrong symbol is wrong. So 3% wrong symbols give about 3%/3 = 1% wrong bits.")] });
       })(),
 
       concept(P3, "A circle or a square of 16 points?", [
         T("Both figures show 16 points with the same average power. The orange line is the distance between two neighbours. Noise makes an error when it moves a point by more than half of this distance."),
         DEF([
           ["1", 4, "16-PSK: a circle, with one amplitude", "The points stand only on the circle, so they are close together. The centre is empty. A simple amplifier is enough, because the amplitude is constant."],
-          ["2", 2, "16-QAM: a square, with three amplitudes", "The points use the whole area. The distance is 1.6 times as long, so more noise is allowed. The amplitude changes, so the amplifier must be linear."],
+          ["2", 2, "16-QAM: a square, with three amplitudes", "The points use the whole area. They are farther apart, so more noise is allowed. The amplitude changes, so the amplifier must be linear."],
         ], { rowh: 150, gap: 14 }),
         T("Up to 8 points, a circle is good. For 16 points and more, engineers choose the square: QAM."),
       ], [
         constel(FW, 232, { m: "16psk", marks: { "0000": 2, "0001": 2 }, spans: [["0000", "0001", ""]], L: 4.4, axes: false, r: 7, pad: { l: 101, r: 101, t: 16, b: 0 } }),
         constel(FW, 232, { m: "16qam", marks: { "1111": 2, "1011": 2 }, spans: [["1111", "1011", ""]], L: 4.4, axes: false, r: 7, pad: { l: 101, r: 101, t: 16, b: 0 } }),
+      ]),
+
+      concept(P3, "The square leaves more space for noise", [
+        FL([
+          ["Square", T("The levels are −3, −1, 1 and 3. The distance between two neighbours is $3 - 1 = \\cH{2}$.")],
+          ["Its power", T("The power of a point is $I^2 + Q^2$. 4 points have $1^2 + 1^2 = 2$, 8 points have $3^2 + 1^2 = 10$, and the 4 corners have $3^2 + 3^2 = 18$. The average:"), "\\dfrac{4 \\times 2 + 8 \\times 10 + 4 \\times 18}{16} = \\dfrac{160}{16} = 10"],
+          ["Circle", T("All 16 points have the same power, 10:"), "\\cH{A} = \\sqrt{10} = \\cH{3.16}"],
+          ["Its distance", T("Two neighbours are 360°/16 = 22.5° apart. Half of this angle gives half of the distance:"), "2 \\times 3.16 \\times \\sin 11.25^\\circ = 2 \\times 3.16 \\times 0.195 = \\cS{1.23}"],
+        ], { labelw: 124, gap: 8, frag: false }),
+        KEY("\\cH{2}\\,/\\,\\cS{1.23} = 1.6 \\;\\text{ times the distance in the square}", { tone: "ans" }),
+      ], [
+        constel(FW, 236, { m: "16qam", marks: { "1111": 2, "1011": 2 }, spans: [["1111", "1011", "2", "b"]], L: 4.4, r: 7, pad: { l: 95, r: 95, t: 22, b: 0 } }),
+        constel(FW, 236, { m: "16psk", marks: { "0000": 4, "0001": 4 }, spans: [["0000", "0001", "  1.23", "l", 4]], L: 4.4, r: 7, pad: { l: 95, r: 95, t: 22, b: 0 } }),
       ]),
 
       /* ---------------- 4. Pulses and bandwidth ---------------- */
@@ -531,7 +575,7 @@
         const cut = (t) => { let s = 0; for (let k = 0; k < 40; k++) s += sinc(t - 0.5 + (k + 0.5) / 40) / 40; return s; };
         const tx = { x: [-3.4, 3.4], y: [-0.35, 1.25], yaxis: "zero", vlines: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((v) => [v, "sd pl-dash pl-thin"]) }, fx = { x: [-3.4, 3.4], y: [-0.35, 1.25], yaxis: "zero" };
         return concept(P4, "Rectangular pulses disturb the neighbours", DEF([
-          ["1", 0, "A rectangular pulse", "Its spectrum is a sinc with side lobes. The first one, $\\sinc(1.43) = -0.22$, lies in the band of a neighbour."],
+          ["1", 0, "A rectangular pulse", "Its spectrum is a sinc with side lobes. The first one is at 1.43 times the symbol rate, in the band of a neighbour. It has 22% of the main height."],
           ["2", 2, "A sharp filter cuts off the side lobes", "Now the pulse is longer than its symbol and runs into the next ones. This is <b>intersymbol interference</b> (ISI)."],
           ["3", 3, "A shaped pulse", "Its spectrum has a smooth end. In the middle of every other symbol, the pulse is exactly 0: no ISI."],
         ], { rowh: 138, gap: 14 }), [
@@ -666,23 +710,38 @@
         ]);
       })(),
 
-      (() => {
+      ...(() => {
         const o = { x: [0, 2], y: [-4.6, 6.4], pad: { l: 40, r: 40, t: 18, b: 4 } }, v = (t) => 3 * cos(TAU * t) - sin(TAU * t);
-        return concept(P5, "How a receiver reads I and Q one by one", [
-          T("A symbol of QPSK or QAM has a cosine and a sine: $I\\cos\\theta - Q\\sin\\theta$. The receiver multiplies it by $\\cos\\theta$:"),
-          FL([
-            ["Multiply", "\\cH{I}\\cos^2\\theta - \\cH{Q}\\sin\\theta\\cos\\theta"],
-            ["Rules", rule("\\cos^2\\theta = \\tfrac{1}{2} + \\tfrac{1}{2}\\cos 2\\theta, \\quad \\sin\\theta\\cos\\theta = \\tfrac{1}{2}\\sin 2\\theta")],
-            ["Insert", "\\tfrac{1}{2}\\cH{I} + \\tfrac{1}{2}\\cH{I}\\cos 2\\theta - \\tfrac{1}{2}\\cH{Q}\\sin 2\\theta"],
-            ["Average", "\\cR{\\tfrac{1}{2}I} +" + zero("\\tfrac{1}{2}I\\cos 2\\theta") + "\\;\\; -" + zero("\\tfrac{1}{2}Q\\sin 2\\theta"), "= \\; \\cR{\\tfrac{1}{2}I}"],
-            ["$Q$", T("$Q$ has disappeared. A second multiplier uses $-\\sin\\theta$. In the same way, its average is ½$Q$, without $I$.")],
-          ], { labelw: 98, gap: 12, frag: false }),
-          T("So $I$ and $Q$ do not disturb each other. The receiver reads QPSK as two BPSK signals, and each bit is as safe as with BPSK alone."),
-        ], [
-          mini(180, Object.assign({}, o, { yticks: [[1.5, "1.5"]], hlines: [[1.5, "s3 pl-dash"]], curves: [{ f: (t) => v(t) * cos(TAU * t), cls: "s2", n: 900 }], labels: [[0.04, 6.7, "$\\times \\cos\\theta$: the average is 1.5", "tl", "c3"]] })),
-          mini(180, Object.assign({}, o, { yticks: [[0.5, "0.5"]], hlines: [[0.5, "s3 pl-dash"]], curves: [{ f: (t) => -v(t) * sin(TAU * t), cls: "s2", n: 900 }], labels: [[0.04, 6.7, "$\\times (-\\sin\\theta)$: the average is 0.5", "tl", "c3"]] })),
-          T("The two products of the point (3, 1). The averages are one half of $I = 3$ and one half of $Q = 1$."),
-        ]);
+        const figs = (g, name, avg, text) => [
+          mini(142, Object.assign({}, o, { curves: [{ f: v, cls: "s4", n: 900 }], labels: [[0.04, 6.9, "received: $3\\cos\\theta - 1\\sin\\theta$", "tl", "c4"]] })),
+          mini(142, Object.assign({}, o, { y: [-1.5, 2.1], curves: [{ f: g, cls: "s0", n: 900 }], labels: [[0.04, 2.25, "in the receiver: $" + name + "$", "tl"]] })),
+          mini(142, Object.assign({}, o, { yticks: [[avg, String(avg)]], hlines: [[avg, "s3 pl-dash"]], curves: [{ f: (t) => v(t) * g(t), cls: "s2", n: 900 }], labels: [[0.04, 6.9, "product, average " + avg, "tl", "c3"]] })),
+          T(text),
+        ];
+        return [
+          concept(P5, "How a receiver reads I and Q (1): the cosine", [
+            T("A symbol of QPSK or QAM has a cosine and a sine: $I\\cos\\theta - Q\\sin\\theta$. For $I$, the receiver multiplies it by $\\cos\\theta$:"),
+            FL([
+              ["Multiply", "\\cH{I}\\cos^2\\theta - \\cH{Q}\\sin\\theta\\cos\\theta"],
+              ["Rules", rule("\\cos^2\\theta = \\tfrac{1}{2} + \\tfrac{1}{2}\\cos 2\\theta, \\quad \\sin\\theta\\cos\\theta = \\tfrac{1}{2}\\sin 2\\theta")],
+              ["Insert", "\\tfrac{1}{2}\\cH{I} + \\tfrac{1}{2}\\cH{I}\\cos 2\\theta - \\tfrac{1}{2}\\cH{Q}\\sin 2\\theta"],
+              ["Average", "\\cR{\\tfrac{1}{2}I} +" + zero("\\tfrac{1}{2}I\\cos 2\\theta") + "\\;\\; -" + zero("\\tfrac{1}{2}Q\\sin 2\\theta"), "= \\; \\cR{\\tfrac{1}{2}I}"],
+            ], { labelw: 98, gap: 14, frag: false }),
+            KEY("\\text{average of } (\\text{signal} \\times \\cos\\theta) = \\cR{\\tfrac{1}{2}I}", { tone: "ans" }),
+            T("$Q$ has disappeared, so the receiver knows $I$ alone."),
+          ], figs((t) => cos(TAU * t), "\\cos\\theta", 1.5, "The point (3, 1): one half of $I = 3$ is 1.5.")),
+          concept(P5, "How a receiver reads I and Q (2): the negative sine", [
+            T("For $Q$, a second multiplier uses $-\\sin\\theta$. It gets the same signal, $I\\cos\\theta - Q\\sin\\theta$:"),
+            FL([
+              ["Multiply", T("Minus times minus is plus:"), "-\\cH{I}\\sin\\theta\\cos\\theta + \\cH{Q}\\sin^2\\theta"],
+              ["Rules", rule("\\sin^2\\theta = \\tfrac{1}{2} - \\tfrac{1}{2}\\cos 2\\theta, \\quad \\sin\\theta\\cos\\theta = \\tfrac{1}{2}\\sin 2\\theta")],
+              ["Insert", "-\\tfrac{1}{2}\\cH{I}\\sin 2\\theta + \\tfrac{1}{2}\\cH{Q} - \\tfrac{1}{2}\\cH{Q}\\cos 2\\theta"],
+              ["Average", "-" + zero("\\tfrac{1}{2}I\\sin 2\\theta") + "\\;\\; + \\cR{\\tfrac{1}{2}Q} -" + zero("\\tfrac{1}{2}Q\\cos 2\\theta"), "= \\; \\cR{\\tfrac{1}{2}Q}"],
+            ], { labelw: 98, gap: 11, frag: false }),
+            KEY("\\text{average of } (\\text{signal} \\times (-\\sin\\theta)) = \\cR{\\tfrac{1}{2}Q}", { tone: "ans" }),
+            T("So $I$ and $Q$ do not disturb each other. The receiver reads QPSK as two BPSK signals, and each bit is as safe as with BPSK alone."),
+          ], figs((t) => -sin(TAU * t), "-\\sin\\theta", 0.5, "The point (3, 1): one half of $Q = 1$ is 0.5.")),
+        ];
       })(),
 
       two("visual", P5, "Noise moves the points", DEF([
@@ -753,18 +812,38 @@
 
       { kind: "concept", part: P5, title: "More bits per symbol need more energy per bit",
         blocks: [
-          TB(["Method", "Bits $n$", "b/s/Hz, $\\alpha = 0.25$", "$E_b/N_0$ for $p = 10^{-5}$", "$E_b/N_0$ for $p = 10^{-6}$", "SNR for $p = 10^{-6}$"], [
-            ["BPSK", "1", "0.8", "9.6 dB", "10.5 dB", "10.5 dB"],
-            ["QPSK", "2", "1.6", "9.6 dB", "10.5 dB", "13.5 dB"],
-            ["8-PSK", "3", "2.4", "13.0 dB", "13.9 dB", "18.7 dB"],
-            ["16-QAM", "4", "3.2", "13.4 dB", "14.4 dB", "20.4 dB"],
-            ["64-QAM", "6", "4.8", "17.8 dB", "18.8 dB", "26.6 dB"],
-            ["256-QAM", "8", "6.4", "22.5 dB", "23.5 dB", "32.5 dB"],
-          ], { full: true, widths: [150, 100, 190, 230, 230, 220], center: [1, 2, 3, 4, 5] }),
-          T("The energies come from the calculated curves, with the Gray code. More points stand closer together, so each bit needs more energy."),
-          T("The last column: $S = E_bR_b$ and $N = N_0B$. The table uses $B = R_s$, and $R_b = nR_s$. So the SNR is $n$ times $E_b/N_0$:"),
-          M("\\dfrac{\\cH{S}}{\\cH{N}} = \\dfrac{\\cH{E_b}\\,\\cT{R_b}}{\\cH{N_0}\\,\\cT{B}} = n \\cdot \\dfrac{\\cH{E_b}}{\\cH{N_0}}, \\qquad \\text{16-QAM: } \\; 14.4 + 10\\log_{10}4 = 14.4 + 6.0 = \\cR{20.4}\\ \\text{dB}", { style: { paddingLeft: "0" } }),
+          TB(["Method", "Bits $n$", "b/s/Hz, $\\alpha = 0.25$", "$E_b/N_0$ for $p = 10^{-5}$", "$E_b/N_0$ for $p = 10^{-6}$"], [
+            ["BPSK", "1", "1/1.25 = 0.8", "9.6 dB", "10.5 dB"],
+            ["QPSK", "2", "2/1.25 = 1.6", "9.6 dB", "10.5 dB"],
+            ["8-PSK", "3", "3/1.25 = 2.4", "13.0 dB", "13.9 dB"],
+            ["16-QAM", "4", "4/1.25 = 3.2", "13.4 dB", "14.4 dB"],
+            ["64-QAM", "6", "6/1.25 = 4.8", "17.8 dB", "18.8 dB"],
+            ["256-QAM", "8", "8/1.25 = 6.4", "22.5 dB", "23.5 dB"],
+          ], { full: true, widths: [170, 120, 270, 280, 280], center: [1, 2, 3, 4] }),
+          T("More points stand closer together, so less noise is enough for an error. Each bit needs more energy to be safe."),
+          T("QPSK needs no more energy per bit than BPSK, because it is two separate BPSK signals. The energies come from calculated curves, with the Gray code."),
         ] },
+
+      concept(P5, "From the energy per bit to the SNR", [
+        T("A receiver measures the SNR, but the table shows $E_b/N_0$. One can be calculated from the other."),
+        FL([
+          ["Signal", T("Energy of one bit, times bits per second:"), "\\cH{S} = \\cH{E_b}\\,\\cT{R_b} = \\cH{E_b} \\times n\\cT{R_s}"],
+          ["Noise", T("Noise in one hertz, times the bandwidth. Here $B = R_s$:"), "\\cH{N} = \\cH{N_0}\\,\\cT{B} = \\cH{N_0}\\,\\cT{R_s}"],
+          ["Divide", "\\dfrac{\\cH{S}}{\\cH{N}} = \\dfrac{\\cH{E_b} \\times n\\,\\cancel{\\cT{R_s}}}{\\cH{N_0}\\,\\cancel{\\cT{R_s}}} = n \\times \\dfrac{\\cH{E_b}}{\\cH{N_0}}"],
+        ], { labelw: 92, gap: 10, frag: false }),
+        KEY("\\cR{\\SNR} = \\dfrac{\\cH{E_b}}{\\cH{N_0}} + 10\\log_{10}n \\quad \\text{(in dB)}", { tone: "ans" }),
+        T("16-QAM has $n = 4$: $14.4 + 10\\log_{10}4 = 14.4 + 6.0 = 20.4$ dB."), SP(4),
+      ], [
+        TB(["Method", "$E_b/N_0$", "$10\\log_{10}n$", "SNR"], [
+          ["BPSK", "10.5", "0.0", "<b>10.5</b>"],
+          ["QPSK", "10.5", "3.0", "<b>13.5</b>"],
+          ["8-PSK", "13.9", "4.8", "<b>18.7</b>"],
+          ["16-QAM", "14.4", "6.0", "<b>20.4</b>"],
+          ["64-QAM", "18.8", "7.8", "<b>26.6</b>"],
+          ["256-QAM", "23.5", "9.0", "<b>32.5</b>"],
+        ], { full: true, center: [1, 2, 3], widths: [140, 88, 122, 84] }),
+        T("All values in dB, for $p = 10^{-6}$. The last column is the SNR that the receiver needs for one wrong bit in a million."),
+      ]),
 
       example(P5, "Example: the smallest power for a 16-QAM link", "A receiver with <b>NF = 5 dB</b> must read 16-QAM with <b class='c1'>10 Mb/s</b> and $p = 10^{-6}$.", "the smallest $S$, also for QPSK", [
         ["Table", T("$E_b/N_0$: 14.4 dB (16-QAM), 10.5 dB (QPSK)")],
@@ -815,13 +894,34 @@
         ], { bottom: [T("The symbol before is noisy too: for $p = 10^{-5}$, DPSK needs 10.3 dB, and BPSK only 9.6 dB.")] });
       })(),
 
-      solved(P5, "Example: a meter with exchanged wires", "A meter sends the bits 1 0 0 1 1 0 with DPSK: a 1 keeps the phase, and a 0 changes it by 180°. The start symbol has the phase 0°. Write the phases of all seven symbols. In one house, two wires are exchanged, so every phase changes by 180°. Show that the receiver still finds the right bits. What does a BPSK receiver read in both cases, if 0° is a 1?", [
-        ["Sent", T("A 1 keeps the phase, and a 0 adds 180°:<br>0° | 0°, 180°, 0°, 0°, 0°, 180°")],
-        ["Exchanged", T("180° | 180°, 0°, 180°, 180°, 180°, 0°")],
-        ["DPSK", T("Compare each phase with the one before it. Both lines: same, other, other, same, same, other. So it reads 1 0 0 1 1 0.")],
-        ["BPSK", T("0° is a 1, so it reads 1 0 1 1 1 0 at first, and 0 1 0 0 0 1 with exchanged wires.")],
-        ["ans", T("DPSK stays right. BPSK reads every bit wrongly after the exchange.")],
-      ], [mini(150, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([1, 1], 3), cls: "s0", n: 1500 }], labels: [[0.03, 2.2, "1: same phase", "tl"]] }), mini(150, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([1, 0], 3), cls: "s0", n: 1500 }], labels: [[0.03, 2.2, "0: opposite phase", "tl"]] })], { gap: 5 }),
+      { kind: "example", part: P5, title: "Example: a meter with exchanged wires (1): DPSK",
+        blocks: [
+          PB("A meter sends the bits <b>1 0 0 1 1 0</b> with DPSK. The start symbol has the phase <b class='c4'>0°</b>. In one house, two wires are exchanged, so every phase changes by <b class='c4'>180°</b>.", "the received bits"),
+          TB(["Symbol", "start", "1", "2", "3", "4", "5", "6"], [
+            ["Bit", "", "1", "0", "0", "1", "1", "0"],
+            ["<b class='c4'>Sent</b>", "0°", "0°", "180°", "0°", "0°", "0°", "180°"],
+            ["Same as before?", "", "same", "other", "other", "same", "same", "other"],
+            ["<b class='c4'>With exchanged wires</b>", "180°", "180°", "0°", "180°", "180°", "180°", "0°"],
+            ["Same as before?", "", "same", "other", "other", "same", "same", "other"],
+            ["<b class='c3'>Received bit</b>", "", "<b class='c3'>1</b>", "<b class='c3'>0</b>", "<b class='c3'>0</b>", "<b class='c3'>1</b>", "<b class='c3'>1</b>", "<b class='c3'>0</b>"],
+          ], { full: true, center: [1, 2, 3, 4, 5, 6, 7], widths: [308, 116, 116, 116, 116, 116, 116, 116] }),
+          T("Sent: a 1 repeats the phase before it, and a 0 adds 180°. With exchanged wires, every phase has 180° more, and 180° + 180° = 360° is again 0°."),
+          N("<b>The receiver compares each phase with the one before. Both cases give the right bits: 1 0 0 1 1 0.</b>", "ok"),
+        ] },
+
+      two("example", P5, "Example: a meter with exchanged wires (2): BPSK", [
+        TB(["Symbol", "1", "2", "3", "4", "5", "6"], [
+          ["Bit", "1", "0", "0", "1", "1", "0"],
+          ["<b class='c4'>Sent</b>", "0°", "180°", "180°", "0°", "0°", "180°"],
+          ["<b class='c4'>Exchanged</b>", "180°", "0°", "0°", "180°", "180°", "0°"],
+          ["<b class='c2'>Received</b>", "<b class='c2'>0</b>", "<b class='c2'>1</b>", "<b class='c2'>1</b>", "<b class='c2'>0</b>", "<b class='c2'>0</b>", "<b class='c2'>1</b>"],
+        ], { full: true, center: [1, 2, 3, 4, 5, 6], widths: [130, 87, 87, 87, 87, 87, 87] }),
+        T("A BPSK receiver does not compare two symbols. It knows only the rule: 0° is a 1, and 180° is a 0. It cannot see that the wires are exchanged."),
+        N("<b>Every bit is wrong: 0 1 1 0 0 1. So meters on the power line often use DPSK.</b>", "ok"),
+      ], [
+        mini(170, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([1, 0], 3), cls: "s4", n: 1500 }], labels: [[0.03, 2.2, "sent: 1, then 0", "tl"]] }),
+        mini(170, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([0, 1], 3), cls: "s2", n: 1500 }], labels: [[0.03, 2.2, "exchanged: read as 0, then 1", "tl", "c2"]] }),
+      ], { top: [PB("The same meter sends the same bits <b>1 0 0 1 1 0</b> with BPSK: <b class='c4'>0°</b> is a 1, and <b class='c4'>180°</b> is a 0. Again two wires are exchanged.", "the received bits")] }),
 
       /* ---------------- 6. Choosing a method ---------------- */
       divider(P6, (() => { const st = [[0, 0], [10.5, 1], [13.5, 2], [20.4, 4], [26.6, 6], [32.5, 8]]; return { x: [0, 36], y: [0, 10], xaxis: "bottom", curves: [{ f: (x) => { const c = Math.log2(1 + undb(x)); return c > 10 ? null : c; }, cls: "sd pl-dash" }, { f: (x) => st.filter((s) => s[0] <= x).pop()[1], cls: "s1", n: 2400 }] }; })()),
@@ -866,13 +966,14 @@
         blocks: [
           T("Blue: the fastest method with $p = 10^{-6}$, for $B = R_s$. Dashed: the capacity from Chapter 1 for each hertz, $C/B = \\log_2(1 + S/N)$. No method can be above it. On the website, the slider changes the SNR."),
           W("adaptive", { snr: 25 }),
+          T("At 25 dB: $S/N = 10^{25/10} = 316$, so $C/B = \\log_2(1 + 316) = \\log_{10}317/\\log_{10}2 = 2.50/0.301 = 8.3$ b/s in each hertz."),
         ] },
 
-      solved(P6, "Example: more power or fewer points?", "A microwave link sends 64-QAM with 2 W and 20 MBd. Its receiver needs an SNR of 26.6 dB for 64-QAM and 20.4 dB for 16-QAM. On a clear day, the SNR is 32 dB, but heavy rain takes 8 dB of it. Does 64-QAM still work? How much power would it need? Which bit rate is left if the link changes to 16-QAM? Which solution is better, and why?", [
+      solved(P6, "Example: more power or fewer points?", "A microwave link sends 64-QAM with 2 W and 20 MBd. 64-QAM needs an SNR of 26.6 dB, and 16-QAM needs 20.4 dB. On a clear day, the SNR is 32 dB, but heavy rain takes 8 dB of it. How much power does 64-QAM need in the rain? Which bit rate has 16-QAM? Which solution is better?", [
         ["Rain", "\\cR{\\SNR} = 32 - 8 = \\cR{24}\\ \\text{dB}, \\;\\text{less than 26.6 dB}"],
         ["Power", T("$26.6 - 24 = 2.6$ dB are missing:"), "10^{2.6/10} = 1.82, \\qquad 1.82 \\times 2 = \\cH{3.6}\\ \\text{W}"],
         ["16-QAM", T("24 dB is more than 20.4 dB, so it works."), "\\cT{R_b} = 4 \\times 20 = \\cT{80}\\ \\text{Mb/s}", "\\text{64-QAM had } 6 \\times 20 = \\cT{120}\\ \\text{Mb/s}"],
-        ["ans", T("No. It needs 3.6 W, or fewer points: 80 Mb/s. Fewer points are better: rain is short, and the amplifier can stay.")],
+        ["ans", T("3.6 W, or 80 Mb/s with 16-QAM. This is better: rain is short, and the amplifier can stay.")],
       ], W("chain", { w: FW, h: 112, blocks: [["Transmitter", "2 W", ""], ["Receiver", "32 dB", ""]] }), { gap: 9 }),
 
       example(P6, "Example: the data rates of Wi-Fi", "Wi-Fi (IEEE 802.11a) sends <b>48 carriers</b> at the same time (OFDM). Each one carries one symbol every <b class='c1'>4 µs</b>.", "$R_b$ for 64-QAM (code rate ¾) and for BPSK (½)", [
@@ -1049,13 +1150,13 @@
         ["ans", T("$p = 10^{-5}$, 9.6 dB, −106.4 dBm")],
       ], W("berCurves", { w: FW, h: 350, set: "mary", plain: true }), { gap: 7 })),
 
-      home(P6, true, solved(P6, "Example: Wi-Fi in a workshop", "The standard for Wi-Fi asks for a receiver that works with 54 Mb/s down to −65 dBm, with 24 Mb/s down to −74 dBm and with 6 Mb/s down to −82 dBm. At the door of a workshop, the level is −60 dBm. It falls by 5 dB for every 10 m between the machines. How far from the door does each rate work? A computer loads a drawing of 60 MB. How long does this take at 25 m and at 40 m?", [
+      home(P6, true, solved(P6, "Example: Wi-Fi in a workshop", "Wi-Fi works with 54 Mb/s down to −65 dBm, with 24 Mb/s down to −74 dBm and with 6 Mb/s down to −82 dBm. At the door of a workshop, the level is −60 dBm. It falls by 5 dB for every 10 m. How far from the door does each rate work? How long does a drawing of 60 MB take at 25 m and at 40 m?", [
         ["Fall", T("5 dB in 10 m are 0.5 dB in each metre.")],
         ["Distance", T("The fall to each limit, divided by 0.5 dB:"), "\\text{54 Mb/s: } \\; (65 - 60)/0.5 = \\cT{10}\\ \\text{m}", "\\text{24 Mb/s: } \\; (74 - 60)/0.5 = \\cT{28}\\ \\text{m}", "\\text{6 Mb/s: } \\; (82 - 60)/0.5 = \\cT{44}\\ \\text{m}"],
         ["25 m", T("24 Mb/s works: $60 \\times 8/24 = 20$ s")],
         ["40 m", T("Only 6 Mb/s works: $60 \\times 8/6 = 80$ s")],
         ["ans", T("10, 28 and 44 m. 20 s and 80 s")],
-      ], plot({ h: 280, x: [0, 52], y: [-90, -52], xaxis: "bottom", xticks: [0, 10, 20, 30, 40, 50], yticks: [[-80, "−80"], [-70, "−70"], [-60, "−60"]], xlabel: "m", ylabel: "level (dBm)", pad: { l: 58, r: 44, t: 34, b: 42 }, curves: [{ f: (d) => -60 - 0.5 * d, n: 2, cls: "s0" }] }), { gap: 4 })),
+      ], plot({ h: 280, x: [0, 52], y: [-90, -52], xaxis: "bottom", xticks: [0, 10, 20, 30, 40, 50], yticks: [[-80, "−80"], [-70, "−70"], [-60, "−60"]], xlabel: "m", ylabel: "level (dBm)", pad: { l: 58, r: 44, t: 34, b: 42 }, curves: [{ f: (d) => -60 - 0.5 * d, n: 2, cls: "s0" }] }), { gap: 10 })),
 
     ],
   });

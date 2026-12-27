@@ -260,18 +260,28 @@
         plot({ h: 236, x: [0, 8], y: [0, 1.35], xticks: [], yticks: [[0.5, "$A/2$"], [1, "$A$"]], grid: false, xlabel: "$t$", ylabel: "$D$ follows the message", pad: { l: 78, r: 50, t: 34, b: 10 }, curves: [pulses(pwmList, 2), { f: (t) => 0.5 + 0.42 * msg(t), cls: "s3" }] }),
       ]),
 
-      concept(P2, "The power and the RMS value of PWM", [
-        T("The load is a resistor $R$. While the switch is on, it gets the power $A^2/R$."),
+      concept(P2, "The power of PWM in a resistor", [
+        T("The load is a resistor $R$. While the switch is on, it gets the power $A^2/R$. With $A = 12$ V and $R = 6$ Ω, this is $144/6 = 24$ W."),
         FL([
           ["Energy", T("In one slot, power times time:"), "\\dfrac{\\cH{A}^2}{R} \\times \\cT{\\tau}"],
-          ["Power", T("Energy divided by the slot:"), "\\cH{P} = \\dfrac{\\cH{A}^2}{R} \\times \\dfrac{\\cT{\\tau}}{\\cT{T_s}} = \\cT{D}\\,\\dfrac{\\cH{A}^2}{R}"],
-          ["RMS value", T("The DC voltage with the same power:"), "\\dfrac{\\cH{V_{\\text{rms}}}^2}{\\cancel{R}} = \\cT{D}\\,\\dfrac{\\cH{A}^2}{\\cancel{R}} \\;\\Rightarrow\\; \\cH{V_{\\text{rms}}} = \\sqrt{\\cT{D}\\cH{A}^2}"],
-        ], { labelw: 128, gap: 3, frag: false }),
-        KEY("\\cH{P} = \\cT{D}\\,\\dfrac{\\cH{A}^2}{R}, \\qquad \\cH{V_{\\text{rms}}} = \\cH{A}\\sqrt{\\cT{D}}", { tone: "ans" }),
+          ["Power", T("Energy divided by the time of the slot:"), "\\cH{P} = \\dfrac{\\cH{A}^2}{R} \\times \\dfrac{\\cT{\\tau}}{\\cT{T_s}}, \\qquad \\cT{\\tau}/\\cT{T_s} = \\cT{D}"],
+        ], { labelw: 100, gap: 10, frag: false }),
+        KEY("\\cH{P} = \\cT{D}\\,\\dfrac{\\cH{A}^2}{R}", { tone: "ans" }),
+        T("With $D = 0.4$: $P = 0.4 \\times 24 = 9.6$ W. The duty cycle sets the power, for example of an oven."),
+      ], plot({ h: 330, x: [0, 4], y: [0, 32], xticks: [], yticks: [[9.6, "9.6"], [24, "24"]], grid: false, xlabel: "$t$", ylabel: "power in $R$ (W), $D = 0.4$", pad: { l: 58, r: 50, t: 34, b: 10 }, curves: [pulses(range(0, 3, 1).map((i) => [i, i + 0.4, 24]), 2, { x: [0, 3.999] }), { f: () => 9.6, n: 2, cls: "s3" }], labels: [[0.7, 10.1, "$P$", "b", "c3"]] })),
+
+      concept(P2, "The RMS value of PWM", [
+        T("$V_{\\text{rms}}$ is the DC voltage that gives the same power in the same resistor (RMS: root mean square)."),
+        FL([
+          ["Same power", T("Left: DC. Right: PWM. $R$ cancels:"), "\\dfrac{\\cH{V_{\\text{rms}}}^2}{\\cancel{R}} = \\cT{D}\\,\\dfrac{\\cH{A}^2}{\\cancel{R}}"],
+          ["Root", "\\cH{V_{\\text{rms}}} = \\sqrt{\\cT{D}\\,\\cH{A}^2} = \\sqrt{\\cH{A}^2} \\times \\sqrt{\\cT{D}}"],
+          ["Numbers", T("For $A = 12$ V and $D = 25$%:"), "\\cH{V_{\\text{rms}}} = 12 \\times \\sqrt{0.25} = 12 \\times 0.5 = \\cH{6}\\ \\text{V}"],
+        ], { labelw: 128, gap: 10, frag: false }),
+        KEY("\\cH{V_{\\text{rms}}} = \\cH{A}\\sqrt{\\cT{D}}", { tone: "ans" }),
+        T("The heat in a resistor depends on $V_{\\text{rms}}$. The speed of a DC motor depends on the average $V_{\\text{avg}} = DA$."),
       ], [
-        plot({ h: 218, x: [0, 4], y: [0, 1.35], xticks: [], yticks: [[0.4, "$P$"], [1, "$A^2/R$"]], grid: false, xlabel: "$t$", ylabel: "power in $R$, $D = 0.4$", pad: { l: 78, r: 50, t: 34, b: 10 }, curves: [pulses(range(0, 3, 1).map((i) => [i, i + 0.4, 1]), 2, { x: [0, 3.999] }), { f: () => 0.4, n: 2, cls: "s3" }] }),
-        TB(["$D$", "$V_{\\text{avg}}$", "$V_{\\text{rms}}$"], [["25%", "$0.25A$", "$0.5A$"], ["64%", "$0.64A$", "$0.8A$"], ["100%", "$A$", "$A$"]], { full: true }),
-        T("RMS: root mean square. The heat in a resistor depends on $V_{\\text{rms}}$. The speed of a DC motor depends on $V_{\\text{avg}}$.", { style: { paddingBottom: "4px" } }),
+        plot({ h: 236, x: [0, 4], y: [0, 16], xticks: [], yticks: [[3, "3"], [6, "6"], [12, "12"]], grid: false, xlabel: "$t$", ylabel: "voltage (V), $D = 0.25$", pad: { l: 44, r: 64, t: 34, b: 10 }, curves: [pulses(range(0, 3, 1).map((i) => [i, i + 0.25, 12]), 2, { x: [0, 3.999] }), { f: () => 6, n: 2, cls: "s5" }, { f: () => 3, n: 2, cls: "s3" }], labels: [[1.3, 6.3, "$V_{\\text{rms}}$", "bl", "c5"], [1.3, 2.7, "$V_{\\text{avg}}$", "tl", "c3"]] }),
+        TB(["$D$", "$V_{\\text{avg}} = 12D$", "$V_{\\text{rms}} = 12\\sqrt{D}$"], [["25%", "3 V", "6 V"], ["64%", "7.7 V", "9.6 V"], ["100%", "12 V", "12 V"]], { full: true }),
       ]),
 
       concept(P2, "A switch loses less than a resistor", [
@@ -330,13 +340,21 @@
             ["Control", T("With $D = \\tfrac{1}{2} + m/(2V_c)$:"), "2\\cT{D} - 1 = \\cancel{1} + m/\\cH{V_c} - \\cancel{1} = m/\\cH{V_c}"],
           ], { labelw: 104, gap: 7, frag: false }),
           KEY("\\cH{v_{\\text{avg}}}(t) = \\dfrac{\\cH{A}}{\\cH{V_c}}\\,m(t)", { tone: "ans" }),
-          T("A 50 Hz message with the amplitude $A_m$ gives a 50 Hz sine with the amplitude $A\\,A_m/V_c$ behind the filter."),
+          T("A 50 Hz message with the amplitude $A_m$ gives a 50 Hz sine with the amplitude $A\\,A_m/V_c$ behind the filter. With $A = 300$ V, $V_c = 5$ V and $A_m = 4$ V, this is $300 \\times 4/5 = 240$ V."),
         ], [
           mini(200, { x: [0, 1], y: [-1.15, 1.75], curves: [tri, { f: mm, cls: "s0" }], labels: [[0.02, 1.8, "message, and <span class='c1'>triangle</span>", "tl"]] }),
           mini(218, { x: [0, 1], y: [-1.2, 1.75], curves: [{ f: (t) => (mm(t) > c(t) ? 1 : -1), x: [0, 0.99999], cls: "s2 pl-thin", fill: "f2", n: 3000 }, { f: mm, cls: "s3" }], labels: [[0.02, 1.8, "$\\pm A$, and <span class='c3'>its average</span>", "tl", "c2"]] }),
           T("Uses: solar inverters, motor drives, uninterruptible power supplies"),
         ]);
       })(),
+
+      solved(P2, "Example: a solar inverter", "The switches of a solar inverter give +400 V or −400 V. Its triangle goes from −10 V to 10 V. Behind the filter, the inverter must give 230 V RMS at 50 Hz. Which amplitude does the 50 Hz message need? Between which values does the duty cycle move? What is the highest RMS voltage without saturation?", [
+        ["Peak", T("The peak of a sine is $\\sqrt{2}$ times its RMS value:"), "\\sqrt{2} \\times 230 = \\cH{325}\\ \\text{V}"],
+        ["Message", "\\dfrac{A\\,A_m}{V_c} = \\dfrac{400}{10}\\,A_m = 40A_m = 325\\ \\text{V}", "A_m = 325/40 = 8.13\\ \\text{V}"],
+        ["Duty cycle", "\\cT{D} = \\dfrac{1}{2} \\pm \\dfrac{A_m}{2\\cH{V_c}} = 0.5 \\pm \\dfrac{8.13}{20} = 0.5 \\pm 0.41"],
+        ["Highest", T("With $A_m = V_c = 10$ V, the peak is 400 V:"), "400/\\sqrt{2} = \\cH{283}\\ \\text{V}"],
+        ["ans", T("8.13 V, a duty cycle from 9% to 91%, and at most 283 V RMS")],
+      ], [W("chain", { w: FW, h: 80, blocks: [["Switches", "", ""], ["Filter", "", ""]] }), plot({ h: 236, x: [0, 40], y: [-480, 640], xticks: [[20, "20"], [40, "40"]], yticks: [[-400, "−400"], [325, "325"], [0, "0"]], xlabel: "$t$ (ms)", ylabel: "behind the filter (V)", pad: { l: 62, r: 78, t: 34, b: 10 }, curves: [{ f: (t) => 325 * sin(TAU * t / 20), cls: "s3" }], hlines: [[400, "sd pl-dash"], [-400, "sd pl-dash"]], labels: [[40.6, 420, "400", "l", "dim"]] })], { labelw: 124, gap: 6 }),
 
       inClass(2, 1, 2, practice(P2, "Practice: a PWM circuit without a data sheet", "The data sheet of a PWM circuit is lost. A technician puts 1 V on its input and measures pulses of 30 µs. With −2 V, the pulses are 15 µs wide. With 0 V, the output is on for half of the time. Find the switching frequency, and the highest input voltage that the circuit can use. What does the output look like for an input of 6 V?", [
         ["Constant", "\\cT{k_w} = \\dfrac{\\text{change of } \\cT{\\tau}}{\\text{change of } m} = \\dfrac{30 - 15}{1 - (-2)} = \\cT{5} \\text{ µs/V}"],
@@ -392,14 +410,14 @@
       })()),
 
       concept(P3, "Noise moves an edge only a little", [
-        T("The receiver decides at the level $A/2$ if a pulse is there. So only the noise at the edge counts."),
+        T("The receiver decides at the level $A/2$ if a pulse is there. So only the noise at the edge counts. Numbers: $A = 10$ V, $t_r = 2$ µs, $v_n = 0.5$ V, $k_t = 5$ µs/V."),
         FL([
-          ["Slope", T("The edge rises by $A$ in the rise time $t_r$:"), "\\text{slope} = \\cH{A}/\\cT{t_r}"],
-          ["Shift", T("A noise voltage $v_n$ moves the edge by"), "\\cS{\\Delta t} = \\dfrac{\\cH{v_n}}{\\text{slope}} = \\cH{v_n} \\times \\dfrac{\\cT{t_r}}{\\cH{A}}"],
-          ["Message", T("1 V of the message is a shift of $k_t$, so divide by $k_t$:")],
+          ["Slope", T("The edge rises by $A$ in the rise time $t_r$:"), "\\text{slope} = \\cH{A}/\\cT{t_r} = 10/2 = 5\\ \\text{V/µs}"],
+          ["Shift", T("A noise voltage $v_n$ moves the edge by"), "\\cS{\\Delta t} = \\cH{v_n}/\\text{slope} = 0.5/5 = \\cS{0.1}\\ \\text{µs}"],
+          ["Message", T("1 V of the message is a shift of $k_t$:"), "\\text{error of } m = \\cS{\\Delta t}/\\cS{k_t} = 0.1/5 = 0.02\\ \\text{V}"],
         ], { labelw: 104, gap: 4, frag: false }),
-        KEY("\\text{error of } m = \\dfrac{\\cS{\\Delta t}}{\\cS{k_t}} = \\dfrac{\\cH{v_n}\\,\\cT{t_r}}{\\cH{A}\\,\\cS{k_t}}", { tone: "ans" }),
-        T("Steep edges make the error small, but they need a wide channel."),
+        KEY("\\text{error of } m = \\dfrac{\\cH{v_n}\\,\\cT{t_r}}{\\cH{A}\\,\\cS{k_t}}", { tone: "ans" }),
+        T("The noise is 0.5 V, but the error is only 0.02 V. Steep edges make it small, but they need a wide channel."),
       ], [
         plot({ h: 380, x: [0, 4], y: [0, 1.4], xticks: [[1, ""], [3, ""]], yticks: [[0.5, "$A/2$"], [1, "$A$"]], grid: false, xlabel: "$t$", ylabel: "one edge", pad: { l: 64, r: 50, t: 34, b: 46 },
           curves: [{ f: (t) => Math.max(0, Math.min(1, (t - 1) / 2)), cls: "s0", n: 1200 }, { f: (t) => Math.max(0.22, Math.min(1.22, 0.22 + (t - 1) / 2)), cls: "s2 pl-dash", n: 1200 }], hlines: [[0.5, "sd pl-dash"]],
@@ -543,7 +561,7 @@
         DEF([
           ["+1", 0, "One more bit for each sample", "The steps are half as large, so the SQNR (signal-to-quantization-noise ratio) rises by 6 dB. The smallest bandwidth grows by $f_s/2$."],
           ["+", 3, "Strengths of PCM", "Noise does not add up. Bits are easy to store, to check, to encrypt and to mix with other data."],
-          ["−", 2, "Limits of PCM", "Speech ends at 3.4 kHz, but PCM with 8 bits needs 32 kHz. Both ends need the same clock."],
+          ["−", 2, "Limits of PCM", "Speech ends at 3.4 kHz. PCM with 8 bits and 8000 Sa/s needs $8 \\times 8000/2 = 32\\,000$ Hz. Both ends need the same clock."],
         ], { gap: 12 }),
         T("Choose PCM for long links, for storage and for data. An analog signal is enough for one short, simple link."),
       ], [
@@ -601,15 +619,26 @@
       ], W("lineRows", { w: FW, bits: "10110001", rows: ["unrz", "pnrz", "urz", "ami", "man"], rowh: 82, gap: 8, top: 41, click: true }),
         { bottom: [T("Manchester is drawn as in Ethernet (IEEE 802.3). On the website, a click on a bit changes it.")] }),
 
+      concept(P5, "The first zero in the spectrum of a pulse", [
+        T("A pulse of the width $\\tau$ has the first zero of its spectrum at $1/\\tau$ (Chapter 3). Line codes are made of pulses. This is the reason for the zero:"),
+        FL([
+          ["Test", T("Multiply the pulse by a sine of the frequency $1/\\tau$. The area shows how much of this frequency is in the pulse.")],
+          ["One cycle", T("Exactly one cycle fits into the pulse. The plus half and the minus half cancel, so the area is 0.")],
+          ["1 µs", T("At 1 Mb/s, a full bit lasts 1 µs:"), "1/(1\\ \\text{µs}) = \\cT{1}\\ \\text{MHz}"],
+          ["0.5 µs", T("A pulse of half a bit:"), "1/(0.5\\ \\text{µs}) = \\cT{2}\\ \\text{MHz}"],
+        ], { labelw: 104, gap: 10, frag: false }),
+        T("The first zero is taken as the bandwidth. A pulse of half the width needs two times the band."),
+      ], [1, 0.5].map((w, k) => plot({ h: 226, x: [0, 1.25], y: [-1.3, 1.9], xticks: [[w, w === 1 ? "1" : "0.5"]], yticks: [], grid: false, xlabel: "$t$ (µs)", ylabel: k ? "0.5 µs, one cycle of 2 MHz" : "1 µs, one cycle of 1 MHz", pad: { l: 14, r: 72, t: 34, b: 10 },
+        curves: [{ f: (t) => (t < w ? 1 : 0), x: [0, 1.25], cls: "s2", n: 2600 }, { f: (t) => Math.max(0, sin(TAU * t / w)), x: [0, w / 2], cls: "none", fill: "f3" }, { f: (t) => sin(TAU * t / w), x: [w / 2, w], cls: "none", fill: "f4" }, { f: (t) => sin(TAU * t / w), x: [0, w], cls: "s1" }], labels: [[w / 4, 0.45, "+", "c", "c3"], [3 * w / 4, -0.45, "−", "c", "c4"]] }))),
+
       concept(P5, "The spectra of line codes", DEF([
         ["1", 0, "NRZ: pulses of the width $T_b$", "The first zero is at $1/T_b = R_b$. Most of the power is near 0 Hz, and a transformer stops this part."],
         ["2", 0, "AMI: the signs of the pulses alternate", "Plus and minus cancel, so there is no power at 0 Hz. The band also ends at $R_b$."],
-        ["3", 0, "Manchester: pulses of half the width", "The first zero is at $1/(T_b/2) = 2R_b$. Each bit has a plus half and a minus half: no power at 0 Hz."],
+        ["3", 0, "Manchester: pulses of half the width", "The first zero is at $2R_b$. Each bit has a plus half and a minus half: no power at 0 Hz."],
       ], { rowh: 134, gap: 14 }), [
         (x) => sinc(x) ** 2, (x) => (sinc(x) * sin(PI * x)) ** 2, (x) => (sinc(x / 2) * sin(PI * x / 2)) ** 2,
       ].map((f, k) => mini(139, { x: [0, 3], y: [0, k ? 0.72 : 1.2], xlabel: "$f$", pad: { l: 10, r: 40, t: 12, b: 41 }, xticks: [[0, "0"], [1, "$R_b$"], [2, "$2R_b$"]], curves: [{ f, cls: "s1", fill: "f1", n: 900 }] })),
-        { top: [T("One full cycle of the frequency $1/\\tau$ fits into a pulse of the width $\\tau$. Its plus half and its minus half cancel, so the spectrum has its first zero there. This is taken as the bandwidth.")],
-          bottom: [T("So Manchester needs two times the band of NRZ and AMI for the same bit rate.")] }),
+        { bottom: [T("At 1 Mb/s, NRZ and AMI need 1 MHz. Manchester needs 2 MHz for the same bit rate.")] }),
 
       concept(P5, "The receiver finds the clock in the edges", [
         T("Two clocks are never exactly equal. Each edge sets the receiver right. Between two edges, it drifts away."),
@@ -652,7 +681,7 @@
           ["AMI", "none", "$R_b$", "none in a run of 0s", "seen", "T1 and E1 telephone lines"],
           ["Manchester", "none", "$2R_b$", "one in each bit", "seen", "10 Mb/s Ethernet, field buses"],
         ], { full: true, widths: [185, 150, 138, 267, 130, 250] }),
-        T("Choose <b>AMI</b> when the line has transformers and a narrow band. Choose <b>Manchester</b> when the clock must be safe and the band is wide enough. Choose <b>NRZ</b> for short connections. The spectrum of unipolar RZ also has a line at $R_b$, so a narrow filter alone gives the clock.")] },
+        T("Choose <b>AMI</b> when the line has transformers and a narrow band. Choose <b>Manchester</b> when the clock must be safe and the band is wide enough. Choose <b>NRZ</b> for short connections.")] },
 
       solved(P5, "Example: a cable with transformers", "A cable of 1.5 km connects two substations with 2 Mb/s. Transformers at both ends protect the equipment against high voltages. The cable passes frequencies up to 3 MHz. Choose between unipolar NRZ, polar NRZ, unipolar RZ, AMI and Manchester, and say why each of the others is wrong. Which problem is left, and how is it solved?", [
         ["Band", T("NRZ and AMI need $R_b = 2$ MHz.<br>RZ and Manchester need $2R_b = 4$ MHz.")],
@@ -868,14 +897,6 @@
 
       /* ---------------- 8. Examples to review at home: only what the lecture part teaches ---------------- */
       divider(P8, { xticks: noTicks(0, 8, 1), grid: true, curves: [dashed(msg), pulses(pamList(0.4, 0), 2)] }),
-
-      home(P2, true, solved(P2, "Example: a solar inverter", "The switches of a solar inverter give +400 V or −400 V. Its comparator uses a triangle from −10 V to 10 V at 10 kHz. Behind the filter, the inverter must give 230 V RMS at 50 Hz. Which amplitude does the 50 Hz message need? Between which values does the duty cycle move? How many pulses are in one period? What is the highest RMS voltage without saturation?", [
-        ["Variables", T("$V_c = 10$ V, $10\\,000/50 = 200$ pulses")],
-        ["Amplitude", rule("\\text{output amplitude} = A\\,A_m/V_c"), "A_m = \\dfrac{\\sqrt{2} \\times 230 \\times 10}{400} = 8.13 \\text{ V}"],
-        ["Duty cycle", "\\cT{D} = 0.5 \\pm A_m/(2\\cH{V_c}) = 0.5 \\pm 8.13/20"],
-        ["Highest", "A_m = \\cH{V_c} \\;\\Rightarrow\\; \\cH{A}/\\sqrt{2} = 400/\\sqrt{2} = \\cH{283} \\text{ V}"],
-        ["ans", T("8.13 V, a duty cycle from 9% to 91%, 200 pulses, and 283 V")],
-      ], [W("chain", { w: FW, h: 80, blocks: [["Switches", "", ""], ["Filter", "", ""]] }), mini(180, { x: [0, 40], y: [-1.3, 1.8], curves: [{ f: (t) => sin(TAU * t / 20), cls: "s0" }], labels: [[0.5, 1.9, "output of the filter, 50 Hz", "tl"]] })], { gap: 7 })),
 
       home(P3, false, example(P3, "Example: fit the pulses into the slot", "<b class='c1'>8000 slots</b> per second, pulses of <b class='c1'>5 µs</b>, <b class='c1'>10 µs</b> free at both ends of the slot, a message of <b>±2.5 V</b>", "$t_0$, $k_t$, and $t_p$ for −1.2 V", [
         ["Slot", "\\cT{T_s} = 1/8000 = \\cT{125} \\text{ µs}"],

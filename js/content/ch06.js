@@ -175,9 +175,10 @@
         FL([
           ["Lines", T("It repeats every $T_s$, so it is a sum of cosines at 0, $f_s$, $2f_s$ and so on.")],
           ["Average", T("The area 1, divided by one period:"), "\\dfrac{1}{\\cT{T_s}} = \\cT{f_s}"],
-          ["Cosines", T("Each cosine is 1 at every impulse, so the product with it also has the average $f_s$. The size of a cosine is 2 times this average: $2f_s$.")],
+          ["Cosines", T("Each cosine is 1 at every impulse, so the product with it also has the average $f_s$. A cosine of the size $a$ times itself has the average $a/2$ (Chapter 3). So $a/2 = f_s$, and $a = 2f_s$.")],
         ], { labelw: 104, gap: 10, frag: false }),
         KEY("\\text{train} = \\cT{f_s} + 2\\cT{f_s}\\cos(2\\pi\\cT{f_s}t) + 2\\cT{f_s}\\cos(2\\pi \\cdot \\cT{2f_s}t) + \\dots", { tone: "ans" }),
+        T("Two-sided spectrum: each cosine becomes two lines of $f_s$."), SP(3),
       ], (() => {
         const x = [-0.4, 3.6], imp = [stems(() => 1, 0, 1, 4, "1", true)];
         return [
@@ -250,7 +251,7 @@
       example(P2, "Example: sampling an amplitude-modulated (AM) signal", "$x(t) = [5 + 4\\cos(600\\pi t)]\\cos(2400\\pi t)$ V", "the Nyquist rate and the Nyquist interval", [
         ["Variables", T("Message: $600\\pi/2\\pi = 300$ Hz<br>Carrier: $2400\\pi/2\\pi = 1200$ Hz")],
         ["Equation", rule("\\cos a\\cos b = \\tfrac{1}{2}[\\cos(a{-}b){+}\\cos(a{+}b)]"), "\\cT{f_s} > \\cT{2W}, \\qquad \\cT{T_s} < \\dfrac{1}{\\cT{2W}}"],
-        ["Substitute", "x = 5\\cos(2\\pi \\cdot \\cT{1200}t)", "\\quad +\\ 2\\cos(2\\pi \\cdot \\cT{900}t) + 2\\cos(2\\pi \\cdot \\cT{1500}t)"],
+        ["Substitute", T("Each side wave has the height $4 \\times \\tfrac{1}{2} = 2$ V:"), "x = 5\\cos(2\\pi \\cdot \\cT{1200}t)", "\\quad +\\ 2\\cos(2\\pi \\cdot \\cT{900}t) + 2\\cos(2\\pi \\cdot \\cT{1500}t)"],
         ["Calculate", "\\cT{2W} = 2 \\times 1500\\ \\text{Hz}, \\quad \\dfrac{1}{3000\\ \\text{Hz}} = 333\\ \\text{µs}"],
         ["ans", T("3 kHz and 333 µs. $W$ is the upper sideband, not the carrier.")],
       ], [
@@ -461,14 +462,14 @@
       ], plot({ x: [0, 21], y: [-6.5, 10.5], xticks: [0, 10, 20], yticks: [[-5, "−5"], 0, 5], xlabel: "$t$ (ms)", ylabel: "$x(t)$ (V)", pad: { l: 44, r: 88, t: 34, b: 42 }, curves: [{ f: (t) => 5 * sin(0.1 * PI * t), cls: "s0" }, { f: (t) => 5 * 0.1 * PI * t, x: [-1, 3.6], cls: "s2 pl-dash" }], labels: [[4.4, 6.7, "steepest at 0 V", "l", "c2"]] }), { gap: 17 }),
 
       concept(P4, "Holding makes high frequencies smaller", [
-        T("The hold circuit makes a pulse of the width $\\tau$ from each impulse. The spectrum of a rectangular pulse has the shape $\\sinc(f\\tau)$, so the signal gets this gain:"),
+        T("The hold circuit makes a pulse of the width $\\tau$ from each impulse. Its spectrum has the shape $\\sinc(f\\tau)$, so the signal gets this gain:"),
         KEY("\\cH{\\text{gain}} = \\sinc(\\cT{f\\tau}) = \\dfrac{\\sin(\\pi\\cT{f\\tau})}{\\pi\\cT{f\\tau}}"),
-        DEF([
-          ["short", 1, "Short pulses, for example $\\tau = T_s/4$", "The gain is almost 1 for the whole signal."],
-          ["long", 1, "The full time, $\\tau = T_s$", "At $f_s/2$, it is $\\sinc(0.5) = 0.637$, or −3.9 dB."],
-        ], { gap: 12 }),
-        T("This is the <b>aperture effect</b>. An <b>equalizer</b>, a filter with the opposite gain, corrects it."),
-      ], plot({ h: 400, x: [0, 1.08], y: [0, 1.35], xticks: [[0.5, "$f_s/2$"], [1, "$f_s$"]], yticks: [[1, "1"]], grid: false, xlabel: "$f$", ylabel: "gain", pad: { l: 34, r: 50, t: 34, b: 42 }, curves: [{ f: (f) => sinc(f / 4), cls: "s1" }, { f: (f) => sinc(f), cls: "s2" }], vlines: [[0.5, "sd pl-dash"]], dots: [[0.5, sinc(0.5), "f2 s2"]], labels: [[0.54, 0.7, "0.637", "bl", "c2"], [0.62, 1.0, "$\\tau = T_s/4$", "bl", "c1"], [0.72, 0.42, "$\\tau = T_s$", "bl", "c2"]] })),
+        FL([
+          ["Full time", T("$\\tau = T_s$. At the highest signal frequency $f = f_s/2$, and with $f_sT_s = 1$:"), "\\cT{f\\tau} = \\tfrac{1}{2}\\,\\cT{f_sT_s} = \\tfrac{1}{2}", "\\cH{\\text{gain}} = \\dfrac{\\sin(\\pi/2)}{\\pi/2} = \\dfrac{1}{1.571} = \\cH{0.637}"],
+          ["In dB", "20\\log_{10}0.637 = \\cH{-3.9}\\ \\text{dB}"],
+          ["Short", T("$\\tau = T_s/4$, so $f\\tau = \\tfrac{1}{8}$. The gain is almost 1:"), "\\cH{\\text{gain}} = \\dfrac{\\sin(\\pi/8)}{\\pi/8} = \\dfrac{0.383}{0.393} = \\cH{0.974}"],
+        ], { labelw: 100, gap: 6, frag: false }), SP(4),
+      ], [plot({ h: 380, x: [0, 1.08], y: [0, 1.35], xticks: [[0.5, "$f_s/2$"], [1, "$f_s$"]], yticks: [[1, "1"]], grid: false, xlabel: "$f$", ylabel: "gain", pad: { l: 34, r: 50, t: 34, b: 42 }, curves: [{ f: (f) => sinc(f / 4), cls: "s1" }, { f: (f) => sinc(f), cls: "s2" }], vlines: [[0.5, "sd pl-dash"]], dots: [[0.5, sinc(0.5), "f2 s2"], [0.5, sinc(0.125), "f1 s1"]], labels: [[0.54, 0.66, "0.637", "bl", "c2"], [0.48, 1.02, "0.974", "br", "c1"], [0.62, 1.0, "$\\tau = T_s/4$", "bl", "c1"], [0.72, 0.42, "$\\tau = T_s$", "bl", "c2"]] }), T("This is the <b>aperture effect</b>. An <b>equalizer</b> has the opposite gain and corrects it.")]),
 
       example(P4, "Example: the output of a telephone converter", "A digital-to-analog converter (DAC) holds each sample for the full $T_s$. Speech ends at <b class='c1'>3.4 kHz</b>, and $f_s$ is <b class='c1'>8 kHz</b>.", "the gain at 1 and 3.4 kHz", [
         ["Variables", T("$\\tau = T_s = 1/f_s$, so $f\\tau = f/f_s$")],
@@ -659,7 +660,7 @@
         DEF([
           ["A", 2, "A-law: Thailand and Europe", "The telephone networks here use this curve."],
           ["μ", 1, "μ-law: North America and Japan", "This curve is almost the same."],
-          ["1%", 3, "A quiet sample, $x = 0.01$, with 8 bits", "128 of the 256 steps are for positive values. Without a compressor, the sample reaches $0.01 \\times 128 = 1.3$ steps. The A-law gives $y = 0.16$: $0.16 \\times 128 = 20$ steps."],
+          ["1%", 3, "A quiet sample, $x = 0.01$, with 8 bits", "128 of the 256 steps are for positive values. Without a compressor, the sample reaches $0.01 \\times 128 = 1.3$ steps. The curve of the A-law shows $y = 0.16$: $0.16 \\times 128 = 20$ steps."],
         ], { gap: 12 }),
       ], [plot({ h: 400, x: [0, 1], y: [0, 1.25], xaxis: "bottom", xticks: [0, 0.5, 1], yticks: [[0, "0"], [0.16, "0.16"], [0.5, "0.5"], [1, "1"]], xlabel: "$x$", ylabel: "$y$", pad: { l: 62, r: 50, t: 34, b: 42 }, curves: [{ f: (x) => x, n: 2, cls: "sd pl-dash" }, { f: (x) => muLaw(x, 255), cls: "s1", n: 1600 }, { f: aLaw, cls: "s2", n: 1600 }], dots: [[0.01, aLaw(0.01), "f2 s2"]], labels: [[0.22, 1.09, "μ-law and A-law", "l", "c2"], [0.52, 0.36, "no compressor", "l", "dim"]] }), T("Both laws are in the standard G.711: 8000 Sa/s with 8 bits, or 64 kb/s.")]),
 

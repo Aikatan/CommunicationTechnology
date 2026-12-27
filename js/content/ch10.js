@@ -342,17 +342,29 @@
         ["ans", T("−71.6 dBm, with 35.4 dB of margin")],
       ], [budget([["$P_t$", 37], ["$L_t$", -3], ["$G_t$", 8], ["$L_{fs}$", -110.6], ["$L_o$", -12], ["$G_r$", 10], ["$L_r$", -1]], { x: [-125, 50], ticks: [-100, -50, 0], rowh: 41, lw: 64, rw: 96, min: -107, minAt: "r", minRow: 2 })], { gap: 6, show: [[0, 5]] }),
 
-      concept(P3, "From the margin to the longest distance", [
-        T("The link of the slide before must have a margin of 20 dB. How far away may the switch be?"),
+      concept(P3, "From the margin to the largest path loss", [
+        T("The link of the slide before must have a margin of 20 dB. How large may the path loss be?"),
         FL([
           ["Needed", "\\cR{P_r} = \\cH{P_{\\min}} + \\cR{M} = -107 + 20 = \\cR{-87}\\ \\text{dBm}"],
-          ["Turn", T("In the budget, bring $L_{fs}$ to the left side and $P_r$ to the right side. This is the largest path loss:"), "L_{\\max} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_o + \\cH{G_r} - \\cH{L_r} - \\cR{P_r}"],
-          ["Loss", "L_{\\max} = 37 - 3 + 8 - 12 + 10 - 1 + 87 = 126\\ \\text{dB}"],
-          ["Path loss", T("In the equation of the path loss, only $d$ is unknown:"), "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}", "20\\log_{10}\\cT{d} = 126 - 32.44 - 53.06 = 40.5"],
-          ["Distance", "\\log_{10}\\cT{d} = 40.5/20 = 2.025", "\\cT{d} = 10^{\\,2.025} = \\cT{106}\\ \\text{km}"],
-        ], { labelw: 104, gap: 11, frag: false }),
+          ["Budget", "\\cR{P_r} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}"],
+          ["Add $L_{fs}$", T("Add it on both sides. It leaves the right side:"), "\\cR{P_r} + L_{fs} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_o + \\cH{G_r} - \\cH{L_r}"],
+          ["Subtract $P_r$", T("Now $L_{fs}$ stands alone. This is the largest path loss:"), "L_{\\max} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} - L_o + \\cH{G_r} - \\cH{L_r} - \\cR{P_r}"],
+          ["Insert", "37 - 3 + 8 - 12 + 10 - 1 = 39\\ \\text{dBm}", "L_{\\max} = 39 - (-87) = 39 + 87 = 126\\ \\text{dB}"],
+        ], { labelw: 124, gap: 11, frag: false }), SP(3),
+      ], [plot({ h: 380, x: [0, 2], y: [-134, 84], xaxis: "bottom", xticks: [], yticks: [[-107, "−107"], [-87, "−87"], [39, "39"]], grid: false, ylabel: "dBm", pad: { l: 62, r: 20, t: 34, b: 14 }, curves: [flat(39, 0, 2, "s2"), flat(-87, 0, 2, "s3"), flat(-107, 0, 2, "s5 pl-dash")], rises: [[0.95, -87, 39, 0, "$L_{\\max}$ = 126 dB"], [1.5, -107, -87, 3, "20 dB"]], labels: [[0.1, 42, "without the path loss", "bl", "c2"], [0.1, -84, "needed", "bl", "c3"], [0.1, -110, "$P_{\\min}$", "tl", "c5"]] }),
+        T("Between 39 dBm and −87 dBm, the path may take 126 dB.")]),
+
+      concept(P3, "From the path loss to the longest distance", [
+        T("The path loss may be 126 dB at 450 MHz. How far away may the switch be?"),
+        FL([
+          ["Equation", "L_{fs} = 32.44 + 20\\log_{10}\\cT{d} + 20\\log_{10}\\cT{f}"],
+          ["Turn", T("Only $d$ is unknown. Subtract the two other terms:"), "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}"],
+          ["Insert", T("$20\\log_{10}450 = 53.06$:"), "20\\log_{10}\\cT{d} = 126 - 32.44 - 53.06 = 40.5"],
+          ["Divide", "\\log_{10}\\cT{d} = 40.5/20 = 2.025"],
+          ["Distance", T("The opposite of $\\log_{10}$ is a power of 10:"), "\\cT{d} = 10^{\\,2.025} = \\cT{106}\\ \\text{km}"],
+        ], { labelw: 104, gap: 14, frag: false }),
       ], [plot({ h: 330, x: [0, 2.6], y: [80, 140], xaxis: "bottom", xticks: [[0, "1"], [1, "10"], [2, "100"]], yticks: [100, [126, "126"]], xlabel: "$d$ (km)", ylabel: "$L_{fs}$ (dB), 450 MHz", pad: { l: 62, r: 90, t: 34, b: 42 }, curves: [{ f: (x) => fspl(450, Math.pow(10, x)), cls: "s2" }], hlines: [[126, "s5 pl-dash"]], dots: [[2.025, 126, "f3 s3"]], labels: [[2.0, 128, "106 km", "br", "c3"]] }),
-        T("Subtracting −87 is the same as adding 87."), T("The power is enough for 106 km. But the curve of the earth ends most links earlier. Part 5 calculates this limit.")]),
+        T("The power is enough for 106 km. But the curve of the earth ends most links earlier. Part 5 calculates this limit.")]),
 
       example(P3, "Example: the longest distance of a camera link", "A camera of a solar farm sends at <b class='c1'>5.8 GHz</b> with <b class='c2'>15 dBm</b>. Both antennas have <b class='c2'>16 dBi</b>, and each cable loses <b>1 dB</b>. $P_{\\min}$ = <b>−85 dBm</b>, and the margin must be <b>20 dB</b>.", "the longest $d$", [
         ["Needed", "\\cR{P_r} = \\cH{P_{\\min}} + \\cR{M} = -85 + 20 = \\cR{-65}\\ \\text{dBm}"],
@@ -372,15 +384,15 @@
         ], { full: true, widths: [250, 250, 280, 340] }),
         T("Choose a better antenna when the stations are fixed. Choose more power when an antenna must serve all sides and has mains power. Choose a repeater when an obstacle blocks the path.")] },
 
-      solved(P3, "Example: the water level of a dam", "A sensor measures the water level of a dam. It sends 20 mW at 433 MHz with an antenna of 2 dBi. The control room is 7 km away and has an antenna of 8 dBi, a cable with 2 dB of loss and a receiver that needs −118 dBm. The concrete wall around the sensor costs 15 dB. Find the received power and the margin. Is the margin still 15 dB at a control room 28 km away?", [
+      solved(P3, "Example: the water level of a dam", "A sensor at a dam sends 20 mW at 433 MHz with an antenna of 2 dBi. A concrete wall costs 15 dB. The control room, 7 km away, has an antenna of 8 dBi, 2 dB of cable loss and a receiver that needs −118 dBm. Find the received power and the margin. Is the margin still 15 dB at 28 km?", [
         ["Variables", "\\cH{P_t} = 10\\log_{10}20 = \\cH{13.0}\\ \\text{dBm}"],
         ["Path loss", "L_{fs} = 32.44 + 52.73 + 16.90 = 102.1\\ \\text{dB}"],
         ["Received", "\\cR{P_r} = \\cH{P_t} + \\cH{G_t} - L_{fs} - L_o + \\cH{G_r} - \\cH{L_r}", "\\cR{P_r} = 13 + 2 - 102.1 - 15 + 8 - 2 = \\cR{-96.1}"],
         ["Margin", "\\cR{M} = -96.1 - (-118) = \\cR{21.9}\\ \\text{dB}"],
-        ["28 km", T("Four times the distance costs $6 + 6 = 12$ dB:"), "\\cR{M} = 21.9 - 12 = \\cR{9.9}\\ \\text{dB}, \\;\\text{less than 15 dB}"],
+        ["28 km", T("4 times the distance costs $20\\log_{10}4 = 12$ dB:"), "\\cR{M} = 21.9 - 12 = \\cR{9.9}\\ \\text{dB}, \\;\\text{less than 15 dB}"],
         ["ans", T("−96.1 dBm and 21.9 dB. At 28 km: no.")],
       ], DRAW(W("twoRoofs", { w: FW, h: 341, kind: "far", d: "7 km", n1: "dam", n2: "control room" }),
-        budget([["$P_t$", 13], ["$G_t$", 2], ["$L_{fs}$", -102.1], ["$L_o$", -15], ["$G_r$", 8], ["$L_r$", -2]], { x: [-130, 40], ticks: [-100, -50, 0], rowh: 43, lw: 64, rw: 96, min: -118, minAt: "r", minRow: 1 }), { step: 4 }), { gap: 4 }),
+        budget([["$P_t$", 13], ["$G_t$", 2], ["$L_{fs}$", -102.1], ["$L_o$", -15], ["$G_r$", 8], ["$L_r$", -2]], { x: [-130, 40], ticks: [-100, -50, 0], rowh: 43, lw: 64, rw: 96, min: -118, minAt: "r", minRow: 1 }), { step: 4 }), { gap: 7 }),
 
       inClass(2, 1, 2, practice(P3, "Practice: a drone near a power station", "The pilot of a drone near a power station sends 100 mW at 2.4 GHz with an antenna of 0 dBi. A security receiver with an antenna of 12 dBi points at the pilot and measures −70 dBm. The path is clear. How far away is the pilot? What would the receiver measure from 5 km?", [
         ["Variables", "\\cH{P_t} = 10\\log_{10}100 = 20\\ \\text{dBm}"],
@@ -390,14 +402,14 @@
         ["ans", T("1.25 km. From 5 km: −82 dBm")],
       ], W("twoRoofs", { w: FW, h: 180, kind: "far", d: "?", n1: "receiver", n2: "pilot", note: "−70 dBm" }), { gap: 6 })),
 
-      inClass(2, 2, 2, practice(P3, "Practice: a remote switch that fails in the rain", "The radio of a remote switch has a margin of only 4 dB, but it needs 15 dB. The switch runs on a battery and has a rod antenna with 2 dBi. The substation serves 12 switches. An engineer can (a) send four times the power, (b) put a Yagi with 12 dBi on the switch, or (c) mount the radio beside its antenna and remove 3 dB of cable. Choose, and give reasons.", [
+      inClass(2, 2, 2, practice(P3, "Practice: a remote switch that fails in the rain", "The radio of a remote switch has a margin of 4 dB, but it needs 15 dB. It runs on a battery and has a rod antenna with 2 dBi. An engineer can (a) send four times the power, (b) use a Yagi with 12 dBi, or (c) remove 3 dB of cable loss. Choose, and give reasons.", [
         ["Needed", "15 - 4 = 11\\ \\text{dB more}"],
         ["(a)", T("$10\\log_{10}4 = 6$ dB, in one direction, and it empties the battery")],
         ["(b)", T("$12 - 2 = 10$ dB, in both directions")],
         ["(c)", T("3 dB, in both directions")],
         ["Margin", T("(b) and (c) together:"), "4 + 10 + 3 = \\cR{17}\\ \\text{dB}, \\;\\text{more than 15 dB}"],
         ["ans", T("(b) and (c): 17 dB in both directions, without more energy")],
-      ], W("propScene", { kind: "switch", w: FW, h: 170, rod: true }), { gap: 4 })),
+      ], W("propScene", { kind: "switch", w: FW, h: 170, rod: true }), { gap: 9 })),
 
       /* ---------------- 4. Ground wave and sky wave ---------------- */
       divider(P4, { x: [0, 10], y: [0, 6.4], xaxis: "bottom", yaxisLine: false, curves: [{ f: (x) => 1.3 - 0.052 * (x - 5) ** 2, cls: "sd", fill: "fd", n: 200 }, { f: () => 6, cls: "s4 pl-thin", fill: "f4", base: 5.2, n: 2 }, { f: (x) => 5.2 - 1.09 * abs(x - 5), x: [1, 9], cls: "s2", n: 401 }, { f: (x) => 1.65 - 0.052 * (x - 5) ** 2 + 0.1 * sin(9 * x), x: [1.2, 4.6], cls: "s1 pl-thin", n: 400 }] }),
@@ -484,16 +496,26 @@
         T("Four times the height gives only two times the distance. This is the horizon for light, which goes almost straight."),
       ], plot({ h: 400, x: [0, 450], y: [0, 84], xaxis: "bottom", xticks: [[0, "0"], [100, "100"], [400, "400"]], yticks: [[35.7, "35.7"], [71.4, "71.4"]], xlabel: "$h$ (m)", ylabel: "$d$ (km)", pad: { l: 66, r: 84, t: 34, b: 42 }, curves: [{ f: (x) => 3.57 * sqrt(x), cls: "s1", n: 600 }], dots: [[100, 35.7, "f1 s1"], [400, 71.4, "f1 s1"]] })),
 
-      concept(P5, "The air bends the radio wave", [
-        T("The air near the ground is dense, and a wave is a little slower there. So the ray bends down and reaches farther. Example: 100 km of path"),
+      concept(P5, "The air bends the radio wave (1): the ray falls too", [
+        T("The air near the ground is dense, and a wave is a little slower there. So the ray bends down and reaches farther than light. Example: a path of 100 km"),
         FL([
-          ["Ground", T("From $d^2 = 2Rh$: over 100 km, the earth falls by"), "\\cT{h} = \\dfrac{\\cT{d}^2}{2R} = \\dfrac{100^2}{2 \\times 6370} = 0.785\\ \\text{km} = \\cT{785}\\ \\text{m}"],
-          ["Ray", T("The ray falls by about one quarter of this:"), "785/4 = \\cT{196}\\ \\text{m}"],
-          ["Between", T("The difference is three quarters of 785 m:"), "785 - 196 = \\cT{589}\\ \\text{m}"],
-          ["Radius", T("An earth with $\\tfrac{4}{3}$ of the radius falls by 589 m too. So use a straight ray and $\\tfrac{4}{3} \\times 6370 = 8493$ km.")],
-        ], { labelw: 98, gap: 6, frag: false }),
-        KEY("\\cT{d} = \\sqrt{2 \\times 8493 \\times \\cT{h}/1000} = 4.12\\sqrt{\\cT{h}}\\ \\text{km}, \\quad \\cT{h}\\ \\text{in m}", { tone: "ans" }),
-      ], [W("bend", { kind: "real", w: FW, h: 196 }), W("bend", { kind: "model", w: FW, h: 172 }), T("The height of the ray above the ground is the same in both figures. Use 4.12 for radio on the earth.")]),
+          ["Ground", T("From $d^2 = 2Rh$, the earth falls by"), "\\cT{h} = \\dfrac{\\cT{d}^2}{2R} = \\dfrac{100^2}{2 \\times 6370} = 0.785\\ \\text{km} = \\cT{785}\\ \\text{m}"],
+          ["Ray", T("In normal air, the ray has 4 times the radius of the earth. So it falls by only one quarter of this:"), "785/4 = \\cT{196}\\ \\text{m}"],
+          ["Between", T("The ground falls away from the ray by"), "785 - 196 = \\cT{589}\\ \\text{m}"],
+        ], { labelw: 98, gap: 12, frag: false }),
+        T("For a straight ray, the difference would be the full 785 m. So a bent ray can follow the earth for longer."),
+      ], [W("bend", { kind: "real", w: FW, h: 210 }), T("The bending is drawn much larger than it is: 196 m on a path of 100 km.")]),
+
+      concept(P5, "The air bends the radio wave (2): a larger earth", [
+        T("Straight rays are easier to draw and to calculate. So keep the ray straight, and choose a larger earth that falls by the same 589 m."),
+        FL([
+          ["Radius", T("From $h = d^2/(2R)$, turned to $R$, with $h = 0.589$ km:"), "R = \\dfrac{\\cT{d}^2}{2\\cT{h}} = \\dfrac{100^2}{2 \\times 0.589} = 8490\\ \\text{km}"],
+          ["Compare", T("With the real radius:"), "8490/6370 = 1.33 = \\tfrac{4}{3}"],
+          ["Horizon", T("$h$ in metres, and $\\tfrac{4}{3} \\times 6370 = 8493$ km:"), "\\cT{d} = \\sqrt{2 \\times 8493 \\times \\cT{h}/1000} = \\sqrt{16.99\\,\\cT{h}}"],
+        ], { labelw: 98, gap: 10, frag: false }),
+        KEY("\\cT{d} = 4.12\\sqrt{\\cT{h}}\\ \\text{km}, \\qquad \\cT{h}\\ \\text{in m} \\qquad \\text{(radio)}", { tone: "ans" }),
+        T("A mast of 100 m: $4.12 \\times 10 = 41.2$ km for radio, but only 35.7 km for light."),
+      ], [W("bend", { kind: "real", w: FW, h: 196 }), W("bend", { kind: "model", w: FW, h: 172 }), T("The height of the ray above the ground is the same in both figures.")]),
 
       { kind: "visual", part: P5, title: "Two antennas see farther",
         blocks: [
@@ -518,11 +540,19 @@
         ["ans", T("36 m is too low. The mast must be at least 49.4 m high.")],
       ], [plot({ h: 310, x: [0, 70], y: [20, 52], xaxis: "bottom", xticks: [[36, "36"], [49.4, "49.4"]], yticks: [[37.7, "37.7"], [42, "42"]], xlabel: "$h_1$ (m)", ylabel: "$d$ (km)", pad: { l: 66, r: 92, t: 34, b: 42 }, curves: [{ f: (x) => 4.12 * (sqrt(x) + sqrt(10)), x: [3, 70], cls: "s1" }], dots: [[36, 37.75, "f1 s1"], [49.4, 42, "f3 s3"]] })], { gap: 12, show: [[0, 4]] }),
 
-      solved(P5, "Example: the power or the horizon?", "A drone at a height of 120 m sends video to a pilot at 2 m. The path loss may be 102 dB at 2.4 GHz. In another system, a substation with an antenna at 40 m talks to a remote switch with an antenna at 10 m, and the path loss may be 134 dB at 450 MHz. What ends the range of each system, the power or the horizon? What should the company improve in each case?", [
-        ["Drone", rule("20\\log_{10}d = L_{\\max} - 32.44 - 20\\log_{10}f"), "20\\log_{10}\\cT{d} = 102 - 32.44 - 67.60 = 1.96", "\\text{power: } \\cT{d} = 10^{\\,1.96/20} = \\cT{1.25}\\ \\text{km}", "\\text{horizon: } 4.12\\,(\\surd120 + \\surd2) = 51\\ \\text{km}"],
-        ["Switch", "20\\log_{10}\\cT{d} = 134 - 32.44 - 53.06 = 48.5", "\\text{power: } \\cT{d} = 10^{\\,48.5/20} = 266\\ \\text{km}", "\\text{horizon: } 4.12\\,(\\surd40 + \\surd10) = \\cT{39}\\ \\text{km}"],
-        ["ans", T("Drone: the power, so more gain. Switch: the horizon, so a higher mast.")],
-      ], [W("horizonTowers", { w: FW, h: 140, ha: 82, hb: 14, x0: 84, x1: 60, top: 40, a: "120 m", b: "2 m" }), W("horizonTowers", { w: FW, h: 140, ha: 66, hb: 30, x0: 84, x1: 70, top: 40, a: "40 m", b: "10 m" }), T("The smaller one of the two distances ends the range.")], { gap: 3 }),
+      example(P5, "Example: the power or the horizon? (1): a drone", "A drone at a height of <b class='c1'>120 m</b> sends video to a pilot at <b class='c1'>2 m</b>. The path loss may be <b>102 dB</b> at <b class='c1'>2.4 GHz</b>.", "what ends the range?", [
+        ["Equation", "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}"],
+        ["Power", "20\\log_{10}\\cT{d} = 102 - 32.44 - 67.60 = 1.96", "\\log_{10}\\cT{d} = 1.96/20 = 0.098", "\\cT{d} = 10^{\\,0.098} = \\cT{1.25}\\ \\text{km}"],
+        ["Horizon", "\\cT{d} = 4.12\\,(\\surd120 + \\surd2) = 4.12\\,(10.95 + 1.41)", "\\cT{d} = \\cT{51}\\ \\text{km}"],
+        ["ans", T("The power, at 1.25 km. An antenna with more gain helps. A higher flight does not.")],
+      ], [W("horizonTowers", { w: FW, h: 190, ha: 110, hb: 16, x0: 84, x1: 60, top: 50, a: "120 m", b: "2 m" }), T("The smaller one of the two distances ends the range.")], { gap: 13 }),
+
+      example(P5, "Example: the power or the horizon? (2): a remote switch", "A substation with an antenna at <b class='c1'>40 m</b> talks to a remote switch with an antenna at <b class='c1'>10 m</b>. The path loss may be <b>134 dB</b> at <b class='c1'>450 MHz</b>.", "what ends the range?", [
+        ["Equation", "20\\log_{10}\\cT{d} = L_{\\max} - 32.44 - 20\\log_{10}\\cT{f}"],
+        ["Power", "20\\log_{10}\\cT{d} = 134 - 32.44 - 53.06 = 48.5", "\\log_{10}\\cT{d} = 48.5/20 = 2.425", "\\cT{d} = 10^{\\,2.425} = \\cT{266}\\ \\text{km}"],
+        ["Horizon", "\\cT{d} = 4.12\\,(\\surd40 + \\surd10) = 4.12\\,(6.32 + 3.16)", "\\cT{d} = \\cT{39}\\ \\text{km}"],
+        ["ans", T("The horizon, at 39 km. A higher mast helps. More power does not.")],
+      ], [W("horizonTowers", { w: FW, h: 190, ha: 90, hb: 40, x0: 84, x1: 70, top: 50, a: "40 m", b: "10 m" }), T("Low frequencies lose less on the path. So here the earth is the limit, not the power.")], { gap: 13 }),
 
       inClass(3, 1, 2, practice(P5, "Practice: a radio channel for two ships", "A coast station measures the ionosphere. It sends a pulse of 5 MHz straight up, and the echo comes back after 2 ms. A pulse of 7 MHz does not come back. How high is the layer? The station has channels at 4 MHz and at 12 MHz. Which channel suits a ship 100 km away, and which one suits a ship 2000 km away? The ground wave reaches neither ship.", [
         ["Height", T("The pulse goes up and down, so divide by 2:"), "h = \\dfrac{c\\,t}{2} = \\dfrac{3 \\times 10^8 \\times 0.002}{2} = \\cT{300}\\ \\text{km}"],
@@ -554,31 +584,42 @@
       (() => {
         const row = (x, name) => mini(130, { x: [0, 2.4], y: [-2.1, 2.9], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => 0.8 * cos(TAU * (t - x)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) + 0.8 * cos(TAU * (t - x)), cls: "s3" }], labels: name ? [[0.05, 3.05, name, "tl"]] : [] });
         return concept(P6, "A second path brings a second wave", DEF([
-          ["$\\lambda$", 4, "33 cm longer, one wavelength: they add", "This is one full turn. A peak meets a peak: $1 + 0.8 = 1.8$. The name is constructive interference."],
+          ["$\\lambda$", 4, "33 cm longer, one wavelength: they add", "One full turn. A peak meets a peak: $1 + 0.8 = 1.8$<br>(constructive interference)."],
           ["$\\lambda/4$", 4, "8 cm longer, a quarter: in between", "A quarter of a turn is a right angle: $\\surd(1^2 + 0.8^2) = 1.28$."],
-          ["$\\lambda/2$", 4, "17 cm longer, half a wavelength: they cancel", "This is half a turn. A peak meets a valley: $1 - 0.8 = 0.2$. The name is destructive interference."],
+          ["$\\lambda/2$", 4, "17 cm longer, half a wavelength: they cancel", "Half a turn. A peak meets a valley: $1 - 0.8 = 0.2$<br>(destructive interference)."],
         ], { rowh: 118, gap: 12 }), [row(1, "<span class='c1'>direct</span>, <span class='c4'>second</span>, <span class='c3'>sum</span>"), row(0.25), row(0.5)],
-        { top: [T("Chapter 2 adds two waves of the same frequency. In a radio link, the second wave comes over a wall, the ground or water. The <b>path difference</b> $\\Delta\\ell$ decides. Example: 900 MHz, $\\lambda = 3 \\times 10^8/(9 \\times 10^8) = 0.333$ m, and the second wave has 80% of the amplitude:")],
+        { top: [T("A second wave comes over a wall, the ground or water. The <b>path difference</b> $\\Delta\\ell$ decides what it does. Example: 900 MHz, so $\\lambda = 3 \\times 10^8/(9 \\times 10^8) = 0.333$ m. The second wave has 80% of the amplitude.")],
           bottom: [T("Each wavelength of path difference is one full turn: $\\Delta\\phi = 360^\\circ \\times \\Delta\\ell/\\lambda$.")] });
       })(),
 
       concept(P6, "A reflection turns the wave upside down", [
         DEF([
-          ["1", 0, "Metal allows no electric field along its surface", "Metal is a conductor. A field along it moves the electrons until the field is gone."],
+          ["1", 0, "Metal allows no electric field along its surface", "Metal is a conductor. A field along it moves the electrons, until their own field cancels it."],
           ["2", 4, "So the reflected wave has the opposite sign", "Only then is the sum at the surface zero: $+1 - 1 = 0$."],
           ["3", 3, "The opposite sign is half a turn more", "Water and flat ground do the same when the wave arrives at a small angle."],
-        ], { gap: 6 }),
-        KEY("\\text{turns} = \\dfrac{\\Delta\\ell}{\\cT{\\lambda}} + 0.5 \\qquad \\text{(metal, water, flat ground)}", { tone: "ans" }),
-        FL([
-          ["33 cm", T("$1 + 0.5 = 1.5$ turns. Half a turn is left: they cancel.")],
-          ["17 cm", T("$0.5 + 0.5 = 1$ turn: they add.")],
-        ], { labelw: 92, gap: 8, frag: false }),
-        T("A metal wall exchanges the two cases of the slide before."),
+        ], { gap: 12 }),
+        T("So a reflected wave gets half a turn at the wall, before the path difference is counted."),
       ], [
         plot({ h: 330, x: [-2, 0.3], y: [-2, 2.2], xaxis: "zero", xticks: [], yticks: [], yaxisLine: false, grid: false, xlabel: "", pad: { l: 10, r: 20, t: 14, b: 14 },
           curves: [{ f: () => 1.8, x: [0, 0.16], n: 2, cls: "sd pl-thin", fill: "fd", base: -1.8 }, { f: (x) => cos(TAU * x - 1.05), x: [-2, 0], cls: "s1", n: 500 }, { f: (x) => -cos(TAU * x + 1.05), x: [-2, 0], cls: "s4", n: 500 }, { f: (x) => cos(TAU * x - 1.05) - cos(TAU * x + 1.05), x: [-2, 0], cls: "s3 pl-dash", n: 500 }], dots: [[0, 0.5, "f1 s1"], [0, -0.5, "f4 s4"], [0, 0, "f3 s3"]], labels: [[0.08, 1.85, "metal", "b", "dim"]] }),
         T("One moment in time: <span class='c1'>the wave to the wall</span>, <span class='c4'>the reflected wave</span> and <span class='c3'>their sum</span>. At the wall, the sum is always 0."),
       ]),
+
+      (() => {
+        const row = (x, name) => mini(168, { x: [0, 2.4], y: [-2.1, 3.1], curves: [{ f: (t) => cos(TAU * t), cls: "s1 pl-thin" }, { f: (t) => -0.8 * cos(TAU * (t - x)), cls: "s4 pl-thin" }, { f: (t) => cos(TAU * t) - 0.8 * cos(TAU * (t - x)), cls: "s3" }], labels: [[0.05, 3.25, name, "tl"]] });
+        return concept(P6, "Count the turns after a reflection", [
+          T("Each wavelength of path difference is one turn. A reflection on metal, water or flat ground adds half a turn:"),
+          KEY("\\text{turns} = \\dfrac{\\Delta\\ell}{\\cT{\\lambda}} + 0.5", { tone: "ans" }),
+          T("900 MHz with $\\lambda = 33.3$ cm, as on the slides before, but now over a metal wall:"),
+          FL([
+            ["33.3 cm", T("One wavelength more. Half a turn is left over:"), "33.3/33.3 + 0.5 = 1.5\\ \\text{turns}", "1 - 0.8 = 0.2, \\;\\text{the waves cancel}"],
+            ["16.7 cm", T("Half a wavelength more. Nothing is left over:"), "16.7/33.3 + 0.5 = 1\\ \\text{turn}", "1 + 0.8 = 1.8, \\;\\text{the waves add}"],
+          ], { labelw: 104, gap: 12, frag: false }),
+          T("Full turns do not count. The metal wall exchanges the two cases."),
+        ], [
+          row(1, "33.3 cm: <span class='c1'>direct</span>, <span class='c4'>reflected</span>, <span class='c3'>sum</span>"), row(0.5, "16.7 cm: <span class='c1'>direct</span>, <span class='c4'>reflected</span>, <span class='c3'>sum</span>"),
+        ]);
+      })(),
 
       { kind: "visual", part: P6, title: "The sum against the path difference",
         blocks: [
@@ -663,12 +704,12 @@
           ["Root", T("Multiply by $d_1d_2$, divide by $d_1 + d_2$, and take the root:")],
         ], { labelw: 128, frag: false, gap: 12 }),
         KEY("\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\,\\cT{d_1}\\,\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}", { tone: "ans" }),
-        T("All lengths are in metres. A lower frequency has a longer wave and needs a wider zone."),
+        T("All lengths are in metres. With $f$ in GHz, $\\lambda = 3 \\times 10^8/(f \\times 10^9) = 0.3/f$. A lower frequency has a longer wave and needs a wider zone."),
       ], [T("In the middle of a link of 10 km:"), M("\\dfrac{\\cT{d_1d_2}}{\\cT{d_1 + d_2}} = \\dfrac{5000 \\times 5000}{10\\,000} = 2500\\ \\text{m}", { style: { paddingLeft: "0" } }),
         DEF([
-          ["0.45", 1, "GHz, $\\lambda = 0.667$ m", "$r_1 = \\surd(0.667 \\times 2500) = 41$ m"],
-          ["2.4", 1, "GHz, $\\lambda = 0.125$ m", "$r_1 = \\surd(0.125 \\times 2500) = 17.7$ m"],
-          ["5.8", 1, "GHz, $\\lambda = 0.0517$ m", "$r_1 = \\surd(0.0517 \\times 2500) = 11$ m"],
+          ["0.45", 1, "GHz, $\\lambda = 0.3/0.45 = 0.667$ m", "$r_1 = \\surd(0.667 \\times 2500) = 41$ m"],
+          ["2.4", 1, "GHz, $\\lambda = 0.3/2.4 = 0.125$ m", "$r_1 = \\surd(0.125 \\times 2500) = 17.7$ m"],
+          ["5.8", 1, "GHz, $\\lambda = 0.3/5.8 = 0.0517$ m", "$r_1 = \\surd(0.0517 \\times 2500) = 11$ m"],
         ], { gap: 10 }), W("fresnelZone", { w: FW, h: 170, b: 66, at: 0.5 })]),
 
       concept(P7, "Keep 60% of the zone free", DEF([
@@ -686,7 +727,7 @@
         ] },
 
       example(P7, "Example: a water tank under a link", "Two antennas at <b class='c1'>28 m</b> are <b class='c1'>6 km</b> apart. A water tank of <b class='c1'>21 m</b> stands <b class='c1'>2 km</b> from one of them. The link can use <b class='c1'>5.8 GHz</b> or <b class='c1'>2.4 GHz</b>.", "is the 60% rule met?", [
-        ["Variables", T("Clearance: $28 - 21 = 7$ m"), "\\cT{d_1d_2} = 2000 \\times 4000 = 8 \\times 10^6\\ \\text{m}^2"],
+        ["Variables", T("Clearance: $28 - 21 = 7$ m"), "\\cT{\\lambda} = 0.3/5.8 = 0.0517\\ \\text{m}, \\quad 0.3/2.4 = 0.125\\ \\text{m}", "\\cT{d_1d_2} = 2000 \\times 4000 = 8 \\times 10^6\\ \\text{m}^2"],
         ["Equation", "\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\cT{d_1}\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}, \\qquad \\text{clearance} \\ge 0.6\\,\\cH{r_1}"],
         ["5.8 GHz", "\\cH{r_1} = \\surd(0.0517 \\times 8 \\times 10^6/6000) = 8.3\\ \\text{m}", "0.6 \\times 8.3 = \\cH{5.0}\\ \\text{m} < 7\\ \\text{m}"],
         ["2.4 GHz", "\\cH{r_1} = \\surd(0.125 \\times 8 \\times 10^6/6000) = 12.9\\ \\text{m}", "0.6 \\times 12.9 = \\cH{7.7}\\ \\text{m} > 7\\ \\text{m}"],
@@ -702,7 +743,7 @@
       ], [scene("reflect", 114), scene("team", 118), W("waveEffects", { kind: "scatter", w: FW, h: 104 })], { labelw: 0, letters: true, rowh: 108, gap: 8 })),
 
       inClass(4, 2, 2, practice(P7, "Practice: a tree that grows", "A 5.8 GHz link connects a control building with a switchyard 3 km away. Both antennas are 20 m above flat ground. A tree stands 1 km from the building. It is 13 m high now and grows 0.8 m per year. For how many years does the link keep 60% of the first Fresnel zone free?", [
-        ["Variables", "\\cT{\\lambda} = c/\\cT{f} = 0.0517\\ \\text{m}", "\\cT{d_1d_2} = 1000 \\times 2000 = 2 \\times 10^6\\ \\text{m}^2"],
+        ["Variables", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}} = \\dfrac{3 \\times 10^8}{5.8 \\times 10^9} = 0.0517\\ \\text{m}", "\\cT{d_1d_2} = 1000 \\times 2000 = 2 \\times 10^6\\ \\text{m}^2"],
         ["Equation", "\\cH{r_1} = \\sqrt{\\dfrac{\\cT{\\lambda}\\cT{d_1}\\cT{d_2}}{\\cT{d_1} + \\cT{d_2}}}"],
         ["Substitute", "\\cH{r_1} = \\surd(0.0517 \\times 2 \\times 10^6/3000) = 5.87\\ \\text{m}"],
         ["Limit", "\\text{tree} \\le 20 - 0.6 \\times 5.87 = \\cT{16.5}\\ \\text{m}"],
@@ -836,21 +877,21 @@
         ["ans", T("No. It must be within 150 m.")],
       ], W("twoRoofs", { w: FW, h: 200, kind: "tower", d: "200 m", name: "sensor" }), { gap: 8 })),
 
-      home(P3, false, solved(P3, "Example: two radios for a farm", "Radio A works at 433 MHz with 10 dBm, antennas of 0 dBi and a sensitivity of −120 dBm. It is slow. Radio B works at 2.4 GHz with 20 dBm, antennas of 8 dBi and a sensitivity of −95 dBm. It can carry video. Both need a margin of 15 dB. How far does each radio reach in free space? Choose a radio for a soil sensor 12 km away and for a camera 4 km away.", [
+      home(P3, false, solved(P3, "Example: two radios for a farm", "Radio A is slow: 433 MHz, 10 dBm, antennas of 0 dBi, sensitivity −120 dBm. Radio B can carry video: 2.4 GHz, 20 dBm, antennas of 8 dBi, sensitivity −95 dBm. Both need a margin of 15 dB. How far does each one reach in free space? Choose for a soil sensor 12 km away and for a camera 4 km away.", [
         ["Equation", "L_{\\max} = \\cH{P_t} + \\cH{G_t} + \\cH{G_r} - \\cH{P_{\\min}} - \\cR{M}"],
         ["Radio A", "L_{\\max} = 10 + 0 + 0 + 120 - 15 = 115\\ \\text{dB}", "20\\log_{10}\\cT{d} = 115 - 32.44 - 52.73 = 29.83", "\\cT{d} = 10^{\\,29.83/20} = \\cT{31}\\ \\text{km}"],
         ["Radio B", "L_{\\max} = 20 + 8 + 8 + 95 - 15 = 116\\ \\text{dB}", "20\\log_{10}\\cT{d} = 116 - 32.44 - 67.60 = 15.96", "\\cT{d} = 10^{\\,15.96/20} = \\cT{6.3}\\ \\text{km}"],
         ["ans", T("Sensor: A, for the 12 km. Camera: B, for the video.")],
-      ], plot({ h: 230, x: [-1, 14], y: [0, 2.6], xaxis: "bottom", xticks: [[0, "0"], [4, "4"], [12, "12"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 14, r: 56, t: 20, b: 42 }, dots: [[0, 1.2, "f2 s2"], [4, 1.2, "f1 s1"], [12, 1.2, "f1 s1"]], labels: [[0, 1.5, "farm", "b"], [4, 1.5, "camera", "b"], [12, 1.5, "sensor", "b"]] }), { gap: 3 })),
+      ], plot({ h: 230, x: [-1, 14], y: [0, 2.6], xaxis: "bottom", xticks: [[0, "0"], [4, "4"], [12, "12"]], yticks: [], grid: false, yaxisLine: false, xlabel: "km", pad: { l: 14, r: 56, t: 20, b: 42 }, dots: [[0, 1.2, "f2 s2"], [4, 1.2, "f1 s1"], [12, 1.2, "f1 s1"]], labels: [[0, 1.5, "farm", "b"], [4, 1.5, "camera", "b"], [12, 1.5, "sensor", "b"]] }), { gap: 8 })),
 
-      home(P3, true, solved(P3, "Example: the smallest antenna for a mine", "A mine and a substation are 11 km apart. Both radios can send up to 1 W at 900 MHz, and each cable loses 1.5 dB. The receivers need −92 dBm, and the margin must be 25 dB. Equal antennas with 3, 6, 9 or 12 dBi are for sale. Which is the smallest one that is good enough? The licence allows an EIRP of 36 dBm. Which power may the radios use?", [
+      home(P3, true, solved(P3, "Example: the smallest antenna for a mine", "A mine and a substation are 11 km apart. The radios send up to 1 W at 900 MHz, and each cable loses 1.5 dB. The receivers need −92 dBm, with a margin of 25 dB. Equal antennas of 3, 6, 9 or 12 dBi are for sale. Which is the smallest one that is enough? Which power is allowed for an EIRP of 36 dBm?", [
         ["Path loss", "L_{fs} = 32.44 + 59.08 + 20.83 = 112.4\\ \\text{dB}"],
         ["Needed", "\\cH{P_r} = -92 + 25 = -67\\ \\text{dBm}"],
         ["Gain", T("The gain counts two times:"), "-67 = 30 - 1.5 + 2\\cH{G} - 112.4 - 1.5", "2\\cH{G} = 18.4, \\quad \\cH{G} = \\cH{9.2}\\ \\text{dBi}: \\;\\text{take 12 dBi}"],
         ["EIRP", "\\cH{P_t} - 1.5 + 12 \\le 36 \\;\\Rightarrow\\; \\cH{P_t} \\le \\cH{25.5}\\ \\text{dBm}"],
         ["Result", "\\cR{P_r} = 25.5 - 3 + 2 \\times 12 - 112.4 = \\cR{-65.9}\\ \\text{dBm}"],
         ["ans", T("12 dBi, with at most 25.5 dBm")],
-      ], [W("twoRoofs", { w: FW, h: 180, kind: "far", d: "11 km", n1: "mine", n2: "substation" }), T("The transmitters send 1 W, and this is 30 dBm.")], { gap: 4 })),
+      ], [W("twoRoofs", { w: FW, h: 180, kind: "far", d: "11 km", n1: "mine", n2: "substation" }), T("The transmitters send 1 W, and this is 30 dBm.")], { gap: 7 })),
 
       home(P5, false, example(P5, "Example: a radio on the moon", "A base on the moon has an antenna <b class='c1'>30 m</b> high. An astronaut carries one at <b class='c1'>2 m</b>. The moon has the radius <b class='c1'>1737 km</b> and no air.", "the longest distance $d$", [
         ["Variables", T("$R = 1.737 \\times 10^6$ m. Without air, the ray is straight: use $R$, not $\\tfrac{4}{3}R$.")],
@@ -869,13 +910,13 @@
         ["ans", T("462.5 MHz: 25.6 dB more than now")],
       ], W("twoPaths", { w: FW, h: 210, wall: "metal front", l1: "direct", l2: "+12 m", dx: 78 }), { gap: 7 })),
 
-      home(P7, true, solved(P7, "Example: a low pole behind a wood", "A substation with an antenna at 40 m talks at 450 MHz to a remote switch 8 km away with an antenna at 10 m. Trees of 12 m stand 2 km from the switch. Is the 60% rule met? How high must the antenna of the switch be to meet it? Without the trees, the margin is 25 dB, and 15 dB are needed. Is the higher pole necessary?", [
+      home(P7, true, solved(P7, "Example: a low pole behind a wood", "A substation (antenna at 40 m) talks at 450 MHz to a remote switch 8 km away (antenna at 10 m). Trees of 12 m stand 2 km from the switch. Is the 60% rule met? If not, how high must the pole of the switch be? Without the trees, the margin is 25 dB, and 15 dB are needed. Is the higher pole necessary?", [
         ["Line", "\\text{at the trees: } 10 + (40 - 10) \\times 2/8 = 17.5\\ \\text{m}", "\\text{clearance} = 17.5 - 12 = \\cH{5.5}\\ \\text{m}"],
         ["Radius", "\\cH{r_1} = \\surd(0.667 \\times 12 \\times 10^6/8000) = 31.6\\ \\text{m}", "0.6 \\times 31.6 = \\cH{19}\\ \\text{m}, \\;\\text{more than 5.5 m: not met}"],
         ["Pole", "12 + 19 = 31\\ \\text{m: } \\cT{h} + (40 - \\cT{h}) \\times 0.25 = 31", "0.75\\,\\cT{h} = 21, \\qquad \\cT{h} = \\cT{28}\\ \\text{m}"],
         ["Margin", T("Trees below the line take less than 6 dB. So more than $25 - 6 = 19$ dB are left.")],
         ["ans", T("Not met, but 10 m is enough here.")],
-      ], plot({ h: 250, x: [0, 8], y: [0, 48], xaxis: "bottom", xticks: [0, 2, 8], yticks: [[12, "12"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 }, curves: [{ f: (x) => 10 + 30 * x / 8, n: 2, cls: "s1" }, { f: (x) => 12, x: [1.6, 2.4], n: 2, cls: "s3 pl-thin", fill: "f3" }], dots: [[0, 10, "f2 s2"], [8, 40, "f2 s2"]], labels: [[0.15, 16, "10 m", "bl", "c1"], [7.7, 40, "40 m", "br", "c1"]] }), { gap: 3 })),
+      ], plot({ h: 250, x: [0, 8], y: [0, 48], xaxis: "bottom", xticks: [0, 2, 8], yticks: [[12, "12"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 }, curves: [{ f: (x) => 10 + 30 * x / 8, n: 2, cls: "s1" }, { f: (x) => 12, x: [1.6, 2.4], n: 2, cls: "s3 pl-thin", fill: "f3" }], dots: [[0, 10, "f2 s2"], [8, 40, "f2 s2"]], labels: [[0.15, 16, "10 m", "bl", "c1"], [7.7, 40, "40 m", "br", "c1"]] }), { gap: 6 })),
 
     ],
   });

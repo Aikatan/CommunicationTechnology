@@ -232,13 +232,13 @@
           ["$R_T$", 1, "Bit rate of the line, in b/s", "One bit lasts $T_b = 1/R_T$. One slot lasts $nT_b$."],
         ], { gap: 8 }),
       ], [
-        bar(330, { T: 14.6, rows: [
+        bar(290, { T: 14.6, rows: [
           { y: 56, h: 60, slots: [[0, 1, "d", "", 0.7], [1, 3, 1, "A"], [4, 3, 2, "B"], [7, 3, 4, "C"], [10, 3, 0, "D"], [13, 1, "d", "", 0.7], [14, 0.6, 1, ""]], spans: [[0, 13, "$T_f$", 1, "b"], [10, 13, "slot", 1]] },
-          { y: 214, h: 54, slots: [1, 0, 1, 1, 0, 0, 1, 0].map((v, k) => [1.4 + k * 1.45, 1.45, 1, String(v), v ? 0.45 : 0.12]), spans: [[1.4, 1.4 + 8 * 1.45, "$n = 8$ bits", 2]] },
+          { y: 186, h: 50, slots: [1, 0, 1, 1, 0, 0, 1, 0].map((v, k) => [1.4 + k * 1.45, 1.45, 1, String(v), v ? 0.45 : 0.12]), spans: [[1.4, 1.4 + 8 * 1.45, "$n = 8$ bits", 2]] },
         ], zoom: [[1, 4, 0, 1.4, 13, 1]] }),
         T("The <b>efficiency</b> is the part of the bits that belongs to the signals:"),
         KEY("\\cR{\\eta} = \\dfrac{\\cH{Nn}}{\\cH{Nn + b}}", { tone: "ans" }),
-      ]),
+      ], { bottom: [T("For example, $N = 4$, $n = 8$ and $b = 1$: a frame has $4 \\times 8 + 1 = 33$ bits. With $F = 8000$ frames per second, $R_T = 33 \\times 8000 = 264\\,000$ b/s and $\\eta = 32/33 = 97$%.")] }),
 
       concept(P2, "How long one frame lasts", [
         FL([
@@ -435,7 +435,7 @@
 
       example(P4, "Example: the capacity of one fibre", "A link uses the band from <b class='c1'>1530 to 1565 nm</b>. Each channel has <b>200 Gb/s</b> and a spacing of <b class='c1'>75 GHz</b>.", "the number of channels and the bit rate", [
         ["Equation", "\\cT{f} = \\dfrac{c}{\\cT{\\lambda}}, \\qquad N \\le \\dfrac{\\text{width of the band}}{\\cT{\\Delta f}}"],
-        ["Edges", "\\dfrac{3 \\times 10^8}{1530 \\times 10^{-9}} = \\cT{196.08}\\ \\text{THz}, \\;\\; \\cT{191.69}\\ \\text{THz}"],
+        ["Edges", "\\dfrac{3 \\times 10^8}{1530 \\times 10^{-9}} = \\cT{196.08 \\times 10^{12}}\\ \\text{Hz} = \\cT{196.08}\\ \\text{THz}", "\\dfrac{3 \\times 10^8}{1565 \\times 10^{-9}} = \\cT{191.69 \\times 10^{12}}\\ \\text{Hz} = \\cT{191.69}\\ \\text{THz}"],
         ["Width", "\\cT{196.08 - 191.69} = \\cT{4.39}\\ \\text{THz} = \\cT{4390}\\ \\text{GHz}"],
         ["Calculate", "N \\le \\dfrac{\\cT{4390}}{\\cT{75}} = 58.5 \\;\\Rightarrow\\; N = 58"],
         ["ans", T("58 channels: $58 \\times 200$ Gb/s = 11.6 Tb/s")],
@@ -590,18 +590,35 @@
         { bottom: [T("Choose DSSS for very weak signals. Choose FHSS for simple, cheap radios among many others.")] }),
 
       (() => {
-        const late = [-1, 1, -1, 1, -1, 1, -1, 1], loc = w2.concat(w2), ax = { x: [0, 8], y: [-1.5, 1.5], pad: { l: 10, r: 40, t: 8, b: 8 } };
-        return concept(P5, "Two conditions for CDMA", [
-          DEF([
-            ["1", 4, "The codes start at the same chip", "The bit is +1, but the signal (purple) comes one chip late. Multiplied by the code in the receiver (dark), it has the average −1 (green): the bit is wrong."],
-            ["2", 2, "All users arrive with similar power", "A near phone would be much stronger than a far one. So the base station tells each phone how much power to send."],
-          ], { gap: 12 }),
-          T("Finding the start of the code is the most difficult task of the receiver. It must try many positions."),
-          T("Users that cannot start together have <b>pseudorandom noise codes</b> (PN codes). The sum of their products is small, but not exactly 0."),
+        const ax = { x: [0, 4], y: [-1.5, 2.6], pad: { l: 10, r: 40, t: 8, b: 8 } };
+        return concept(P5, "The codes must start at the same chip", [
+          T("The bit is +1, and the code is $(+1, -1, +1, -1)$. The signal arrives one chip late."),
+          FL([
+            ["Signal", T("In the time of one bit:"), "\\cS{-1, \\;+1, \\;-1, \\;+1}"],
+            ["Code", T("The receiver has not noticed the delay:"), "+1, \\;-1, \\;+1, \\;-1"],
+            ["Product", T("Chip by chip:"), "-1, \\;-1, \\;-1, \\;-1"],
+            ["Average", "(-1 - 1 - 1 - 1)/4 = \\cR{-1}, \\;\\; \\text{but the bit was } +1"],
+          ], { labelw: 100, gap: 8, frag: false }),
+          T("So the receiver must find the start of the code. This is its most difficult task: it tries many positions."),
+          T("Users that cannot start together have <b>pseudorandom noise codes</b> (PN codes). The average of the product of two such codes is small, but not exactly 0.", { style: { paddingBottom: "4px" } }),
         ], [
-          mini(112, Object.assign({ curves: [steps(late, "s4")] }, ax)), mini(112, Object.assign({ curves: [steps(loc, "s0")] }, ax)), mini(112, Object.assign({ curves: [{ f: () => -1, n: 2, cls: "s3", fill: "f3" }] }, ax)),
-          mini(130, { x: [0, 10], y: [0, 1.4], xaxis: "bottom", xlabel: "power", pad: { l: 10, r: 98, t: 8, b: 8 }, curves: [{ f: () => 1.15, x: [0, 9], n: 2, base: 0.75, cls: "s2", fill: "f2" }, { f: () => 0.5, x: [0, 0.5], n: 2, base: 0.1, cls: "s1", fill: "f1" }], labels: [[4.5, 0.95, "near phone", "c", "c2"], [0.8, 0.3, "far phone", "l", "c1"]] }),
+          mini(150, Object.assign({ curves: [steps([-1, 1, -1, 1], "s4")], labels: [[0.05, 2.7, "signal, one chip late", "tl", "c4"]] }, ax)),
+          mini(150, Object.assign({ curves: [steps(w2, "s0")], labels: [[0.05, 2.7, "code in the receiver", "tl"]] }, ax)),
+          mini(150, Object.assign({ curves: [{ f: () => -1, n: 2, cls: "s3", fill: "f3" }], labels: [[0.05, 2.7, "product", "tl", "c3"]] }, ax)),
         ]);
+      })(),
+
+      (() => {
+        const br = (a, v, k) => ({ f: () => v, x: [a, a + 0.6], n: 2, cls: "s" + k, fill: "f" + k });
+        return concept(P5, "All users must arrive with similar power", [
+          T("Two phones send to one base station with PN codes of $L = 64$ chips per bit. One is far away, one is near."),
+          FL([
+            ["Rest", T("For the receiver of the far phone, the near phone is a disturbance. Behind the filter, $1/L$ of its power is left.")],
+            ["Problem", T("The far phone arrives with 1 nW, the near phone with 100 nW:"), "\\cH{100}/64 = \\cH{1.6}\\ \\text{nW} > \\cT{1}\\ \\text{nW}", T("The rest is stronger than the far phone. Its bits are lost.")],
+            ["Control", T("The base station tells the near phone to send 100 times less. Then both arrive with 1 nW:"), "\\cH{1}/64 = \\cH{0.016}\\ \\text{nW}"],
+          ], { labelw: 100, gap: 12, frag: false }),
+          T("This is <b>power control</b>. It never stops, because the phones move."),
+        ], plot({ h: 380, x: [0, 4], y: [0, 2.1], xaxis: "bottom", xticks: [[1, "no control"], [3, "with control"]], yticks: [[1, "1"], [1.6, "1.6"]], grid: false, ylabel: "behind the filter (nW)", pad: { l: 48, r: 24, t: 40, b: 42 }, curves: [br(0.35, 1, 1), br(1.05, 1.5625, 2), br(2.35, 1, 1), br(3.05, 0.0156, 2)], labels: [[0.65, 1.03, "far", "b", "c1"], [1.35, 1.6, "near", "b", "c2"], [2.65, 1.03, "far", "b", "c1"], [3.35, 0.05, "near", "b", "c2"]] }));
       })(),
 
       /* ---------------- 6. OFDM, and choosing a method ---------------- */
@@ -646,7 +663,7 @@
       ], [
         mini(186, { x: [0, 1], y: [-1.3, 2], pad: { l: 10, r: 40, t: 18, b: 10 }, curves: [1, 2, 3].map((k, i) => ({ f: (t) => sin(TAU * k * t), cls: "s" + U[i], n: 900 })), spans: [[0, 1, 1.4, 0, "$T_u$"]] }),
         plot({ h: 240, x: [-0.9, 4.9], y: [-0.3, 1.2], xticks: [[1, "$f_1$"], [2, "$f_2$"], [3, "$f_3$"]], yticks: [], yaxisLine: false, grid: false, xlabel: "$f$", pad: { l: 10, r: 40, t: 12, b: 42 }, curves: [1, 2, 3].map((k, i) => ({ f: (x) => sinc(x - k), cls: "s" + U[i], n: 900 })), vlines: [[2, "sd pl-dash"]], dots: [[2, 1, "f2 s2"], [2, 0, "fb s0"]] }),
-        T("At $f_2$, the spectra of the other subcarriers are 0."),
+        T("A pulse of the length $T_u$ has a zero at $1/T_u$ and at every multiple of it. This is the spacing, so at $f_2$ the other spectra are 0."),
       ]),
 
       concept(P6, "The cyclic prefix", [
@@ -724,12 +741,12 @@
       ], { rowh: 116, gap: 10 }), ["fdm", "gsm", "cdma", "ofdma"].map((k) => plane(k, 118)),
         { top: [T("Mobile phones have used all the methods. G means generation, and MA means multiple access.")] }),
 
-      solved(P6, "Example: the links of a power station", "A power station sends 8 calls of 64 kb/s, 4 control channels of 19.2 kb/s, 2 camera signals of 2 Mb/s and a protection signal of 64 kb/s to the control centre. Three links are possible: a power line carrier with 4 kHz, a radio link with one E1 line, and a fibre with 155.52 Mb/s. Which one do you choose, and why not the others? What can you do when the fibre breaks?", [
-        ["Needed", T("Calls: $8 \\times 64 = 512$. Control: $4 \\times 19.2 = 76.8$.<br>Cameras: $2 \\times 2000 = 4000$. Protection: 64."), "\\cT{512 + 76.8 + 4000 + 64} = \\cT{4653}\\ \\text{kb/s}"],
-        ["Compare", T("Carrier: 4 kHz is enough for one call only.<br>E1: $30 \\times 64 = 1920$ kb/s is less than 4653 kb/s.<br>Fibre: $4.653/155.52 = 0.03$, so only 3% is used.")],
-        ["Break", T("Without the cameras: $4653 - 4000 = 653$ kb/s. This fits into the E1 line.")],
-        ["ans", T("The fibre. When it breaks, all signals but the cameras use the E1 link.")],
-      ], W("muxSys", { w: FW, h: 300, lw: 104, in: ["calls", "control", "cameras", "protection"], out: ["", "", "", ""], mid: "which link?" }), { labelw: 110, gap: 9 }),
+      solved(P6, "Example: the links of a power station", "A power station sends 8 calls of 64 kb/s, 4 control channels of 19.2 kb/s, 2 cameras of 2 Mb/s and a protection signal of 64 kb/s to the control centre. Possible links: a power line carrier with 4 kHz, a radio link with one E1 line, and a fibre with 155.52 Mb/s. Which link do you choose? What can you do when it breaks?", [
+        ["Needed", T("$8 \\times 64 = 512$, $4 \\times 19.2 = 76.8$, $2 \\times 2000 = 4000$:"), "\\cT{512 + 76.8 + 4000 + 64} = \\cT{4653}\\ \\text{kb/s}"],
+        ["Compare", T("Power line: 4 kHz is enough for one call only.<br>E1: $30 \\times 64 = 1920$ kb/s is too little.<br>Fibre: 155 520 kb/s is enough.")],
+        ["Break", T("Without the cameras: $4653 - 4000 = 653$ kb/s. The E1 line can carry this.")],
+        ["ans", T("The fibre. When it breaks, all signals but the cameras use the E1 line.")],
+      ], W("muxSys", { w: FW, h: 300, lw: 104, in: ["calls", "control", "cameras", "protection"], out: ["", "", "", ""], mid: "which link?" }), { labelw: 110, gap: 14 }),
 
       inClass(4, 1, 2, practice(P6, "Practice: what do the four sensors send?", "Four wireless sensors send in the same band at the same time. Their codes are $w_1 = (+1, +1, +1, +1)$, $w_2 = (+1, -1, +1, -1)$, $w_3 = (+1, +1, -1, -1)$ and $w_4 = (+1, -1, -1, +1)$. Each sensor sends +1 V, −1 V or nothing. A receiver measures −1, 3, 1 and 1 V for the four chips. What does each sensor send? How large can the sum be when all four send?", [
         ["Equation", "\\text{bit} = \\tfrac{1}{4}\\textstyle\\sum s\\,w_i"],

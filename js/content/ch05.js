@@ -90,7 +90,7 @@
         return concept(P1, "Why the message goes into the angle", DEF([
           ["1", 2, "Noise changes the height", "In AM the message is the height, so the noise is heard in the sound."],
           ["2", 1, "The FM receiver ignores the height", "It cuts the noisy height away. The message is still there, in the length of the cycles."],
-          ["3", 1, "The transmitter saves energy", "The height never changes, so the power amplifier can work as a switch."],
+          ["3", 1, "The transmitter saves energy", "The height never changes, so the amplifier may only switch: fully on or fully off. A switch loses little energy."],
           ["4", 0, "The price is bandwidth", "An FM radio station needs a much wider band than an AM station."],
         ], { rowh: 122, gap: 12 }), [
           mini(122, { curves: [{ f: (t) => (0.55 + 0.3 * tone(t) + 0.6 * n(t)) * cos(TAU * 12 * t), cls: "s2 pl-thin", n: N }, { f: (t) => 0.55 + 0.3 * tone(t) + 0.6 * n(t), cls: "s5", n: 1200 }] }),
@@ -217,9 +217,9 @@
 
       example(P2, "Example: PM of a triangle wave", "A PM transmitter has <b class='c1'>50 kHz</b> and $k_p =$ <b class='c4'>2 rad/V</b>. A sensor gives a triangle between <b class='c2'>−3 V</b> and <b class='c2'>+3 V</b> with the period <b class='c1'>2 ms</b>.", "the two frequencies", [
         ["Variables", T("$f_c = 50$ kHz, $k_p = 2$ rad/V")],
-        ["Slope", T("The message rises by 6 V in half a period, 1 ms:"), "\\dfrac{d\\cH{m}}{dt} = \\dfrac{\\cH{6\\ \\text{V}}}{\\cT{0.001\\ \\text{s}}} = 6000\\ \\text{V/s}"],
+        ["Slope", T("The message rises by 6 V in half a period, 1 ms:"), "\\dfrac{d\\cH{m}}{dt} = \\dfrac{\\cH{6\\ \\text{V}}}{\\cT{0.001\\ \\text{s}}} = 6000\\ \\text{V/s}, \\;\\; \\text{falling: } {-}6000\\ \\text{V/s}"],
         ["Equation", "\\cT{f_i} = \\cT{f_c} + \\dfrac{k_p}{2\\pi}\\,\\dfrac{d\\cH{m}}{dt}"],
-        ["Calculate", "\\dfrac{2}{2\\pi} \\times 6000 = 1910\\ \\text{Hz} = \\cT{1.91}\\ \\text{kHz}"],
+        ["Calculate", "\\dfrac{2}{2\\pi} \\times (\\pm 6000) = \\pm 1910\\ \\text{Hz} = \\pm\\cT{1.91}\\ \\text{kHz}"],
         ["ans", T("$50 + 1.91 = 51.91$ kHz while it rises, $50 - 1.91 = 48.09$ kHz while it falls")],
       ], [
         plot({ h: 200, x: [0, 4], y: [-3.6, 5.6], xticks: [0, 1, 2, 3, 4], yticks: [[-3, "−3"], [3, "3"]], xlabel: "$t$ (ms)", ylabel: "$m(t)$ (V)", curves: [{ f: (t) => 3 * tri(t / 2), cls: "s0", n: 1600 }] }),
@@ -410,11 +410,24 @@
         FL([
           ["Rule", "\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"],
           ["Put in", T("With $a = 2\\pi f_ct$ and $b = \\phi(t)$, $s(t)/A_c$ is"), "\\cos(2\\pi\\cT{f_c}t)\\cos\\cS{\\phi} - \\sin(2\\pi\\cT{f_c}t)\\sin\\cS{\\phi}"],
-          ["Small $\\phi$", T("Below about $\\beta = 0.3$: $\\cos\\phi \\approx 1$, $\\sin\\phi \\approx \\phi$"), "s(t) \\approx \\cH{A_c}\\cos(2\\pi\\cT{f_c}t) - \\cH{A_c}\\,\\cS{\\phi(t)}\\sin(2\\pi\\cT{f_c}t)"],
+          ["Small $\\phi$", T("The phase $\\phi(t)$ is never larger than $\\beta$. For $\\beta = 0.3$ rad:"), "\\cos\\cS{0.3} = 0.955 \\approx 1, \\qquad \\sin\\cS{0.3} = 0.296 \\approx \\cS{0.3}"],
+          ["Result", T("So take 1 for $\\cos\\phi$, and $\\phi$ for $\\sin\\phi$:"), "s(t) \\approx \\cH{A_c}\\cos(2\\pi\\cT{f_c}t) - \\cH{A_c}\\,\\cS{\\phi(t)}\\sin(2\\pi\\cT{f_c}t)"],
           ["Two lines", T("$\\phi(t)$ is a tone at $f_m$. Its product with the carrier wave gives two lines, at $f_c - f_m$ and $f_c + f_m$.")],
-        ], { labelw: 100, frag: false, gap: 14 }),
+        ], { labelw: 100, frag: false, gap: 10 }),
         KEY("\\text{narrowband FM: } \\cT{B_T} \\approx 2\\cT{f_m}, \\text{ the same as AM}", { tone: "ans" }),
-        T("The phasors show the difference: in AM, the side lines change the length. In FM, they turn the phasor."),
+      ], [
+        plot({ h: 236, x: [0, 1.6], y: [0, 1.7], xaxis: "bottom", xticks: [[0.3, "0.3"], [1, "1"]], yticks: [[0.3, "0.3"], [1, "1"]], grid: false, xlabel: "$\\phi$ (rad)", pad: { l: 44, r: 88, t: 14, b: 42 }, curves: [{ f: (x) => x, cls: "sd pl-dash", n: 2 }, { f: sin, cls: "s4" }, { f: cos, x: [0, 1.55], cls: "s1" }], dots: [[0.3, sin(0.3), "f4 s4"], [0.3, cos(0.3), "f1 s1"]], labels: [[1.62, 1.6, "$\\phi$", "l", "dim"], [1.62, 1, "$\\sin\\phi$", "l", "c4"], [1.3, 0.42, "$\\cos\\phi$", "l", "c1"]] }),
+        lines(0.3, { h: 190, n: 2, t: 34, b: 42, cut: 0.05, ticks: [[-1, blue("$f_c - f_m$")], [0, blue("$f_c$")], [1, blue("$f_c + f_m$")]], more: { spans: [[-1, 1, 0.42, 1, ""]], labels: [[0.12, 0.47, "$2f_m$", "bl", "c1"]] } }),
+      ]),
+
+      concept(P4, "The side lines of FM turn the phasor", [
+        T("Look at the phasors of $A_c = 10$ V with $\\beta = 0.3$. The figures turn with the carrier, so the carrier phasor stands still."),
+        FL([
+          ["Side lines", T("The line at $f_c + f_m$ is faster than the carrier, so it turns forwards. The line at $f_c - f_m$ turns backwards.")],
+          ["AM", T("Their sum lies along the carrier. With 3 V, the length is $10 + 3 = 13$ V, and the angle stays 0.")],
+          ["FM", T("The second term has a sine, so their sum lies across the carrier. It is at most $A_c\\beta = 10 \\times 0.3 = 3$ V:"), "\\text{length: } \\sqrt{\\cH{10}^2 + \\cT{3}^2} = \\cH{10.4}\\ \\text{V}", "\\text{angle: } \\tan^{-1}(\\cT{3}/\\cH{10}) = \\cS{0.29}\\ \\text{rad} \\approx \\beta"],
+        ], { labelw: 116, frag: false, gap: 10 }),
+        T("So AM changes the <b>length</b>, and FM changes the <b>angle</b>. The band is the same.", { style: { paddingBottom: "4px" } }),
       ], [
         T("AM"), W("sidePhasor", { mode: "am", w: FW, h: 186 }),
         T("Narrowband FM"), W("sidePhasor", { mode: "fm", w: FW, h: 186 }),
@@ -617,7 +630,7 @@
       concept(P6, "A larger deviation gives less noise", [
         FL([
           ["Signal", T("The output voltage of the receiver follows the frequency, so its peak is proportional to $\\Delta f$.")],
-          ["Noise", T("With the same received power, the noise at the output does not change.")],
+          ["Noise", T("The noise turns the phase of the received wave a little. This angle depends on the heights of the noise and of the carrier, not on $\\Delta f$. So the noise at the output stays the same.")],
           ["Ratio", T("So their ratio grows with $\\Delta f$. For voltages, decibels are $20\\log_{10}$ of the ratio:")],
         ], { labelw: 104, frag: false, gap: 12 }),
         KEY("\\cH{\\text{gain of the output SNR}} = 20\\log_{10}\\dfrac{\\cT{\\Delta f_2}}{\\cT{\\Delta f_1}} \\quad \\text{dB}", { tone: "ans" }),
@@ -637,7 +650,7 @@
       ], plot({ h: 300, x: [0, 100], y: [30, 50], xaxis: "bottom", xticks: [[25, "25"], [75, "75"]], yticks: [[35, "35"], [44.5, "44.5"]], xlabel: "$\\Delta f$ (kHz)", ylabel: "SNR (dB)", pad: { l: 68, r: 124, t: 34, b: 42 }, curves: [{ f: (x) => 35 + 20 * Math.log10(x / 25), x: [15, 100], cls: "s2" }], dots: [[25, 35, "f0 s0"], [75, 44.5, "f2 s2"]] }), { gap: 9, show: [[0, 3]] }),
 
       concept(P6, "Pre-emphasis and de-emphasis", DEF([
-        ["1", 2, "High sounds have the most noise", "A phase error of $\\beta$ rad that changes at the frequency $f$ moves the carrier by $\\beta f$. So the noise grows with $f$."],
+        ["1", 2, "High sounds have the most noise", "The deviation is $\\Delta f = \\beta f$. A phase error of 0.01 rad moves the carrier by 10 Hz at $f = 1$ kHz, but by 150 Hz at 15 kHz."],
         ["2", 1, "Pre-emphasis in the transmitter", "A filter raises the high frequencies of the message before the modulator."],
         ["3", 3, "De-emphasis in the receiver", "An $RC$ low-pass filter lowers them again. The message is as before, and the noise is smaller."],
       ], { rowh: 126, gap: 10 }), (() => {
@@ -647,7 +660,23 @@
           mini(126, Object.assign({ y: [0, 6.4], curves: [{ f: (f) => 1 / H(f), cls: "s1" }], labels: [[0.4, 6.6, "gain in the transmitter", "tl", "c1"]] }, ax)),
           mini(126, Object.assign({ y: [0, 1.5], curves: [{ f: (f) => f / 15, cls: "sd pl-dash" }, { f: (f) => f / 15 * H(f), cls: "s3", fill: "f3" }], labels: [[0.4, 1.55, "noise after the filter", "tl", "c3"]] }, ax)),
         ];
-      })(), { bottom: [T("The filters start to work at $f_1 = 1/(2\\pi\\tau)$, with the time constant $\\tau = RC$. At this frequency the reactance of $C$ is equal to $R$. FM radio uses 50 µs in Thailand and Europe, and 75 µs in the United States. With 50 µs, the noise power up to 15 kHz falls by about 10 dB (calculated).")] }),
+      })(), { bottom: [T("The two filters are opposite: what the transmitter raises, the receiver lowers by the same factor.")] }),
+
+      (() => {
+        const f1 = 3.183, G = (f) => Math.sqrt(1 + (f / f1) ** 2);
+        return concept(P6, "Where the two filters start to work", [
+          FL([
+            ["Low $f$", T("The output is the voltage of $C$. The reactance $1/(2\\pi fC)$ is much larger than $R$, so nearly the whole voltage is at $C$.")],
+            ["High $f$", T("The reactance is small, so the output is small.")],
+            ["Limit", T("The filter starts to work at the frequency $f_1$, where both are equal:"), "\\dfrac{1}{2\\pi\\cT{f_1}C} = R \\;\\;\\Rightarrow\\;\\; \\cT{f_1} = \\dfrac{1}{2\\pi RC}"],
+          ], { labelw: 92, gap: 8, frag: false }),
+          KEY("\\cT{f_1} = \\dfrac{1}{2\\pi\\cT{\\tau}}, \\qquad \\text{time constant } \\cT{\\tau} = RC", { tone: "ans" }),
+          T("FM radio in Thailand and Europe uses $\\tau = 50$ µs:<br>$f_1 = 1/(2\\pi \\times 50 \\times 10^{-6}) = 3180$ Hz. The noise power up to 15 kHz then falls by about 10 dB (calculated by a computer)."),
+        ], [
+          W("rcLow", { w: FW, h: 150 }),
+          plot({ h: 326, x: [0, 15], y: [0, 5.2], xaxis: "bottom", xticks: [[f1, "$f_1$"], 5, 10, 15], yticks: [1, 3, 5], xlabel: "$f$ (kHz)", ylabel: "gain", pad: { l: 34, r: 98, t: 34, b: 42 }, curves: [{ f: G, cls: "s1" }, { f: (f) => 1 / G(f), cls: "s3" }, { f: () => 1, n: 2, cls: "sd pl-dash" }], vlines: [[f1, "sd pl-dash"]], labels: [[9.4, 3.5, "transmitter", "br", "c1"], [7.8, 1.08, "both together: 1", "bl", "dim"], [10.4, 0.33, "receiver", "bl", "c3"]] }),
+        ]);
+      })(),
 
       solved(P6, "Example: a radio from the United States", "A tourist brings an FM radio from the United States to Thailand. Its de-emphasis filter has $R = 15$ kΩ and $C = 5$ nF, but Thai stations use pre-emphasis with 50 µs. Are high sounds too weak or too loud? Which capacitor makes the radio right for Thailand?", [
         ["Radio", "\\cT{\\tau} = RC = 15 \\times 10^3 \\times 5 \\times 10^{-9} = 75 \\times 10^{-6}\\ \\text{s}", "\\cT{f_1} = 1/(2\\pi\\cT{\\tau}) = 1/(2\\pi \\times 75 \\times 10^{-6}) = \\cT{2.12}\\ \\text{kHz}"],
