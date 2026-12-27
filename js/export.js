@@ -247,6 +247,24 @@
       if (fill || bc) items.push(Object.assign({ kind: "rect", fill, line: bc, lw: bw, dash: cs.borderTopStyle === "dashed", radius: parseFloat(cs.borderTopLeftRadius) || 0 }, r, o));
       if (lw > bw + 1) items.push({ kind: "rect", fill: hex(cs.borderLeftColor), x: r.x, y: r.y, w: lw, h: r.h, radius: 0 });
     }
+    // writing can stand outside the frame of its figure (numbers under an axis): the picture shows it too
+    function figureBox(el) {
+      const R = el.getBoundingClientRect();
+      let left = R.left, top = R.top, right = R.right, bottom = R.bottom, c;
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+      while ((c = tw.nextNode())) {
+        const e = c.parentElement;
+        if (!c.data.trim() || e.closest(".katex-mathml, title, style, [clip-path]")) continue;
+        const cs = getComputedStyle(e);
+        if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+        rg.selectNodeContents(c);
+        const q = rg.getBoundingClientRect(), h = parseFloat(cs.fontSize) / 2, m = q.top + q.height / 2;
+        if (!q.width || !q.height) continue;
+        left = Math.min(left, q.left - 1); right = Math.max(right, q.right + 1);
+        top = Math.min(top, m - h); bottom = Math.max(bottom, m + h);
+      }
+      return rel({ left, top, right, bottom, width: right - left, height: bottom - top }, s);
+    }
     function textBlock(el) {
       try { text(el, [para(el)]); } catch (e) { if (e === COMPLEX) image(el); else throw e; }
     }
@@ -294,7 +312,7 @@
       if (x === "note") { rectOf(el); return textBlock2(el); }
       if (x === "table") return tableBlock(el);
       if (x === "math") return mathBlock(el);
-      if (x === "img" || x === "widget") return image(el);
+      if (x === "img" || x === "widget") return image(el, figureBox(el));
       if (x === "answer" || x === "keyeq" || x === "fill") { rectOf(el); return children(el); }
       if (x === "box") { rectOf(el); return textBlock2(el); }
       if (x === "rule") return rectOf(el);

@@ -920,7 +920,7 @@
         N("<b>Every bit is wrong: 0 1 1 0 0 1. So meters on the power line often use DPSK.</b>", "ok"),
       ], [
         mini(170, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([1, 0], 3), cls: "s4", n: 1500 }], labels: [[0.03, 2.2, "sent: 1, then 0", "tl"]] }),
-        mini(170, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([0, 1], 3), cls: "s2", n: 1500 }], labels: [[0.03, 2.2, "exchanged: read as 0, then 1", "tl", "c2"]] }),
+        mini(170, { x: [0, 2], y: [-1.3, 2.1], vlines: grid(2), curves: [{ f: psk([0, 1], 3), cls: "s2", n: 1500 }], labels: [[0.03, 2.2, "read: 0, then 1", "tl", "c2"]] }),
       ], { top: [PB("The same meter sends the same bits <b>1 0 0 1 1 0</b> with BPSK: <b class='c4'>0°</b> is a 1, and <b class='c4'>180°</b> is a 0. Again two wires are exchanged.", "the received bits")] }),
 
       /* ---------------- 6. Choosing a method ---------------- */
