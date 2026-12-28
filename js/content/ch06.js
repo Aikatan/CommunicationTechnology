@@ -5,7 +5,7 @@
    One letter, one meaning: n = bits per sample, k = number of a copy, i = number of a sample, N = number of samples.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP, QUICK } = App.B;
   const P1 = "From analog to digital", P2 = "Sampling", P3 = "Aliasing", P4 = "Real samplers and reconstruction",
     P5 = "Quantization", P6 = "Companding", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, floor = Math.floor, log = Math.log, log10 = Math.log10,
@@ -389,6 +389,13 @@
         lineFig([[2, 5, "5"], [3, 4, "4", "4"]], { h: 196, x: [0, 14.5], unit: "kHz", name: "Output (V)", max: 5, more: { vlines: [[5, "s3 pl-dash"]] } }),
       ], { gap: 16, show: [[1, 4]] }),
 
+      QUICK(P3, "sampling and aliases", [
+        ["A message goes up to 5 kHz. Find the sampling rates that work.", "\\cT{f_s} > 2\\cT{W} = 2 \\times 5 = \\cT{10}\\ \\text{kSa/s}"],
+        ["This message is sampled at 12 kSa/s. Find the gap for the filter.", "\\text{gap} = \\cT{f_s} - 2\\cT{W} = 12 - 10 = \\cT{2}\\ \\text{kHz}"],
+        ["A tone of 9 kHz is sampled at 12 kSa/s. Which frequency comes out?", T("9 kHz is above $f_s/2 = 6$ kHz: aliasing."), "\\cT{f_a} = |9 - 1 \\times 12| = \\cT{3}\\ \\text{kHz}"],
+        ["$x(t) = 3\\cos(2000\\pi t)\\cos(6000\\pi t)$. Find the smallest sampling rate.", T("1000 Hz and 3000 Hz give the difference and the sum:"), "3000 - 1000 = 2000, \\quad 3000 + 1000 = \\cT{4000}\\ \\text{Hz}", "\\cT{f_s} > 2 \\times 4000 = \\cT{8}\\ \\text{kSa/s}"],
+      ]),
+
       inClass(2, 1, 2, practice(P3, "Practice: a current that does not exist", "An engineer records the current of a motor drive with 3900 samples per second. The record shows 100 Hz, but the motor has no such current. The transistors of the drive switch 4000 times per second, which gives a current of 4 kHz. Explain the 100 Hz, and give two remedies.", [
         ["Variables", T("$f = 4000$ Hz, $f_s = 3900$ Sa/s")],
         ["Equation", "\\cT{f_a} = |\\cT{f} - \\cS{k}\\cT{f_s}|"],
@@ -613,6 +620,13 @@
         mini(196, { x: [0, 3], y: [-1.15, 1.6], curves: [{ f: (t) => q(sin(TAU * t / 3), 3), cls: "s3", n: 2400 }], labels: [[0.1, 1.68, "3 bits", "tl", "c3"]] }),
         mini(196, { x: [0, 3], y: [-1.15, 1.6], curves: [{ f: (t) => q(sin(TAU * t / 3), 6), cls: "s3", n: 2400 }], labels: [[0.1, 1.68, "6 bits", "tl", "c3"]] }),
       ], { gap: 16 }),
+
+      QUICK(P5, "quantization", [
+        ["A converter has 5 bits and the range −8 V to 8 V. Find the levels and the step.", "\\cH{L} = 2^{\\cH{n}} = 2^5 = \\cH{32}", "\\cH{\\Delta} = \\dfrac{V_{\\max} - V_{\\min}}{\\cH{L}} = \\dfrac{8 - (-8)}{32} = \\cH{0.5}\\ \\text{V}"],
+        ["It measures a sample of 2.7 V. Find its number and its output value.", "\\dfrac{2.7 - (-8)}{0.5} = \\dfrac{10.7}{0.5} = 21.4 \\;\\to\\; 21", "\\cR{x_q} = -8 + (21 + 0.5) \\times 0.5 = \\cR{2.75}\\ \\text{V}"],
+        ["Find the largest error and the power of the quantization noise.", "|e| \\le \\dfrac{\\cH{\\Delta}}{2} = \\dfrac{0.5}{2} = \\cH{0.25}\\ \\text{V}", "\\cH{N_q} = \\dfrac{\\cH{\\Delta}^2}{12} = \\dfrac{0.25}{12} = \\cH{0.0208}\\ \\text{V}^2"],
+        ["A sine fills the range. Find the signal-to-quantization-noise ratio.", "\\cR{\\SQNR_{\\text{dB}}} = 1.76 + 6.02\\,\\cH{n} = 1.76 + 6.02 \\times 5", "= 1.76 + 30.1 = \\cR{31.9}\\ \\text{dB}"],
+      ]),
 
       inClass(4, 1, 2, practice(P5, "Practice: the level in a water tank", "A transmitter gives 0 to 5 V for a water level of 0 to 8 m. An 8-bit converter with the range 0 to 5 V reads this voltage, and the controller receives the code 10110100. Which voltage and which water level does the controller calculate? By how many centimetres can the true level be different because of the quantization?", [
         ["Variables", T("Code $128 + 32 + 16 + 4 = 180$, $L = 256$")],

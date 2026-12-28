@@ -11,7 +11,7 @@
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only; the steps are the instructor's answer.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP, QUICK } = App.B;
   const P1 = "Antennas and radiated power", P2 = "Free space", P3 = "The link budget", P4 = "Ground wave and sky wave",
     P5 = "Line of sight", P6 = "Several paths", P7 = "Fresnel zone", P8 = "Chapter review", P9 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, log10 = Math.log10, sqrt = Math.sqrt;
@@ -374,6 +374,13 @@
         ["ans", T("1.30 km with these antennas")],
       ], [plot({ h: 300, x: [0, 2], y: [90, 116], xaxis: "bottom", xticks: [[1.3, "1.3"], [2, "2"]], yticks: [[110, "110"]], xlabel: "$d$ (km)", ylabel: "$L_{fs}$ (dB), 5.8 GHz", pad: { l: 62, r: 92, t: 34, b: 42 }, curves: [{ f: (x) => fspl(5800, x), x: [0.14, 2], cls: "s2" }], hlines: [[110, "s5 pl-dash"]], dots: [[1.302, 110, "f3 s3"]] })], { gap: 8, show: [[0, 4]] }),
 
+      QUICK(P3, "a link budget", [
+        ["A radio sends 20 dBm. The cable loses 2 dB, and the antenna has 12 dBi. Find the EIRP.", "\\text{EIRP} = \\cH{P_t} - \\cH{L_t} + \\cH{G_t} = 20 - 2 + 12", "= \\cH{30}\\ \\text{dBm}"],
+        ["Find the free-space path loss for 900 MHz and 10 km.", "20\\log_{10}900 = 59.1, \\qquad 20\\log_{10}10 = 20", "L_{fs} = 32.44 + 59.1 + 20 = \\cT{111.5}\\ \\text{dB}"],
+        ["The receiver has an antenna of 8 dBi and 1 dB of cable loss. Find the received power.", "\\cR{P_r} = \\text{EIRP} - L_{fs} + \\cH{G_r} - \\cH{L_r}", "= 30 - 111.5 + 8 - 1 = \\cR{-74.5}\\ \\text{dBm}"],
+        ["The receiver needs −95 dBm. Find the margin.", "\\cR{M} = \\cH{P_r} - \\cH{P_{\\min}} = -74.5 - (-95)", "= \\cR{20.5}\\ \\text{dB}"],
+      ]),
+
       { kind: "concept", part: P3, title: "Choose a way to improve a weak link",
         blocks: [TB(["Change", "Effect", "Strengths", "Limits"], [
           ["Double power", "$10\\log_{10}2$ = +3 dB", "Only one setting changes.", "One direction only, more energy"],
@@ -735,6 +742,13 @@
       ], [plot({ h: 300, x: [0, 6], y: [0, 52], xaxis: "bottom", xticks: [0, 2, 6], yticks: [[21, "21"], [28, "28"]], xlabel: "km", ylabel: "height (m)", pad: { l: 52, r: 62, t: 34, b: 42 },
         curves: [1, -1].flatMap((s) => [[2.4e9, "s4 pl-thin"], [5.8e9, "s1 pl-thin"]].map(([f, cls]) => ({ f: (x) => 28 + s * sqrt(3e8 / f * x * (6 - x) * 1000 / 6), cls, n: 500 }))).concat([flat(28, 0, 6, "s0"), { f: () => 21, x: [1.82, 2.18], n: 2, cls: "s0", fill: "fd", base: 0 }]), dots: [[0, 28, "f2 s2"], [6, 28, "f2 s2"]] }),
         T("The zones: <span class='c4'>2.4 GHz</span> and <span class='c1'>5.8 GHz</span>")], { gap: 7, show: [[0, 3], [1, 3]] }),
+
+      QUICK(P7, "horizon, Fresnel zone and second path", [
+        ["Two antennas stand 49 m and 16 m above flat land. Find the longest line of sight.", "\\cT{d} = 4.12\\big(\\sqrt{49} + \\sqrt{16}\\big) = 4.12(7 + 4)", "= 4.12 \\times 11 = \\cT{45.3}\\ \\text{km}"],
+        ["A link of 4 km works at 3 GHz. Find the radius of the first Fresnel zone in the middle.", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{3 \\times 10^9} = 0.1\\ \\text{m}, \\quad \\cT{d_1 = d_2 = 2000}\\ \\text{m}", "\\cH{r_1} = \\sqrt{\\dfrac{0.1 \\times 2000 \\times 2000}{4000}} = \\sqrt{100} = \\cH{10}\\ \\text{m}"],
+        ["A tree in the middle of this link ends 7 m below the line. Is this enough?", "0.6\\,\\cH{r_1} = 0.6 \\times 10 = \\cH{6}\\ \\text{m}", T("Yes, 7 m is more than 6 m.")],
+        ["At 1 GHz, a metal wall gives a second path that is 0.9 m longer. Do the waves add or cancel?", "\\cT{\\lambda} = 0.3\\ \\text{m}, \\qquad \\dfrac{0.9}{0.3} = 3\\ \\text{turns}", T("The metal adds half a turn: $3 + 0.5 = 3.5$ turns. They cancel.")],
+      ]),
 
       inClass(4, 1, 2, practice(P7, "Practice: three links with fading", "Choose a remedy for each link, and give reasons. (a) A radio on a pole reports the current of a feeder. When the rice fields around it are under water, its power falls by 12 dB for some weeks. (b) A radio in the car of a repair team loses single words while the car moves. (c) A camera in a steel workshop sends 100 Mb/s, and many reflections arrive with different delays.", [
         ["", T("<b>More margin</b>, for example a Yagi. Both stations stand still, the loss is known, and the bit rate is low.")],

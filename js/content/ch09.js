@@ -8,7 +8,7 @@
    Order of the topics: the plan of 2026-12-25. The energy per bit stands in Part 5, just before the bit error rate.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, N, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const { T, L, M, N, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP, QUICK } = App.B;
   const P1 = "Noise", P2 = "ASK, FSK and PSK", P3 = "More bits per symbol", P4 = "Pulses and bandwidth",
     P5 = "Detection and bit errors", P6 = "Choosing a method", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, floor = Math.floor, log10 = Math.log10, sqrt = Math.sqrt,
@@ -230,6 +230,12 @@
       ], plot({ h: 330, x: [0, 3], y: [-182, -92], xaxis: "bottom", xticks: [[0.5, "$B$"], [1.5, "NF"], [2.5, "SNR"]], yticks: [[-174, "−174"]], grid: false, ylabel: "dBm", pad: { l: 62, r: 40, t: 44, b: 42 },
         curves: [flat(-174, 0, 3, "sd pl-dash pl-thin"), block(-174, -122.2, 0.12, 0.88, 1), block(-122.2, -115.2, 1.12, 1.88, "d"), block(-115.2, -103.2, 2.12, 2.88, 3)],
         labels: [[0.5, -148, "+51.8", "c", "c1"], [1.5, -114.2, "+7", "b"], [2.5, -102.4, "−103.2", "b", "c2"], [2.5, -109.4, "+12", "c", "c3"]] }), { gap: 12, show: [[0, 4]] }),
+
+      QUICK(P1, "noise and sensitivity", [
+        ["A receiver has a bandwidth of 1 MHz and a noise figure of 4 dB. Find its noise power.", "\\cH{N} = -174 + 10\\log_{10}\\cT{B} + \\text{NF} = -174 + 10\\log_{10}\\cT{10^6} + 4", "= -174 + 60 + 4 = \\cH{-110}\\ \\text{dBm}"],
+        ["It needs an SNR of 10 dB. Find its sensitivity.", "\\cH{S_{\\min}} = \\cH{N} + \\cR{\\SNR_{\\min}} = -110 + 10 = \\cH{-100}\\ \\text{dBm}"],
+        ["A signal of −92 dBm arrives. Find the SNR. How many decibels are left above the sensitivity?", "\\cR{\\SNR} = -92 - (-110) = \\cR{18}\\ \\text{dB}", "-92 - (-100) = 8\\ \\text{dB}"],
+      ], { cols: 1 }),
 
       ...(() => {
         const chain = (S, N, names) => plot({ h: 400, x: [0, 2.35], y: [-126, -58], xaxis: "bottom", xticks: names.map((t, k) => [k + (k ? 0 : 0.12), t]), yticks: [], grid: false, ylabel: "dBm", pad: { l: 14, r: 44, t: 34, b: 42 },
@@ -880,6 +886,13 @@
         ["0.1%", T("Then 99.9% of the messages are right:"), "(1 - \\cH{p})^{1000} = 0.999", "1 - \\cH{p} = 0.999^{1/1000} = 0.999999", "\\cH{p} = 1 - 0.999999 = \\cH{10^{-6}}"],
         ["ans", T("1% wrong. For 0.1%, the bit error rate must be 10 times smaller.")],
       ], plot({ h: 310, x: [0, 2], y: [0, 1.32], xaxis: "bottom", xticks: [[0.5, "$10^{-5}$"], [1.5, "$10^{-6}$"]], yticks: [[1, "1%"]], grid: false, ylabel: "wrong messages", pad: { l: 58, r: 50, t: 34, b: 42 }, xlabel: "$p$", curves: [block(0, 0.995, 0.2, 0.8, 2), block(0, 0.1, 1.2, 1.8, 3)], labels: [[1.5, 0.13, "0.1%", "b", "c3"]] }), { gap: 10, show: [[0, 5]] }),
+
+      QUICK(P5, "symbols, bandwidth and errors", [
+        ["A link sends 40 Mb/s with 16-QAM. Find the bits per symbol and the symbol rate.", "16 = 2^4\\text{: } \\; n = \\cH{4}\\ \\text{bits}", "\\cT{R_s} = \\dfrac{\\cT{R_b}}{n} = \\dfrac{40}{4} = \\cT{10}\\ \\text{MBd}"],
+        ["The pulses have $\\alpha = 0.25$. Find the bandwidth and the spectral efficiency.", "\\cT{B} = (1 + \\cT{\\alpha})\\cT{R_s} = 1.25 \\times 10 = \\cT{12.5}\\ \\text{MHz}", "\\cR{\\eta} = \\dfrac{\\cT{R_b}}{\\cT{B}} = \\dfrac{40}{12.5} = \\cR{3.2}\\ \\text{b/s/Hz}"],
+        ["−95 dBm arrive at 100 kb/s, and NF = 4 dB. Find $E_b/N_0$.", "\\cH{N_0} = -174 + 4 = -170\\ \\text{dBm/Hz}", "\\cH{E_b/N_0} = \\cH{S} - \\cH{N_0} - 10\\log_{10}\\cT{R_b}", "= -95 - (-170) - 10\\log_{10}\\cT{10^5}", "= 75 - 50 = \\cH{25}\\ \\text{dB}"],
+        ["A block has 2000 bits, and $p = 10^{-6}$. How often does a block have an error?", "\\cR{p_{\\text{block}}} \\approx L\\,\\cH{p} = 2000 \\times 10^{-6} = 0.002", T("0.2% of the blocks, or 1 of 500")],
+      ]),
 
       (() => {
         const ph = [1, 1, 0, 1, 1, 0], o = { x: [0, 6], vlines: grid(6), y: [-1.3, 2.2] }, lab = ["start", "1", "0", "0", "1", "0"];

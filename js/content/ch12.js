@@ -11,7 +11,7 @@
    Since 2026-12-27 this is a reserve chapter: the main version of the course is ch11-12.js.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SRC, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SRC, SP, QUICK } = App.B;
   const P1 = "Satellite communication", P2 = "Satellite orbits", P3 = "The satellite link budget", P4 = "Light in a fibre",
     P5 = "Dispersion", P6 = "Planning a fibre link", P7 = "Choosing a medium", P8 = "Chapter review", P9 = "Examples to review at home";
   const TAU = 2 * Math.PI, sin = Math.sin, exp = Math.exp, abs = Math.abs, { period } = App.ch12;
@@ -461,6 +461,13 @@
         T("The value of 7.9 dB is from the television standard DVB-S2: 8-PSK, when 3 of 4 bits are data."),
       ], { gap: 14, show: [[0, 4]] }),
 
+      QUICK(P3, "a satellite link", [
+        ["A satellite is 36 000 km away. Find the delay of one hop, up and down.", "\\cT{\\tau} = \\dfrac{2\\cT{d}}{c} = \\dfrac{2 \\times 36 \\times 10^6}{3 \\times 10^8} = \\cT{0.24}\\ \\text{s}"],
+        ["A satellite has an EIRP of 50 dBW. $L_{fs} = 205$ dB, $L_o = 1$ dB, and the dish has 36 dBi. Find $P_r$.", "\\text{EIRP} = 50 + 30 = \\cH{80}\\ \\text{dBm}", "\\cH{P_r} = 80 - 205 - 1 + 36 = \\cH{-90}\\ \\text{dBm}"],
+        ["The earth station has $T_s = 145$ K and $B = 10$ MHz. Find its noise power.", "10\\log_{10}\\dfrac{145}{290} = -3, \\qquad 10\\log_{10}\\cT{10^7} = 70", "\\cH{N} = -174 - 3 + 70 = \\cH{-107}\\ \\text{dBm}"],
+        ["Find the SNR. The receiver needs 10 dB. How many decibels are left?", "\\cR{\\SNR} = -90 - (-107) = \\cR{17}\\ \\text{dB}", "17 - 10 = \\cR{7}\\ \\text{dB}"],
+      ]),
+
       concept(P3, "Rain takes away the margin", [
         T("Rain in Bangkok exceeds the loss in the figure only 0.2% of the time: $0.002 \\times 8760$ h = 17.5 h per year. At 12 GHz, 4 dB of loss and 3 dB more noise need a margin of 7 dB. The dish of 0.6 m has only 5 dB. This helps:"),
         DEF([
@@ -748,6 +755,13 @@
           curves: [{ f: (x) => -4.5 - 0.37 * x, x: [0, 55.4], n: 2, cls: "s2" }, { f: (x) => -4.5 - 0.22 * x, x: [0, 93.2], n: 2, cls: "s1" }, flat(-25, 0, 100, "s3 pl-dash")], labels: [[50, -25.4, "1310 nm", "t", "c2"], [102, -25.4, "1550 nm", "tr", "c1"], [2, -25.4, "limit", "tl", "c3"]] }),
         T("The limit is −30 + 5 = −25 dBm. The connectors take 1.5 dB at the start."),
       ], { gap: 9, show: [[0, 4], [1, 4]] }),
+
+      QUICK(P6, "a fibre link", [
+        ["A fibre has $n_1 = 1.50$ and $n_2 = 1.47$. Find the numerical aperture and the largest angle.", "\\text{NA} = \\sqrt{1.50^2 - 1.47^2} = \\sqrt{0.0891} = 0.298", "\\cS{\\theta_{\\max}} = \\sin^{-1}(0.298) = \\cS{17.4^\\circ}"],
+        ["A laser of 0.1 nm sends over 100 km, with $D_c = 17$ ps/(nm·km). Find the highest bit rate.", "\\cT{\\Delta t} = \\cT{D_c}\\,\\cT{\\ell}\\,\\cT{\\Delta\\lambda} = 17 \\times 100 \\times 0.1 = 170\\ \\text{ps}", "\\cT{R_b} \\le \\dfrac{1}{2\\,\\cT{\\Delta t}} = \\dfrac{1}{340 \\times 10^{-12}} = \\cT{2.9}\\ \\text{Gb/s}"],
+        ["A fibre link has 40 km with 0.25 dB per km. $P_t = 0$ dBm, the connectors lose 1 dB and the splices 0.5 dB. Find $P_r$.", "\\cH{\\alpha}\\cT{\\ell} = 0.25 \\times 40 = 10\\ \\text{dB}", "\\cH{P_r} = 0 - 10 - 1 - 0.5 = \\cH{-11.5}\\ \\text{dBm}"],
+        ["The fibre may lose 22 dB in total, with 0.25 dB per km. How long can it be?", "\\cT{\\ell} = \\dfrac{22}{0.25} = \\cT{88}\\ \\text{km}"],
+      ]),
 
       concept(P6, "Many lasers and optical amplifiers", [
         DEF([

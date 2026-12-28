@@ -10,7 +10,7 @@
    Since 2026-12-27 this is a reserve chapter: the main version of the course is ch11-12.js.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP, QUICK } = App.B;
   const P1 = "Transmission lines", P2 = "Reflection and matching", P3 = "Loss and waveguides", P4 = "Microwave links and dishes",
     P5 = "Planning a microwave hop", P6 = "Choosing the medium", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, sqrt = Math.sqrt, log10 = Math.log10, rain = App.ch11.rain;
@@ -342,6 +342,13 @@
         ["ans", T("The fault is 1.8 km away. $\\Gamma$ is negative, so the impedance is lower than 40 Ω: the conductor touches the sheath.")],
       ], plot({ h: 280, x: [0, 40], y: [-8, 13], xticks: [0, 10, 22.5, 40], yticks: [[-6, "−6"], 0, [10, "10"]], grid: false, xlabel: "µs", ylabel: "V, at the start of the cable", pad: { l: 52, r: 58, t: 34, b: 42 }, curves: [{ f: (t) => 10 * bell(0.9, 0.55)(t), x: [0, 3], cls: "s2", fill: "f2", n: 300 }, { f: (t) => -6 * bell(23.2, 0.6)(t), x: [21, 25.5], cls: "s4", fill: "f4", n: 300 }] }), { gap: 12, labelw: 136 }),
 
+      QUICK(P2, "waves on a cable", [
+        ["A cable has VF = 0.8. Find the wavelength at 60 MHz.", "\\cT{v} = 0.8 \\times 3 \\times 10^8 = 2.4 \\times 10^8\\ \\text{m/s}", "\\cT{\\lambda} = \\dfrac{\\cT{v}}{\\cT{f}} = \\dfrac{2.4 \\times 10^8}{60 \\times 10^6} = \\cT{4}\\ \\text{m}"],
+        ["A cable of 50 Ω ends in a load of 150 Ω. Find the reflection coefficient.", "\\cS{\\Gamma} = \\dfrac{\\cR{Z_L} - Z_0}{\\cR{Z_L} + Z_0} = \\dfrac{150 - 50}{150 + 50} = \\dfrac{100}{200} = \\cS{0.5}"],
+        ["40 W travel to this load. Find the reflected power and the power in the load.", "\\cS{P_{\\text{ref}}} = \\cS{\\Gamma}^2\\,\\cH{P_{\\text{fwd}}} = 0.5^2 \\times 40 = \\cS{10}\\ \\text{W}", "\\cR{P_L} = 40 - 10 = \\cR{30}\\ \\text{W}"],
+        ["A pulse travels with $2 \\times 10^8$ m/s. Its echo comes back after 10 µs. How far away is the fault?", "\\cT{\\ell} = \\dfrac{\\cT{v\\,t}}{2} = \\dfrac{2 \\times 10^8 \\times 10 \\times 10^{-6}}{2}", "= \\dfrac{2000}{2} = \\cT{1000}\\ \\text{m}"],
+      ]),
+
       inClass(2, 1, 2, practice(P2, "Practice: a data cable with one resistor too many", "A data cable with $Z_0$ = 120 Ω connects meters over 250 m. By mistake, two resistors of 120 Ω stand in parallel at the far end. A pulse of 3 V starts with $2\\times10^8$ m/s. Which voltage does the last meter see? How large is the echo, and when is it back? At 500 kb/s, does it fall into the same bit or into the next one?", [
         ["Load", "\\cR{Z_L} = 120/2 = \\cR{60}\\ \\Omega \\;\\;\\text{(two equal parts)}"],
         ["Coefficient", "\\cS{\\Gamma} = \\dfrac{\\cR{Z_L} - Z_0}{\\cR{Z_L} + Z_0} = \\dfrac{60 - 120}{60 + 120} = \\cS{-\\tfrac{1}{3}}"],
@@ -641,6 +648,13 @@
         ["Rain", "4 \\times 7.9 = \\cH{31.6}\\ \\text{dB}, \\qquad 37.1 - 31.6 = \\cR{5.5}\\ \\text{dB}"],
         ["ans", T("37.1 dB in clear air. In the storm, 5.5 dB are left: it works.")],
       ], [scene("hop", 180, { label: "12 km" }), plot({ h: 200, x: [0, 40], y: [0, 2], xaxis: "bottom", xticks: [[0, "0"], [31.6, "31.6"], [37.1, ""]], yticks: [], yaxisLine: false, grid: false, xlabel: "dB", pad: { l: 14, r: 60, t: 34, b: 42 }, curves: [{ f: () => 0.9, x: [0, 31.6], n: 2, cls: "s1", fill: "f1" }, { f: () => 0.9, x: [31.6, 37.1], n: 2, cls: "s3", fill: "f3" }], labels: [[15.8, 0.45, "rain", "c", "c1"], [37.1, 1, "5.5 left", "br", "c3"]], spans: [[0, 37.1, 1.75, 3, "", "b"]] })], { gap: 6, labelw: 104, show: [[1, 5]] }),
+
+      QUICK(P5, "planning a microwave hop", [
+        ["A dish of 1.5 m works at 10 GHz. Find its beamwidth.", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{10 \\times 10^9} = 0.03\\ \\text{m}", "\\cT{\\theta} \\approx 70^\\circ\\,\\dfrac{\\cT{\\lambda}}{\\cT{D}} = 70^\\circ \\times \\dfrac{0.03}{1.5} = \\cT{1.4^\\circ}"],
+        ["A hop is 20 km long. Find the earth bulge in the middle.", "\\cT{d_1 = d_2 = 10}\\ \\text{km}", "\\cT{h_b} = \\dfrac{\\cT{d_1d_2}}{17} = \\dfrac{10 \\times 10}{17} = \\cT{5.9}\\ \\text{m}"],
+        ["This hop works at 15 GHz, over trees of 12 m. How high must the line be in the middle?", "\\cH{r_1} = 17.32\\sqrt{\\dfrac{10 \\times 10}{15 \\times 20}} = 17.32 \\times 0.577 = \\cH{10}\\ \\text{m}", "\\cT{h} \\ge 5.9 + 12 + 0.6 \\times 10 = \\cT{23.9}\\ \\text{m}"],
+        ["A hop has a margin of 35 dB in clear air. Rain falls on 4 km of it and takes 6 dB per km. Find the margin in the rain.", "\\cH{L_{\\text{rain}}} = \\cH{\\gamma} \\times 4 = 6 \\times 4 = 24\\ \\text{dB}", "\\cR{M} - \\cH{L_{\\text{rain}}} = 35 - 24 = \\cR{11}\\ \\text{dB}"],
+      ]),
 
       table(P5, "Ways to a larger margin", ["Measure", "What it gives", "What it costs"], [
         ["Two dishes of twice the diameter", "6 dB for each dish: 12 dB", "More wind force, half the beamwidth"],

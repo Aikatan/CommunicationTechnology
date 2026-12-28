@@ -75,6 +75,12 @@
       if (o.xaxis !== "none") {
         gAxes.appendChild(sv("line", { x1: L, y1: xAxisY, x2: R + 10, y2: xAxisY, class: "pl-axis" }));
         gAxes.appendChild(sv("path", { d: "M" + (R + 18) + "," + xAxisY + " l-12,-6 v12 z", class: "pl-arrow" }));
+        // o.xbreaks: places where a part of the x axis is left out, drawn as //
+        (o.xbreaks || []).forEach((v) => {
+          const px = P.X(v);
+          gAxes.appendChild(sv("line", { x1: px - 4, y1: xAxisY, x2: px + 4, y2: xAxisY, class: "pl-gap" }));
+          [-4, 4].forEach((d) => gAxes.appendChild(sv("line", { x1: px + d - 3, y1: xAxisY + 8, x2: px + d + 3, y2: xAxisY - 8, class: "pl-axis" })));
+        });
       }
       if (o.yaxisLine !== false) {
         gAxes.appendChild(sv("line", { x1: yAxisX, y1: Bm, x2: yAxisX, y2: T - 6, class: "pl-axis" }));

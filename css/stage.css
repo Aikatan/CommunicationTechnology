@@ -148,7 +148,17 @@ body.export .w .w-ctrl:not(:has(.w-read:not(:empty), .w-slider)) { display: none
 .pb-find { flex: none; background: #1b3a5b; color: #fff; padding: 10px 22px; display: flex; align-items: center; }
 .pb-find b { color: #ffd08a; margin-right: 6px; }
 .kind-practice .pb-given { background: var(--key-bg); border-left-color: #f08c00; }
-.slide.kind-practice:has(.b-prob) .s-kicker { color: #b35c00; }
+.slide.kind-practice:has(.b-prob) .s-kicker, .slide.kind-quick .s-kicker { color: #b35c00; }
+/* short calculations: 1 to 4 frames with space to write; the answers come line by line */
+.b-quick { flex: 1; min-height: 0; margin-block: var(--cap-space) 2px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 14px; }
+.b-quick.qk-rows { grid-template-columns: 1fr; }
+.qk-cell { min-width: 0; min-height: 0; border: 2px solid var(--border); border-radius: 10px; padding: 12px 18px; display: flex; flex-direction: column; gap: 10px; }
+.qk-q { display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; align-items: baseline; }
+.qk-ans { padding-left: 54px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.qk-lines { min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.qk-ans .b-math { padding-left: 0; } .qk-ans > .w { flex: none; }
+.b-quick.qk-rows .qk-cell { display: grid; grid-template-columns: 430px 1fr; align-items: center; column-gap: 24px; }
+.b-quick.qk-rows .qk-ans { padding-left: 0; }
 .b-flow { display: flex; flex-direction: column; gap: 28px; padding-top: 8px; }
 .fl-row { position: relative; display: grid; grid-template-columns: 40px var(--lw) 1fr; column-gap: 16px; align-items: baseline; align-content: center; min-height: 44px; }   /* the circle and the name stand on the first line of the step */
 .b-flow.nolab .fl-row { grid-template-columns: 40px 1fr; }

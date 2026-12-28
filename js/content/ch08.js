@@ -7,7 +7,7 @@
    w = a code, s = the sum on the channel, delta f = the spacing between neighbours (WDM and OFDM).
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, N, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, N, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "Sharing a channel, and FDM", P2 = "Time-division multiplexing", P3 = "E1 and T1 lines", P4 = "Wavelength-division multiplexing",
     P5 = "Code-division multiple access", P6 = "OFDM, and choosing a method", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, abs = Math.abs, floor = Math.floor, { sinc } = App.dsp;
@@ -324,6 +324,13 @@
         plot({ h: 236, x: [0, 850], y: [0, 3], xaxis: "bottom", xticks: [0, 96, 500, 768], yticks: [], yaxisLine: false, grid: false, xlabel: "kHz", pad: { l: 14, r: 66, t: 14, b: 42 }, curves: [[96, 2.1, 1], [768, 1.1, 2]].map(([v, y, c]) => ({ f: () => y + 0.6, x: [0, v], n: 2, base: y, cls: "s" + c, fill: "f" + c })), vlines: [[500, "s3 pl-dash"]], labels: [[116, 2.4, "FDM", "l", "c1"], [250, 1.4, "TDM", "c", "c2"], [490, 0.45, "cable", "r", "c3"]] }),
         T("On a fibre, bandwidth is cheap. TDM is the usual choice there, because repeaters make the bits clean again."),
       ], { labelw: 104, gap: 14, show: [[0, 2], [1, 3]] }),
+
+      QUICK(P2, "FDM and TDM", [
+        ["12 channels of 4 kHz have guard bands of 0.5 kHz between them. Find the total bandwidth.", T("12 channels have $12 - 1 = 11$ guard bands."), "\\cT{B_T} = 12 \\times 4 + 11 \\times 0.5", "= 48 + 5.5 = \\cT{53.5}\\ \\text{kHz}"],
+        ["A band has 100 kHz. One channel needs 8 kHz, and a guard band 2 kHz. How many channels fit?", "N \\le \\dfrac{\\cT{B_T} + \\cT{B_g}}{\\cT{B_s} + \\cT{B_g}} = \\dfrac{100 + 2}{8 + 2} = 10.2", T("10 channels")],
+        ["TDM joins 6 signals of 32 kb/s, without framing bits. Find the total bit rate.", "\\cT{R_T} = 6 \\times 32 = \\cT{192}\\ \\text{kb/s}"],
+        ["One frame has one byte of each of these 6 signals. How long does it last?", "6 \\times 8 = 48\\ \\text{bits}", "\\cT{T_f} = \\dfrac{48}{192\\,000} = 0.00025\\ \\text{s} = \\cT{0.25}\\ \\text{ms}"],
+      ]),
 
       inClass(2, 1, 2, practice(P2, "Practice: sensors on a radio modem", "A radio modem in a wind farm carries 250 kb/s. Vibration sensors have frequencies up to 800 Hz. Their signals are sampled 25% faster than the Nyquist rate, with 12 bits per sample. A frame has one sample of each sensor and 8 framing bits. How many sensors can share the modem? How long is a frame, and how many bits per second stay free?", [
         ["Frame", "\\cT{F} = \\cT{f_s} = 1.25 \\times 2 \\times \\cT{800} = \\cT{2000}\\ \\text{Hz}"],
@@ -709,6 +716,13 @@
         ["Clean", "\\dfrac{\\cH{1\\,200\\,000}}{\\cT{129\\,000}} = \\cT{9.3}\\ \\text{s}"],
         ["ans", T("28 s on a noisy line, 9.3 s on a clean one: 3 times the bit rate, a third of the time")],
       ], W("fnplot", { w: FW, h: 270, x: [0, 4], y: [0, 36], xaxis: "bottom", xticks: [[1, "noisy"], [3, "clean"]], yticks: [[9.3, "9.3"], [28, "28"]], grid: false, ylabel: "time (s)", pad: { l: 50, r: 30, t: 40, b: 42 }, curves: [{ f: (t) => (t > 0.5 && t < 1.5 ? 28 : t > 2.5 && t < 3.5 ? 9.3 : 0), cls: "s1", fill: "f1", n: 2400 }] }), { labelw: 112, gap: 18 }),
+
+      QUICK(P6, "codes and OFDM", [
+        ["A user sends 10 kb/s with a code of 64 chips. Find the chip rate and the processing gain.", "\\cT{R_c} = L\\,\\cT{R_b} = 64 \\times 10 = \\cT{640}\\ \\text{kchip/s}", "10\\log_{10}64 = 10 \\times 1.81 = \\cR{18.1}\\ \\text{dB}"],
+        ["The channel carries $s = (0, 2, 0, 2)$. Read the bit of the user with $w = (1, -1, 1, -1)$.", "\\textstyle\\sum s\\,w = 0 - 2 + 0 - 2 = -4", "\\text{bit} = \\dfrac{1}{L}\\textstyle\\sum s\\,w = \\dfrac{-4}{4} = \\cR{-1}"],
+        ["OFDM uses $T_u = 50$ µs and 100 subcarriers. Find the spacing and the bandwidth.", "\\cT{\\Delta f} = \\dfrac{1}{\\cT{T_u}} = \\dfrac{1}{50 \\times 10^{-6}} = \\cT{20}\\ \\text{kHz}", "\\cT{B} \\approx K\\,\\cT{\\Delta f} = 100 \\times 20 = \\cT{2}\\ \\text{MHz}"],
+        ["The prefix lasts 10 µs, and each of the 100 subcarriers carries 2 bits. Find the bit rate.", "\\cT{T_{\\text{sym}}} = 50 + 10 = 60\\ \\text{µs}", "\\cT{R_b} = \\dfrac{100 \\times 2}{60 \\times 10^{-6}} = \\cT{3.33}\\ \\text{Mb/s}"],
+      ]),
 
       concept(P6, "Strengths and limits of OFDM", DEF([
         ["+", 3, "Echoes and narrow disturbances", "The prefix removes the echoes. A narrow disturbance (red) hits only a few subcarriers. The others still carry data."],

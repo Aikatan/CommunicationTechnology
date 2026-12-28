@@ -65,7 +65,7 @@
         if (el.scrollWidth > el.clientWidth + 2) issues.push("too wide by " + (el.scrollWidth - el.clientWidth) + "px: " + label(el));
       });
       // text lines that are cut at the bottom of a column
-      slide.querySelectorAll(".s-col").forEach((c) => { if (c.scrollHeight > c.clientHeight + 1) issues.push("column overflow by " + (c.scrollHeight - c.clientHeight) + "px"); });
+      slide.querySelectorAll(".s-col, .qk-cell").forEach((c) => { if (c.scrollHeight > c.clientHeight + 1) issues.push("column overflow by " + (c.scrollHeight - c.clientHeight) + "px"); });
       (App.mathErrors || []).forEach((e) => issues.push("math error: " + e.src + " :: " + e.msg));
       App.mathErrors = [];
       // writing rules (AUTHORING.md)
@@ -173,16 +173,16 @@
   // PowerPoint gets a box width between the two, so it breaks the lines at the same words.
   function wrapFit(el) {
     const s = stageRect(), lh = parseFloat(getComputedStyle(el).lineHeight) || 36;
-    const items = [];   // {l, r, cy, sp, br}: one character, or one KaTeX group (a line can break after it)
+    const items = [];   // {l, r, cy, sp, br, hy}: one character, or one KaTeX group (a line can break after it, and after a hyphen in a word)
     let br = false;     // the next item follows a <br>: its line was not wrapped, so it sets no limit
-    const add = (q, sp) => { items.push({ l: q.left - s.left, r: q.right - s.left, cy: (q.top + q.bottom) / 2 - s.top, sp, br }); br = false; };
+    const add = (q, sp, hy) => { items.push({ l: q.left - s.left, r: q.right - s.left, cy: (q.top + q.bottom) / 2 - s.top, sp, br, hy }); br = false; };
     (function walk(n) {
       for (const c of n.childNodes) {
         if (c.nodeType === 3) {
           for (let i = 0; i < c.data.length; i++) {
             const rg = document.createRange(); rg.setStart(c, i); rg.setEnd(c, i + 1);
             const q = rg.getBoundingClientRect(), sp = /[^\S\u00a0]/.test(c.data[i]);
-            if (q.width || sp) add(q, sp);
+            if (q.width || sp) add(q, sp, c.data[i] === "-" && /[a-z]/i.test(c.data[i - 1] || "") && /[a-z]/i.test(c.data[i + 1] || ""));
           }
         } else if (c.nodeType === 1 && getComputedStyle(c).display !== "none") {
           if (c.classList.contains("katex")) { const q = c.querySelector(".katex-html").getBoundingClientRect(); add(q, false); add({ left: q.right, right: q.right, top: q.top, bottom: q.bottom }, true); }
@@ -205,7 +205,7 @@
         let k = 0, wr = L.left;
         // a space carried over from the end of the line above (after a formula) is not the first word
         while (k < L.items.length && L.items[k].sp) k++;
-        while (k < L.items.length && !L.items[k].sp) wr = Math.max(wr, L.items[k++].r);
+        while (k < L.items.length && !L.items[k].sp) { wr = Math.max(wr, L.items[k].r); if (L.items[k++].hy) break; }
         fitNeed = Math.min(fitNeed, P.right + spaceW + (wr - L.left));
       }
     });

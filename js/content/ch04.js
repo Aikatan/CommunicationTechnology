@@ -8,7 +8,7 @@
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer. */
 (function () {
-  const { T, L, M, TB, W, G, F, IMG, SRC, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, TB, W, G, F, IMG, SRC, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "The AM signal", P2 = "Spectrum and bandwidth", P3 = "Power", P4 = "The envelope detector", P5 = "The superheterodyne receiver",
     P6 = "AM without the carrier", P7 = "Choosing an AM method", P8 = "Chapter review", P9 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, abs = Math.abs, sqrt = Math.sqrt, log10 = Math.log10, tri = App.dsp.tri;
@@ -278,6 +278,13 @@
         return F(4, plot(Object.assign({ curves: others.concat([{ f: (f) => 0.8 * station(702, 7)(f), cls: "s2", fill: "f2", n: 1200 }]), spans: [[706.5, 709, 1.15, 5, ""], [695, 697.5, 1.15, 5, ""]], labels: [[707.75, 1.2, "2.5", "b", "c5"], [696.25, 1.2, "2.5", "b", "c5"]] }, ax)));
       })(), { gap: 15 }),
 
+      QUICK(P2, "read an AM signal", [
+        ["$s(t) = 20[1 + 0.5\\cos(4000\\pi t)]\\cos(200\\,000\\pi t)$ V. Find $f_c$, $f_m$ and $\\mu$.", "\\cT{f_c} = \\dfrac{200\\,000\\pi}{2\\pi} = 100\\,000\\ \\text{Hz} = \\cT{100}\\ \\text{kHz}", "\\cT{f_m} = \\dfrac{4000\\pi}{2\\pi} = \\cT{2}\\ \\text{kHz}, \\qquad \\cH{\\mu} = \\cH{0.5}"],
+        ["Find the side lines and the bandwidth of the same signal.", "\\text{size: } \\; \\dfrac{\\cH{\\mu A_c}}{2} = \\dfrac{0.5 \\times 20}{2} = \\cH{5}\\ \\text{V}", "\\text{at } \\; \\cT{100 \\pm 2} = \\cT{98}\\ \\text{and}\\ \\cT{102}\\ \\text{kHz}", "\\cT{B_T} = \\cT{2f_m} = 2 \\times 2 = \\cT{4}\\ \\text{kHz}"],
+        ["The envelope moves between 4 V and 16 V. Find $\\mu$, $A_c$ and $A_m$.", "\\cH{\\mu} = \\dfrac{16 - 4}{16 + 4} = \\dfrac{12}{20} = \\cH{0.6}", "A_c = \\dfrac{16 + 4}{2} = \\cH{10}\\ \\text{V}", "A_m = \\cH{\\mu}A_c = 0.6 \\times 10 = \\cH{6}\\ \\text{V}"],
+        ["A carrier of 10 V gets a tone of 12 V. Is the signal distorted?", "\\cH{\\mu} = \\dfrac{A_m}{A_c} = \\dfrac{12}{10} = \\cH{1.2}", T("Yes. The index is larger than 1: overmodulation.")],
+      ]),
+
       inClass(1, 1, 2, practice(P2, "Practice: the test of an aircraft transmitter", "A technician tests the 121.5 MHz radio of an aircraft with a tone. On the oscilloscope, each square is 10 V high and 0.1 ms wide. The fast carrier looks like a filled area. Write the equation of the signal. The test asks for 80% modulation: which tone amplitude does the radio need?", [
         ["Read", T("$A_{\\max} = 50$ V, $A_{\\min} = 10$ V, one period of the tone: 5 squares $= 0.5$ ms")],
         ["Index", "\\cH{\\mu} = \\dfrac{A_{\\max} - A_{\\min}}{A_{\\max} + A_{\\min}} = \\dfrac{50 - 10}{50 + 10} = \\cH{0.667}"],
@@ -361,6 +368,13 @@
         ["ans", T("$\\mu = 0.612$ and $A_m = 24.5$ V, at most")],
       ], plot({ h: 320, x: [0, 1.05], y: [14, 25.5], xticks: [0, [0.612, "0.612"], 1], yticks: [[16, "16"], [19, "19"], [24, "24"]], xaxis: "bottom", xlabel: "$\\mu$", ylabel: "$P_T$ (W)", pad: { l: 58, r: 48, t: 34, b: 42 },
         curves: [{ f: (u) => 16 * (1 + u * u / 2), cls: "s2" }, { f: () => 19, n: 2, cls: "s3 pl-dash" }], dots: [[0.6124, 19, "f2 s2"]], labels: [[0.05, 19.2, "limit", "bl", "c3"]] }), { labelw: 112, gap: 16, show: [[0, 5]] }),
+
+      QUICK(P3, "the power of an AM signal", [
+        ["A carrier has 100 V in 50 Ω. Find its power.", "\\cH{P_c} = \\dfrac{A_c^2}{2R} = \\dfrac{100^2}{2 \\times 50} = \\cH{100}\\ \\text{W}"],
+        ["$P_c = 100$ W and $\\mu = 0.6$. Find the total power.", "\\cR{P_T} = \\cH{P_c}\\Big(1 + \\dfrac{\\cH{\\mu^2}}{2}\\Big) = 100\\Big(1 + \\dfrac{0.36}{2}\\Big)", "= 100 \\times 1.18 = \\cR{118}\\ \\text{W}"],
+        ["Find the power of one sideband, in W and in dBm.", "\\dfrac{\\cH{\\mu^2}}{4}\\cH{P_c} = \\dfrac{0.36}{4} \\times 100 = \\cH{9}\\ \\text{W} = 9000\\ \\text{mW}", "10\\log_{10}9000 = 10 \\times 3.95 = \\cH{39.5}\\ \\text{dBm}"],
+        ["Find the power efficiency for $\\mu = 0.6$.", "\\cR{\\eta} = \\dfrac{\\cH{\\mu^2}}{2 + \\cH{\\mu^2}} = \\dfrac{0.36}{2.36} = 0.153", "\\cR{\\eta} = \\cR{15.3\\%}"],
+      ]),
 
       inClass(2, 1, 3, practice(P3, "Practice: the ammeter at the antenna (1): the index", "The antenna of a radio station has 50 Ω. Its ammeter shows 14.0 A RMS without a message and 15.4 A RMS with a test tone. Find the modulation index and the power in the sidebands.", [
         ["Variables", T("$I_c = 14.0$ A: carrier. $I_T = 15.4$ A: with tone")],
@@ -690,6 +704,13 @@
           plot(Object.assign({ h: 170, xticks: [[7097.3, "7097.3"], [7100, "7100"]], curves: [{ f: v(-1), cls: "s2", fill: "f2", n: 1600 }], labels: [[7095.6, 1.8, "SSB", "tl"]] }, ax)),
         ];
       })(), { labelw: 112, gap: 11, show: [[1, 1]] }),
+
+      QUICK(P6, "detectors, receivers and SSB", [
+        ["An envelope detector works at 500 kHz. Find the smallest $RC$.", "RC \\ge \\dfrac{10}{\\cT{f_c}} = \\dfrac{10}{500\\,000} = \\cT{20}\\ \\text{µs}"],
+        ["Its tones go up to 4 kHz, with $\\mu$ up to 0.6. Find the largest $RC$.", "RC \\le \\dfrac{\\sqrt{1 - \\cH{\\mu^2}}}{2\\pi\\cT{f_m}\\cH{\\mu}} = \\dfrac{\\sqrt{1 - 0.36}}{2\\pi \\times 4000 \\times 0.6}", "= \\dfrac{0.8}{15\\,080} = \\cT{53}\\ \\text{µs}"],
+        ["A radio is tuned to 900 kHz, with an IF of 455 kHz. Find the oscillator and the image frequency.", "\\cT{f_{\\text{LO}}} = 900 + 455 = \\cT{1355}\\ \\text{kHz}", "\\cT{f_{\\text{image}}} = 900 + 2 \\times 455 = \\cT{1810}\\ \\text{kHz}"],
+        ["Speech from 0.3 to 3 kHz has a carrier of 100 kHz. Find the band of the upper sideband.", "100 + 0.3 = \\cT{100.3}\\ \\text{kHz}", "100 + 3 = \\cT{103}\\ \\text{kHz}"],
+      ]),
 
       solved(P6, "Example: an emergency radio on a battery", "A rescue team has an AM radio with a carrier of 40 W. It takes two times its radio power from a battery of 12 V and 60 Ah. A new SSB radio sends the power of one AM sideband, with the same losses. How many hours can each one send a tone with an index of 0.8? How many decibels lower is the SSB power?", [
         ["Battery", "12\\ \\text{V} \\times 60\\ \\text{Ah} = 720\\ \\text{Wh}"],

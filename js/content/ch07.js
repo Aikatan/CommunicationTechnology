@@ -6,7 +6,7 @@
    D = duty cycle, n = bits per sample, delta = step of a delta modulator, N = number of bits.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SP, QUICK } = App.B;
   const P1 = "Pulse modulation and PAM", P2 = "Pulse width modulation", P3 = "PPM, and choosing a modulation", P4 = "Pulse code modulation",
     P5 = "Line codes", P6 = "Delta modulation", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, floor = Math.floor,
@@ -433,6 +433,13 @@
         ["ans", T("1 V. The second pulse is outside the range: the modulator saturates, and the value is not reliable.")],
       ], plot({ h: 330, x: [-5, 6], y: [0, 74], xaxis: "bottom", xticks: [[-4, "−4"], [-1, "−1"], [2, "2"], [4, "4"]], yticks: [24, 30, 42, 60], xlabel: "$m$ (V)", ylabel: "$t_p$ (µs)", pad: { l: 44, r: 88, t: 34, b: 42 }, curves: [{ f: (m) => 30 + 6 * m, x: [-4, 4], n: 2, cls: "s4" }, dashed((m) => 30 + 6 * m, { x: [4, 5.6], n: 2 })], dots: [[-1, 24, "f0 s0"], [2, 42, "f0 s0"], [1, 36, "f3 s3"], [5, 60, "fb s4"]] }), { labelw: 112, gap: 15, show: [[0, 4]] }),
 
+      QUICK(P3, "pulse width and pulse position", [
+        ["A sawtooth goes from −5 V to 5 V, with $T_s = 100$ µs. Find the pulse width for $m = 2$ V.", "\\cT{D} = \\dfrac{1}{2} + \\dfrac{m}{2V_c} = 0.5 + \\dfrac{2}{2 \\times 5} = 0.7", "\\cT{\\tau} = \\cT{D}\\,\\cT{T_s} = 0.7 \\times 100 = \\cT{70}\\ \\text{µs}"],
+        ["Pulses of 20 V have $D = 0.7$. Find the average and the RMS value.", "\\cH{V_{\\text{avg}}} = \\cT{D}\\cH{A} = 0.7 \\times 20 = \\cH{14}\\ \\text{V}", "\\cH{V_{\\text{rms}}} = \\cH{A}\\sqrt{\\cT{D}} = 20 \\times \\sqrt{0.7} = \\cH{16.7}\\ \\text{V}"],
+        ["A PPM pulse is at 20 µs for 0 V and at 32 µs for 3 V. Find the message for 28 µs.", "\\cS{k_t} = \\dfrac{32 - 20}{3 - 0} = \\dfrac{12}{3} = \\cS{4}\\ \\text{µs/V}", "m = \\dfrac{28 - 20}{4} = \\dfrac{8}{4} = \\cH{2}\\ \\text{V}"],
+        ["The same modulator takes at most ±4 V. A pulse is at 40 µs. Is its message right?", "m = \\dfrac{40 - 20}{4} = 5\\ \\text{V} > 4\\ \\text{V}", T("No. The modulator saturates, so the message is not reliable.")],
+      ]),
+
       solved(P3, "Example: one message, three recordings", "Three modulators send the same message. For 0 V, the PAM pulse is 3 V high, the PWM pulse is 50 µs wide, and the PPM pulse stands at 40 µs. Each volt adds 0.5 V, 10 µs and 8 µs. A receiver measures 4.2 V, 70 µs and 56 µs. Which message does each recording give? One is different. What is the most likely reason?", [
         ["Equation", "m = (\\text{value} - \\text{rest value})/\\text{constant}"],
         ["PAM", "m = (4.2 - 3)/0.5 = 1.2/0.5 = 2.4 \\text{ V}"],
@@ -585,6 +592,13 @@
         ["Bandwidth", "\\cT{B_{\\min}} = \\cT{R_b}/2 = 264/2 = \\cT{132} \\text{ kHz}"],
         ["ans", T("24 kSa/s, 11 bits, 264 kb/s and 132 kHz")],
       ], [W("chain", { w: FW, h: 80, blocks: [["Turbine", "", ""], ["PCM", "", ""]] }), mini(230, { x: [0, 8], y: [-1.2, 1.5], curves: [{ f: (t) => 0.55 * sin(TAU * 0.6 * t) + 0.3 * sin(TAU * 1.9 * t + 1) + 0.2 * sin(TAU * 4.3 * t), cls: "s0", n: 1400 }], labels: [[0.2, 1.6, "vibration", "tl"]] })], { gap: 13, labelw: 126 }),
+
+      QUICK(P4, "a PCM system", [
+        ["A PCM system has 1024 levels. Find the bits per sample.", "\\cH{L} = 2^{\\cH{n}} = 1024 = 2^{10}", "\\cH{n} = \\cH{10}\\ \\text{bits}"],
+        ["It takes 10 000 samples per second. Find the largest message frequency.", "\\cT{f_s} > 2\\cT{W}", "\\cT{W} < \\dfrac{\\cT{f_s}}{2} = \\dfrac{10\\,000}{2} = \\cT{5}\\ \\text{kHz}"],
+        ["Find the bit rate and the smallest bandwidth.", "\\cT{R_b} = \\cH{n}\\cT{f_s} = 10 \\times 10\\,000 = \\cT{100}\\ \\text{kb/s}", "\\cT{B_{\\min}} = \\dfrac{\\cT{R_b}}{2} = \\dfrac{100}{2} = \\cT{50}\\ \\text{kHz}"],
+        ["A sine fills the range. Find the signal-to-quantization-noise ratio.", "\\cR{\\SQNR_{\\text{dB}}} = 1.76 + 6.02\\,\\cH{n} = 1.76 + 6.02 \\times 10", "= 1.76 + 60.2 = \\cR{62}\\ \\text{dB}"],
+      ]),
 
       /* ---------------- 5. Line codes ---------------- */
       divider(P5, { curves: [{ f: (t) => { const b = [1, 0, -1, 1, 0, 0, -1, 1][Math.min(7, floor(t))]; return b; }, x: [0, 7.999], cls: "s2", n: 2600 }], xticks: noTicks(0, 8, 1), grid: true }),

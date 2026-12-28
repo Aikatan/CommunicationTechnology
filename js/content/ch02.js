@@ -4,7 +4,7 @@
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer and start with "Read" (what is given, what to find). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "Signals", P2 = "Shift and scale", P3 = "Sinusoids", P4 = "Line spectra", P5 = "Two waves of the same frequency",
     P6 = "Energy and power", P7 = "The impulse", P8 = "Chapter review", P9 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, rad = (d) => d * PI / 180;
@@ -458,6 +458,13 @@
       ], spectrum([[0, 20, 0], [60, 150, -30], [180, 50, 90]], { two: true, unit: "V", ha: 172, hp: 200 }), { gap: 9 })),
 
       /* ---------------- 5. Two waves of the same frequency ---------------- */
+      QUICK(P4, "a sinusoid and its lines", [
+        ["Write $4\\sin(100\\pi t)$ as a cosine, and find its frequency.", "\\sin\\theta = \\cos(\\theta \\cS{\\,-\\,90^\\circ})", "4\\cos(100\\pi t \\cS{\\,-\\,90^\\circ})", "2\\pi\\cT{f} = 100\\pi, \\qquad \\cT{f} = \\dfrac{100\\pi}{2\\pi} = \\cT{50}\\ \\text{Hz}"],
+        ["Write $-6\\cos(80\\pi t + 30^\\circ)$ with a positive amplitude.", "-\\cos\\theta = \\cos(\\theta \\cS{\\,+\\,180^\\circ})", "\\cS{30^\\circ + 180^\\circ = 210^\\circ}, \\qquad \\cS{210^\\circ - 360^\\circ = -150^\\circ}", "\\cH{6}\\cos(80\\pi t \\cS{\\,-\\,150^\\circ})"],
+        ["A signal has lines at 60 Hz and 100 Hz. Find its period $T_0$.", "\\text{HCF of 60 and 100: } \\; \\cT{f_0} = \\cT{20}\\ \\text{Hz}", "\\cT{T_0} = \\dfrac{1}{\\cT{f_0}} = \\dfrac{1}{20} = 0.05\\ \\text{s} = \\cT{50}\\ \\text{ms}"],
+        ["$x(t) = 3 + 8\\cos(200\\pi t)$. Find the lines of the two-sided spectrum.", "\\text{DC: } \\; \\cH{3}\\ \\text{at}\\ \\cT{0}\\ \\text{Hz, not halved}", "\\cT{f} = 200\\pi/2\\pi = \\cT{100}\\ \\text{Hz}", "\\cH{8/2 = 4}\\ \\text{at}\\ \\cT{-100}\\ \\text{Hz and at}\\ \\cT{100}\\ \\text{Hz}"],
+      ]),
+
       divider(P5, { x: [0, 3], y: [-2.1, 2.3], curves: [{ f: (t) => cos(TAU * t), cls: "s1" }, { f: (t) => 0.8 * cos(TAU * t - 1), cls: "s4" }, { f: (t) => cos(TAU * t) + 0.8 * cos(TAU * t - 1), cls: "s3" }] }),
 
       concept(P5, "Two waves of the same frequency make one", DEF([
@@ -625,6 +632,13 @@
       ], { labelw: 0, letters: true, rowh: 84, gap: 5 }),
 
       /* ---------------- 7. The impulse ---------------- */
+      QUICK(P6, "power, RMS value and energy", [
+        ["A sinusoid has the amplitude 10 V. Find its power at 1 Ω and its RMS value.", "P = \\dfrac{\\cH{A}^2}{2} = \\dfrac{10^2}{2} = \\cR{50}\\ \\text{W}", "V_{\\text{rms}} = \\sqrt{P} = \\sqrt{50} = \\cR{7.07}\\ \\text{V}"],
+        ["$v(t) = 3 + 4\\cos(100\\pi t)$ V. Find its power at 1 Ω.", "P = \\cH{A_0}^2 + \\dfrac{\\cH{A}^2}{2} = 3^2 + \\dfrac{4^2}{2}", "= 9 + 8 = \\cR{17}\\ \\text{W}"],
+        ["A pulse of 2 V lasts 3 s. Find its energy at 1 Ω.", "E = \\int_{\\cT{0}}^{\\cT{3}} \\cH{2}^2\\,dt = \\big[\\,4t\\,\\big]_{\\cT{0}}^{\\cT{3}}", "= 4 \\times 3 - 4 \\times 0 = \\cR{12}\\ \\text{J}"],
+        ["A voltage is 10 V for 30% of each period and 0 V for the rest. Find its power at 1 Ω and its RMS value.", "P = \\cH{10}^2 \\times \\cT{0.3} = \\cR{30}\\ \\text{W}", "V_{\\text{rms}} = \\sqrt{30} = \\cR{5.48}\\ \\text{V}"],
+      ]),
+
       divider(P7, { x: [-1, 3], y: [0, 4.6], xaxis: "bottom", curves: [[1, "sd pl-dash"], [0.5, "s1"], [0.25, "s2"]].map(([w, cls]) => ({ f: (t) => (Math.abs(t - 0.6) < w / 2 ? 1 / w : 0), cls, n: 2400 })), stems: [{ x: [2.3], y: [4], cls: "3", arrow: true }] }),
 
       concept(P7, "An impulse: very short, but with an area", [
@@ -664,6 +678,19 @@
         plot({ h: 176, x: [-1.4, 4.6], y: [-7, 11.5], xticks: [-1, 2, 4], yticks: [], grid: false, yaxis: "zero", xlabel: "$t$", pad: { l: 14, r: 50, t: 20, b: 38 }, curves: [{ f: (t) => 8 * cos(PI * t / 6), cls: "s0" }], stems: [{ x: [2], y: [4], cls: "2", arrow: true }], dots: [[2, 4, "f2 s2"]], labels: [[2.25, 6.6, "value 4", "l", "c2"]], vlines: [[-1, "s1 pl-dash pl-thin"], [4, "s1 pl-dash pl-thin"]] }),
         plot({ h: 176, x: [-4.4, 5.8], y: [0, 34], xticks: [[-3, "−3"], [0, "0"], [5, "5"]], yticks: [], grid: false, xlabel: "$t$", pad: { l: 14, r: 50, t: 20, b: 38 }, curves: [{ f: (t) => t * t + 1, cls: "s0" }], stems: [{ x: [-3], y: [10], cls: "d", arrow: true }], vlines: [[0, "s1 pl-dash pl-thin"], [5, "s1 pl-dash pl-thin"]] }),
       ], { gap: 9 }),
+
+      (() => {
+        // the limits a and b as a band, and the impulse at t0: orange inside, grey outside
+        const line = (a, b, t0) => { const lo = Math.min(a, t0), hi = Math.max(b, t0), d = (hi - lo) * 0.12;
+          return W("fnplot", { w: 210, h: 84, x: [lo - d, hi + d], y: [0, 1.15], xticks: [[a, blue(a)], [b, blue(b)], [t0, String(t0).replace("-", "−")]], yticks: [], grid: false, yaxisLine: false, xaxis: "zero", pad: { l: 8, r: 20, t: 4, b: 30 },
+            curves: [{ f: () => 0.62, x: [a, b], n: 2, cls: "none", fill: "f1" }], stems: [{ x: [t0], y: [1.1], cls: t0 > a && t0 < b ? "2" : "d", arrow: true }] }); };
+        return QUICK(P7, "is the impulse inside the limits?", [
+          ["$\\displaystyle\\int_{0}^{5} (3t - 1)\\,\\delta(t - 2)\\,dt$", line(0, 5, 2), T("The impulse is at 2: inside."), "t = 2\\text{: } \\; 3 \\times 2 - 1", "= 6 - 1 = \\cH{5}"],
+          ["$\\displaystyle\\int_{3}^{5} (3t - 1)\\,\\delta(t - 2)\\,dt$", line(3, 5, 2), T("The impulse is at 2: outside."), "\\text{value} = \\cH{0}"],
+          ["$\\displaystyle\\int_{-4}^{0} t^2\\,\\delta(t + 3)\\,dt$", line(-4, 0, -3), T("$t + 3 = 0$, so it is at −3: inside."), "t = -3\\text{: } \\; (-3)^2 = \\cH{9}"],
+          ["$\\displaystyle\\int_{-1}^{1} 5e^{-2t}\\,\\delta(t - 0.5)\\,dt$", line(-1, 1, 0.5), T("The impulse is at 0.5: inside."), "5e^{-2 \\times 0.5} = 5e^{-1}", "= 5 \\times 0.368 = \\cH{1.84}"],
+        ]);
+      })(),
 
       inClass(4, 1, 2, practice(P7, "Practice: a filter in front of a load", "The figure shows the two-sided spectrum of the voltage across a 1 Ω load. A filter then removes the 300 Hz component. How much power does the load get before and after, and what percentage of the power is lost?", [
         ["Variables", T("DC: 2 V, ±100 Hz: 3 V, ±300 Hz: 1 V")],
@@ -873,7 +900,7 @@
         ["$t = 4$", T("Inside the limits, area −2:"), "-2 \\times (2 \\times 4 + 1) = -18"],
         ["$t = 12$", T("Outside the limits 0 and 10: 0")],
         ["ans", T("$7 - 18 + 0 = -11$")],
-      ], plot({ h: 310, x: [0, 14], y: [-13, 32], xticks: [3, 4, [10, "10"], 12], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", ylabel: "$2t + 1$ and 3 impulses", pad: { l: 14, r: 50, t: 34, b: 10 }, curves: [{ f: (t) => 2 * t + 1, cls: "s0", n: 2 }], stems: [{ x: [3], y: [6], cls: "2", arrow: true }, { x: [4], y: [-12], cls: "2", arrow: true }, { x: [12], y: [6], cls: "d", arrow: true }], vlines: [[10, "s1 pl-dash pl-thin"]] }), { gap: 13 })),
+      ], plot({ h: 342, x: [0, 14], y: [-13, 32], xticks: [3, 4, [10, "10"], 12], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", ylabel: "$2t + 1$ and 3 impulses", pad: { l: 14, r: 50, t: 34, b: 42 }, curves: [{ f: (t) => 2 * t + 1, cls: "s0", n: 2 }], stems: [{ x: [3], y: [6], cls: "2", arrow: true }, { x: [4], y: [-12], cls: "2", arrow: true }, { x: [12], y: [6], cls: "d", arrow: true }], vlines: [[10, "s1 pl-dash pl-thin"]] }), { gap: 13 })),
     ],
   });
 })();

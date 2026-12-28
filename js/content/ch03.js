@@ -3,9 +3,10 @@
    Colours: orange = height, blue = time and frequency, purple = shift and phase, green = result.
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer.
-   A step that uses a ready-made formula shows it in the step: rule(tex). */
+   A step that uses a ready-made formula shows it in the step: rule(tex).
+   Quick calculation (QUICK): 1 to 4 short questions with space to write; the answers are the instructor's. */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "What a spectrum is", P2 = "Signals that repeat: the Fourier series", P3 = "One pulse: the Fourier transform", P4 = "Bandwidth",
     P5 = "A carrier moves the spectrum", P6 = "Instruments", P7 = "Chapter review", P8 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, floor = Math.floor, sinc = App.dsp.sinc, tri = App.dsp.tri;
@@ -245,6 +246,13 @@
         lineFig([[0, 2, "2"], [500, 2.55, "2.55"], [1500, 0.849, "0.849"], [2500, 0.509, "0.509"]], { h: 186, x: [0, 2900], name: "Amplitude (V)" }),
         F(5, M(["2\\pi \\times \\cT{500} = \\cT{1000\\pi}", "2\\pi \\times \\cT{1500} = \\cT{3000\\pi}"], { style: { paddingLeft: "0" } })),
       ], { gap: 17, show: [[1, 5]] }),
+
+      QUICK(P2, "the harmonics of a square wave", [
+        ["A square wave has 0 V and 10 V. Find the DC value and $A$.", "\\text{DC} = \\dfrac{0 + 10}{2} = \\cR{5}\\ \\text{V}", "\\cH{A} = 10 - 5 = \\cH{5}\\ \\text{V}"],
+        ["It is 2 ms high and 2 ms low, again and again. Find $f_0$.", "\\cT{T_0} = 2 + 2 = 4\\ \\text{ms} = 0.004\\ \\text{s}", "\\cT{f_0} = \\dfrac{1}{\\cT{T_0}} = \\dfrac{1}{0.004} = \\cT{250}\\ \\text{Hz}"],
+        ["$A = 5$ V and $f_0 = 250$ Hz. Find the first three harmonics.", "\\cH{A_1} = \\dfrac{4\\cH{A}}{n\\pi} = \\dfrac{4 \\times 5}{1 \\times \\pi} = \\cH{6.37}\\ \\text{V at}\\ \\cT{250}\\ \\text{Hz}", "\\cH{A_2} = 0 \\;\\text{ (even)}", "\\cH{A_3} = \\dfrac{4 \\times 5}{3 \\times \\pi} = \\cH{2.12}\\ \\text{V at}\\ \\cT{750}\\ \\text{Hz}"],
+        ["A filter passes only the DC value 5 V and harmonic 1 with 6.37 V. Find the power behind it at 1 Ω.", "P = \\cH{A_0}^2 + \\dfrac{\\cH{A_1}^2}{2} = 5^2 + \\dfrac{6.37^2}{2}", "= 25 + 20.3 = \\cR{45.3}\\ \\text{W}"],
+      ]),
 
       concept(P2, "Harmonics in a power system", DEF([
         ["1", 2, "Linear load, such as a heater", "The current is a pure 50 Hz sine. It has only harmonic 1."],
@@ -586,6 +594,13 @@
         ];
       })(),
 
+      QUICK(P4, "one pulse and a pulse train", [
+        ["A pulse has 10 V for 2 ms. Find $X(0)$ and the first zero.", "X(0) = \\cH{A}\\cT{\\tau} = 10 \\times 0.002 = \\cH{0.02}\\ \\text{V/Hz}", "\\text{first zero} = \\dfrac{1}{\\cT{\\tau}} = \\dfrac{1}{0.002} = \\cT{500}\\ \\text{Hz}"],
+        ["Find $X(f)$ of the same pulse at 125 Hz.", "f\\cT{\\tau} = 125 \\times 0.002 = 0.25", "\\sinc(0.25) = \\dfrac{\\sin(0.25\\pi)}{0.25\\pi} = \\dfrac{0.707}{0.785} = 0.900", "X = 0.02 \\times 0.900 = \\cH{0.018}\\ \\text{V/Hz}"],
+        ["A pulse of 24 V and 1 ms comes every 5 ms. Find the DC value.", "\\cR{A_0} = \\dfrac{\\cH{A}\\,\\cT{\\tau}}{\\cT{T_0}} = \\dfrac{24\\ \\text{V} \\times 1\\ \\text{ms}}{5\\ \\text{ms}}", "= 24 \\times 0.2 = \\cR{4.8}\\ \\text{V}"],
+        ["Which harmonics of this pulse train are below its first-null bandwidth?", "\\cT{f_0} = \\dfrac{1}{\\cT{T_0}} = \\dfrac{1}{0.005} = \\cT{200}\\ \\text{Hz}", "\\cT{B} = \\dfrac{1}{\\cT{\\tau}} = \\dfrac{1}{0.001} = \\cT{1000}\\ \\text{Hz}", T("200, 400, 600 and 800 Hz")],
+      ]),
+
       inClass(3, 1, 2, practice(P4, "Practice: the pulses of a level sensor", "A level sensor in a water tank sends pulses of 10 V. Each pulse lasts 0.2 ms, and the sensor sends 1000 pulses per second. What does a DC voltmeter show? How wide must the cable channel be for the first-null bandwidth, and how many harmonics lie below it?", [
         ["Variables", T("$f_0 = 1000$ pulses per second $= 1$ kHz<br>$T_0 = 1/f_0 = 1/1000$ s $= 1$ ms")],
         ["DC value", "A_0 = \\dfrac{\\cH{A}\\,\\cT{\\tau}}{\\cT{T_0}} = \\dfrac{\\cH{10}\\ \\text{V} \\times \\cT{0.2}\\ \\text{ms}}{\\cT{1}\\ \\text{ms}} = \\cR{2\\ \\text{V}}"],
@@ -616,6 +631,19 @@
         pair(168, { x: [-2, 2], y: [0, 1.4], yaxis: "zero", curves: [{ f: () => 0.8, n: 2, cls: "s0" }] }, { x: [-2, 2], y: [0, 1.4], yaxis: "zero", stems: [{ x: [0], y: [1], cls: "2", arrow: true }], labels: [[0.2, 0.9, "1", "l", "c2"]] }),
         pair(168, { x: [-2, 2], yaxis: "zero", curves: [{ f: (t) => cos(TAU * t), cls: "s0" }] }, { x: [-2, 2], y: [0, 1.4], yaxis: "zero", stems: [{ x: [-1, 1], y: [0.8, 0.8], cls: "2", arrow: true }], labels: [[1, 0.8, "½", "b", "c2"], [-1, 0.8, "½", "b", "c2"]] }),
       ]),
+
+      example(P5, "Example: the spectrum of a delayed impulse", "An impulse with the area <b class='c2'>5</b> comes at <b class='c4'>1 ms</b>: $x(t) = \\cH{5}\\,\\delta(t - \\cS{0.001})$", "$X(f)$, and its phase at 125 Hz", [
+        ["Put in", T("Put $x(t)$ into the Fourier transform:"), "X(f) = \\int_{-\\infty}^{\\infty} \\cH{5}\\,\\delta(t - \\cS{0.001})\\,e^{-j2\\pi ft}\\,dt"],
+        ["Pick", T("An impulse picks one value (Chapter 2). So put $t = 0.001$ into $e^{-j2\\pi ft}$:"), "X(f) = \\cH{5}\\,e^{-j2\\pi f \\times \\cS{0.001}}"],
+        ["Size", T("The arrow $e^{-j\\theta}$ has the length 1:"), "|X(f)| = \\cH{5} \\times 1 = \\cH{5} \\;\\text{ at every } f"],
+        ["Phase", T("The angle is $-2\\pi f \\times 0.001$, and $2\\pi$ is 360°:"), "-360^\\circ \\times \\cT{125} \\times \\cS{0.001} = \\cS{-45^\\circ}"],
+        ["ans", T("$5\\,e^{-j2\\pi f \\times 0.001}$: size 5, and −45° at 125 Hz")],
+      ], [
+        mini(114, { x: [-1, 4], y: [0, 1.3], xlabel: "$t$ (ms)", yaxis: "zero", pad: { l: 14, r: 90, t: 20, b: 34 }, xticks: [[1, "1"]], stems: [{ x: [1], y: [1], cls: "2", arrow: true }], labels: [[1.15, 0.95, "$5\\,\\delta(t - 0.001)$", "l", "c2"]] }),
+        mini(102, { x: [-260, 260], y: [0, 1.3], xlabel: "$f$ (Hz)", yaxis: "zero", pad: { l: 14, r: 90, t: 20, b: 14 }, curves: [{ f: () => 0.75, n: 2, cls: "s2", fill: "f2" }], labels: [[8, 0.78, "size 5", "bl", "c2"]] }),
+        mini(142, { x: [-260, 260], y: [-1.5, 1.5], xlabel: "$f$ (Hz)", yaxis: "zero", pad: { l: 14, r: 90, t: 20, b: 8 }, curves: [{ f: (f) => -0.7 * f / 125, cls: "s4", n: 2 }], dots: [[125, -0.7, "f4 s4"]], labels: [[10, 1.65, "phase", "tl", "c4"], [112, -0.72, "−45°", "tr", "c4"], [125, 0.06, "125", "b", "c1"]] }),
+        T("For $\\delta(t)$, the area is 1 and $t = 0$. So its spectrum is $1 \\times e^{0} = 1$ at every $f$."),
+      ], { gap: 10 }),
 
       concept(P5, "One tone on a carrier", [
         T("Multiply a tone at $f_m$ by a much faster cosine at $f_c$, the <b>carrier</b>. What comes out?"),
@@ -653,12 +681,18 @@
           ["USB", 2, "Upper sideband", "It is the part above $f_c$: 20 to 24 kHz."],
           ["LSB", 4, "Lower sideband", "It is the part below $f_c$, the mirror image: 16 to 20 kHz."],
         ], { gap: 7 }),
-        T("A carrier of the amplitude $A$ has two lines of $A/2$. So a message line moves to $f_c \\pm f_m$, with $A/2$ times its height. For $A = 10$, a line of 2 becomes $5 \\times 2 = 10$:"),
+        T("A carrier of the amplitude $A$ has two lines of $A/2$. So both copies have $A/2$ times the height of $M(f)$. For $A = 10$, the height 2 becomes $5 \\times 2 = 10$:"),
         KEY("A\\,m(t)\\cos(2\\pi\\cT{f_c}t) \\leftrightarrow \\tfrac{\\cH{A}}{2}M(f - \\cT{f_c}) + \\tfrac{\\cH{A}}{2}M(f + \\cT{f_c})"),
       ], [
-        plot({ h: 236, x: [-2.4, 7.6], y: [0, 1.4], xticks: [[-2, "−4"], [0, ""], [2, "$W = 4$"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$M(f)$", pad: { l: 14, r: 100, t: 24, b: 42 }, curves: [{ f: (f) => tri(f / 2), cls: "s2", fill: "f2", n: 1200 }] }),
-        plot({ h: 250, x: [-2.4, 7.6], y: [-0.22, 1.4], xaxis: "zero", xticks: [[2.8, "16"], [4.8, "$f_c = 20$"], [6.8, "24"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$, positive side", pad: { l: 14, r: 100, t: 24, b: 42 },
-          curves: [{ f: (f) => 0.7 * tri((f - 4.8) / 2), x: [2.8, 4.8], cls: "s4", fill: "f4" }, { f: (f) => 0.7 * tri((f - 4.8) / 2), x: [4.8, 6.8], cls: "s2", fill: "f2" }].concat(comb([[4.8, 0.85]], "sd")), labels: [[3.7, 0.5, "LSB", "r", "c4"], [5.9, 0.5, "USB", "l", "c2"]], spans: [[2.8, 6.8, -0.14, 1, ""]] }),
+        // both sides on a broken axis: 20 kHz is drawn at 7.4, so M(f) and its two copies have the same scale
+        plot({ h: 160, x: [-12.2, 12.2], y: [0, 1.3], xticks: [[-4, "−4"], [4, "4"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$M(f)$", pad: { l: 14, r: 100, t: 24, b: 38 }, curves: [{ f: (f) => tri(f / 4), x: [-4, 4], cls: "s2", fill: "f2" }], labels: [[-0.5, 1.02, "2", "br", "c2"]] }),
+        (() => {
+          const c = 7.4, side = (s) => [[c - 4, c, "4"], [c, c + 4, "2"]].map(([a, b, k]) => ({ f: (f) => 1.5 * tri((abs(f) - c) / 4), x: s > 0 ? [a, b] : [-b, -a], cls: "s" + k, fill: "f" + k }));
+          return plot({ h: 226, x: [-12.2, 12.2], y: [-0.26, 1.95], xaxis: "zero", xbreaks: [-1.7, 1.7], xticks: [[-c - 4, "−24"], [-c, "−20"], [4 - c, "−16"], [0, "0"], [c - 4, "16"], [c, "20"], [c + 4, "24"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$", pad: { l: 14, r: 100, t: 24, b: 38 },
+            curves: side(-1).concat(side(1), comb([[-c, 1.5], [c, 1.5]], "sd")), spans: [[c - 4, c + 4, -0.17, 1, ""]],
+            labels: [[-c, 1.52, "10", "b", "c2"], [c, 1.52, "10", "b", "c2"], [-c - 1.4, 1.2, "USB", "r", "c2"], [c + 1.4, 1.2, "USB", "l", "c2"], [1.4 - c, 1.2, "LSB", "l", "c4"], [c - 1.4, 1.2, "LSB", "r", "c4"]] });
+        })(),
+        T("The marks // leave out a part of the axis. The positive side alone keeps these heights. Only a one-sided spectrum (Chapter 2) doubles them."),
       ]),
 
       example(P5, "Example: the lines after a modulator", "$m(t) = 4\\cos(20\\pi t) + 2\\cos(50\\pi t)$, carrier $3\\cos(200\\pi t)$", "the lines of $X(f)$", [
@@ -680,9 +714,18 @@
         ["Calculate", "\\cT{f_c = 50}\\ \\text{kHz}, \\qquad \\cH{A = 3}"],
         ["ans", T("The carrier: $3\\cos(2\\pi \\cdot 50\\,000t)$")],
       ], [
-        lineFig([[-5, 4], [5, 4]], { h: 194, x: [-14, 14], unit: "kHz", name: "$M(f)$", max: 5 }),
-        lineFig([[45, 6], [55, 6]], { h: 204, x: [36, 64], unit: "kHz", name: "$X(f)$, positive side", more: { vlines: [[50, "s1 pl-dash"]] } }),
+        // both sides on a broken axis: 50 kHz is drawn at 20
+        lineFig([[-5, 4], [5, 4]], { h: 164, x: [-30, 30], unit: "kHz", name: "$M(f)$", max: 5, t: 58, more: { yaxisLine: true, yaxis: "zero" } }),
+        lineFig([[-25, 6], [-15, 6], [15, 6], [25, 6]], { h: 200, x: [-30, 30], unit: "kHz", name: "$X(f)$", t: 68, ticks: [[-25, "−55"], [-15, "−45"], [0, "0"], [15, "45"], [25, "55"]], more: { yaxisLine: true, yaxis: "zero", xbreaks: [-6, 6], vlines: [[-20, "s1 pl-dash"], [20, "s1 pl-dash"]] } }),
+        T("The lines at −55 and −45 kHz are the second copy of $M(f)$, around −50 kHz."),
       ], { gap: 13 }),
+
+      QUICK(P5, "an impulse and a modulator", [
+        ["Find the spectrum of $6\\,\\delta(t - 0.01)$, and its size and phase at 10 Hz.", "X(f) = \\cH{6}\\,e^{-j2\\pi f \\times \\cS{0.01}}, \\qquad \\text{size } \\cH{6}", "\\text{phase} = -360^\\circ \\times \\cT{10} \\times \\cS{0.01} = \\cS{-36^\\circ}"],
+        ["The carrier is $\\cos(60\\,000\\pi t)$, and the message has a tone of 2 kHz. Find the two new lines.", "2\\pi\\cT{f_c} = 60\\,000\\pi, \\qquad \\cT{f_c} = 30\\,000\\ \\text{Hz} = 30\\ \\text{kHz}", "30 - 2 = \\cT{28}\\ \\text{kHz}, \\qquad 30 + 2 = \\cT{32}\\ \\text{kHz}"],
+        ["$M(f)$ has the height 3. In $X(f)$ the height is 12. Find the amplitude $A$ of the carrier.", "\\cH{\\dfrac{A}{2}} \\times 3 = 12", "\\cH{A} = \\dfrac{2 \\times 12}{3} = \\cH{8}"],
+        ["A message goes up to 5 kHz. The carrier has 30 kHz. Find the band and the bandwidth.", "\\cT{f_c - W} = 30 - 5 = \\cT{25}\\ \\text{kHz}", "\\cT{f_c + W} = 30 + 5 = \\cT{35}\\ \\text{kHz}", "\\cT{B} = 35 - 25 = \\cT{10}\\ \\text{kHz}"],
+      ]),
 
       concept(P5, "A filter multiplies the spectrum", [
         KEY("Y(f) = \\cR{H(f)}\\,X(f)"),
@@ -702,17 +745,34 @@
         ];
       })()),
 
-      inClass(4, 1, 2, practice(P5, "Practice: find the carrier of an unknown transmitter", "An engineer knows the message $m(t)$ of a small transmitter. Its two-sided spectrum is the upper figure. The lower figure shows the positive side of the transmitted spectrum. Find the frequency and the amplitude of the carrier, and the bandwidth of the transmitted signal.", [
+      inClass(4, 1, 3, practice(P5, "Practice: a short spike from a switch", "A switch makes a spike of 800 V that lasts only 5 µs, at $t = 3$ ms. A technician says: \"It is much shorter than one period of 50 Hz, so it has nothing at 50 Hz.\" Write the spike as an impulse. Find the size and the phase of its spectrum at 50 Hz and at 100 Hz. Is the technician right?", [
+        ["Area", T("Height times width: $800 \\times 5 \\times 10^{-6} = \\cH{0.004}$ V s")],
+        ["Impulse", "x(t) = \\cH{0.004}\\,\\delta(t - \\cS{0.003})"],
+        ["Spectrum", "X(f) = \\cH{0.004}\\,e^{-j2\\pi f \\times \\cS{0.003}}"],
+        ["Size", T("$0.004$ V/Hz, or 4 mV/Hz, at every frequency")],
+        ["50 Hz", "-360^\\circ \\times \\cT{50} \\times \\cS{0.003} = \\cS{-54^\\circ}"],
+        ["100 Hz", "-360^\\circ \\times \\cT{100} \\times \\cS{0.003} = \\cS{-108^\\circ}"],
+        ["ans", T("No: 4 mV/Hz at 50 Hz and at 100 Hz")],
+      ], (() => {
+        const ax = (o) => mini(180, Object.assign({ x: [0, 220], y: [0, 1.7], xlabel: "$f$ (Hz)", pad: { l: 24, r: 88, t: 30, b: 42 }, xticks: [[50, "50"], [100, "100"]], labels: [[8, 1.95, "size of $X(f)$", "tl", "c2"]] }, o));
+        return [
+          mini(196, { x: [0, 22], y: [0, 1.5], xlabel: "$t$ (ms)", pad: { l: 24, r: 88, t: 30, b: 42 }, xticks: [[0, "0"], [3, "3"], [20, "20"]], curves: comb([[3, 1.15]], "s0"), labels: [[3.5, 1.1, "800 V for 5 µs", "l"]] }),
+          DRAW(ax({}), ax({ curves: [{ f: () => 0.9, n: 2, cls: "s2", fill: "f2" }], labels: [[8, 1.95, "size of $X(f)$", "tl", "c2"], [214, 0.95, "4 mV/Hz", "br", "c2"]] }), { step: 4 }),
+        ];
+      })(), { gap: 8 })),
+
+      inClass(4, 2, 3, practice(P5, "Practice: find the carrier of an unknown transmitter", "An engineer knows the message $m(t)$ of a small transmitter. The figures show the two-sided spectra of the message, $M(f)$, and of the transmitted signal, $X(f)$. Find the frequency and the amplitude of the carrier, and the bandwidth of the transmitted signal.", [
         ["Carrier", T("The lines at 19 and 21 kHz come from ±1 kHz. The carrier is in the middle:"), "\\cT{f_c} = (19 + 21)/2 = \\cT{20}\\ \\text{kHz}"],
         ["Amplitude", T("The lines of 2 are now 5. The factor is $A/2$:"), "\\cH{\\tfrac{A}{2} \\times 2 = 5}, \\;\\; \\text{so } \\cH{A = 5}"],
-        ["Bandwidth", T("The highest line of the message is $W = 3$ kHz:"), "\\cT{B} = 2W = 2 \\times 3 = \\cT{6}\\ \\text{kHz}"],
+        ["Bandwidth", T("Count only the positive side:"), "\\cT{B} = 23 - 17 = \\cT{6}\\ \\text{kHz}, \\quad 2W = 2 \\times 3 = 6"],
         ["ans", T("$f_c = 20$ kHz, $A = 5$, $B = 6$ kHz")],
       ], [
-        lineFig([[-3, 1], [-1, 2], [1, 2], [3, 1]], { h: 176, x: [-4.2, 4.2], unit: "kHz", name: "$M(f)$", t: 66 }),
-        lineFig([[17, 2.5], [19, 5], [21, 5], [23, 2.5]], { h: 190, x: [15.8, 24.2], unit: "kHz", name: "$X(f)$, positive side" }),
+        // both sides on a broken axis: 20 kHz is drawn at 4.8
+        lineFig([[-3, 1], [-1, 2], [1, 2], [3, 1]], { h: 176, x: [-8.65, 8.65], unit: "", name: "$M(f)$, with $f$ in kHz", t: 66, more: { yaxisLine: true, yaxis: "zero", pad: { l: 14, r: 40, t: 66, b: 40 } } }),
+        lineFig([[-7.8, 2.5], [-5.8, 5], [-3.8, 5], [-1.8, 2.5], [1.8, 2.5], [3.8, 5], [5.8, 5], [7.8, 2.5]], { h: 190, x: [-8.65, 8.65], unit: "", name: "$X(f)$, with $f$ in kHz", t: 66, ticks: [[-7.8, "−23"], [-5.8, "−21"], [-3.8, "−19"], [-1.8, "−17"], [0, "0"], [1.8, "17"], [3.8, "19"], [5.8, "21"], [7.8, "23"]], more: { yaxisLine: true, yaxis: "zero", xbreaks: [-0.9, 0.9], pad: { l: 14, r: 40, t: 66, b: 40 } } }),
       ], { gap: 14 })),
 
-      inClass(4, 2, 2, practice(P5, "Practice: two sensors on one cable", "Two sensors share a cable that passes up to 16 kHz. Both signals have frequencies up to 4 kHz. Sensor 1 uses the cable directly. Sensor 2 first multiplies its signal by a carrier of 6, 10 or 20 kHz. Which carrier is right? Which filter gives the signal of sensor 1 at the other end?", [
+      inClass(4, 3, 3, practice(P5, "Practice: two sensors on one cable", "Two sensors share a cable that passes up to 16 kHz. Both signals have frequencies up to 4 kHz. Sensor 1 uses the cable directly. Sensor 2 first multiplies its signal by a carrier of 6, 10 or 20 kHz. Which carrier is right? Which filter gives the signal of sensor 1 at the other end?", [
         ["Band", T("It needs $f_c - 4$ to $f_c + 4$ kHz.")],
         ["6 kHz", T("2 to 10 kHz: it overlaps sensor 1.")],
         ["10 kHz", T("6 to 14 kHz: it fits below 16 kHz.")],
@@ -760,6 +820,13 @@
         ["Cycles", T("In 2 s, the grid makes $50 \\times 2 = 100$ cycles.")],
         ["ans", T("At least 2 s. So the display is slow: each new picture needs 2 s of samples.")],
       ], lineFig([[50, 1, ""], [50.5, 0.75, ""]], { h: 290, x: [49.2, 51.2], name: "What the display must show", t: 60 }), { gap: 16 }),
+
+      QUICK(P6, "the lines of an FFT", [
+        ["An FFT takes 4000 samples, at 8000 samples per second. Find the window.", "\\cT{T_w} = \\dfrac{N}{f_s} = \\dfrac{4000}{8000} = \\cT{0.5}\\ \\text{s}"],
+        ["The window is 0.5 s long. Find the gap between two lines, and the line of 50 Hz.", "\\cT{\\Delta f} = \\dfrac{1}{\\cT{T_w}} = \\dfrac{1}{0.5} = \\cT{2}\\ \\text{Hz}", "k = \\dfrac{f}{\\cT{\\Delta f}} = \\dfrac{50}{2} = 25"],
+        ["The lines are 2 Hz apart. Is 51 Hz on a line?", "k = \\dfrac{51}{2} = 25.5", T("No. It is between the lines 25 and 26.")],
+        ["Two lines must be 0.5 Hz apart, and the memory holds 4000 samples. Find the window and $f_s$.", "\\cT{T_w} = \\dfrac{1}{0.5} = \\cT{2}\\ \\text{s}", "f_s = \\dfrac{N}{\\cT{T_w}} = \\dfrac{4000}{2} = 2000\\ \\text{samples per second}"],
+      ]),
 
       { kind: "concept", part: P6, title: "Choose the instrument",
         blocks: [TB(["Instrument", "It shows", "Strengths", "Limits"], [
@@ -818,6 +885,7 @@
       { kind: "formulas", part: P7, title: "Key formulas (2)",
         cols: [[
           KEY("\\text{delay: phase changes by } \\cS{-360^\\circ f t_0}"),
+          KEY("\\text{impulse: } \\cH{k}\\,\\delta(t - \\cS{t_0}) \\leftrightarrow \\cH{k}\\,e^{-j2\\pi f\\cS{t_0}}"),
           KEY("a \\text{ times faster: } \\cT{f} \\;\\to\\; \\cT{af}"),
           KEY("m(t)\\cos(2\\pi\\cT{f_c}t) \\leftrightarrow \\tfrac{1}{2}M(f - \\cT{f_c}) + \\tfrac{1}{2}M(f + \\cT{f_c})"),
           KEY("\\text{filter: } Y(f) = \\cR{H(f)}\\,X(f)"),
@@ -870,19 +938,19 @@
         ]),
 
       homework(2, 3, [
-          "Two testers send one pulse of 5 V into a cable. The pulse of tester A lasts 10 µs, and the pulse of tester B lasts 2 µs. Which pulse has the wider spectrum, and how many times wider is it? The cable passes only frequencies up to 100 kHz. Which pulse keeps its shape better?",
+          "Two testers send one pulse of 5 V into a cable that passes only frequencies up to 100 kHz. The pulse of tester A lasts 10 µs, and the pulse of tester B lasts 2 µs. Which pulse has the wider spectrum, and how many times wider is it? Which pulse keeps its shape better? Give one way to help the other tester, with its disadvantage.",
           "The sound of a transformer has lines at 100 Hz and 200 Hz. One app plays a recording of it at half the speed. Another app plays it at the normal speed, but 3 s later. What does each app change in the spectrum, and what stays the same?",
         ], [
-          "The first zero is at $1/\\tau$: $1/(10\\ \\text{µs}) = 100$ kHz for A, and $1/(2\\ \\text{µs}) = 500$ kHz for B. So B is 5 times wider. A keeps its shape better, because the cable passes its band up to the first zero. It stops most of the band of B.",
+          "The first zero is at $1/\\tau$: $1/(10\\ \\text{µs}) = 100$ kHz for A, and $1/(2\\ \\text{µs}) = 500$ kHz for B. So B is 5 times wider. A keeps its shape better, because the cable passes its band up to the first zero. It stops most of the band of B. For B, a cable for 500 kHz helps, but it costs more.",
           "Half the speed: each frequency is multiplied by 0.5, so the lines are at 50 Hz and 100 Hz. The delay of 3 s: the frequencies and the amplitudes stay the same. Only the phases change.",
         ]),
 
       homework(3, 5, [
-          "A distance sensor sends pulses of 20 µs through a cable that passes frequencies up to 60 kHz. The company now wants pulses that are four times shorter. Show with the first-null bandwidth that this does not work with the same cable. Then give two ways to solve the problem, with one disadvantage of each way.",
           "A radio station multiplies a voice with frequencies up to 3 kHz by a carrier at 1000 kHz. Draw the spectrum before and after the modulator (positive side), and mark the band of the transmitted signal. Can a second station use the carrier 1004 kHz at the same place?",
+          "The sound of a fan has a line at 120 Hz. A crack in a blade adds a weak line at 116 Hz. An instrument stores 1000 samples, and it can take 10 000 or 2000 samples per second. Which setting shows the two lines separately? On which lines of the FFT are they? What is the disadvantage of this setting?",
         ], [
-          "Now $1/(20\\ \\text{µs}) = 50$ kHz, which fits into 60 kHz. A pulse of 5 µs needs $1/(5\\ \\text{µs}) = 200$ kHz.<br>Way 1: a cable with a wider band, for example a coaxial cable, but it costs more.<br>Way 2: a longer pulse, at least $1/(60\\ \\text{kHz}) = 16.7$ µs, but this is almost the old pulse.",
           "Before: from 0 to 3 kHz. After: one sideband on each side of 1000 kHz, from 997 to 1003 kHz, a band of 6 kHz. No: the second station needs 1001 to 1007 kHz, so the two bands overlap from 1001 to 1003 kHz.",
+          "10 000 per second: $T_w = 1000/10\\,000 = 0.1$ s and $\\Delta f = 1/0.1 = 10$ Hz. This is more than $120 - 116 = 4$ Hz, so the two lines are not separate.<br>2000 per second: $T_w = 1000/2000 = 0.5$ s and $\\Delta f = 1/0.5 = 2$ Hz. This setting is right: $116/2 = 58$ and $120/2 = 60$, so they are on the lines 58 and 60. The disadvantage: each picture needs 0.5 s, not 0.1 s.",
         ]),
 
       /* ---------------- 8. Examples to review at home: only what the lecture part teaches ---------------- */
@@ -909,6 +977,18 @@
         lineFig([[0, 3, "3"], [1, 3.82, "3.82"], [3, 1.27, "1.27"]], { h: 204, x: [0, 5.6], unit: "kHz", name: "Amplitude (V)" }),
         plot({ h: 196, x: [0, 2.2], y: [0, 9], xticks: [0, 1, 2], yticks: [[3, "3"], [6, "6"]], xlabel: "$t$ (ms)", ylabel: "the wave (V)", pad: { l: 40, r: 88, t: 24, b: 42 }, curves: [{ f: (t) => 3 + 3 * square(t), cls: "s0", n: 2400 }, { f: () => 3, n: 2, cls: "s3 pl-dash" }] }),
       ], { gap: 15, show: [[1, 5]] })),
+
+      home(P2, true, example(P2, "Example: how much power passes a filter?", "A controller gives <b class='c2'>8 V</b> and <b class='c2'>0 V</b>, each for half of the time, at <b class='c1'>1 kHz</b>. A filter passes only frequencies below <b class='c1'>2 kHz</b>.", "the power before and behind, in 1 Ω", [
+        ["Before", T("8 V for half of the time, 0 V for the other half:"), "P_1 = \\tfrac{1}{2} \\times \\cH{8}^2 + \\tfrac{1}{2} \\times 0^2 = \\cR{32}\\ \\text{W}"],
+        ["DC", "\\cH{A_0} = (8 + 0)/2 = \\cH{4}\\ \\text{V}, \\quad \\text{so } \\cH{A} = 8 - 4 = \\cH{4}\\ \\text{V}"],
+        ["$n = 1$", "\\cH{A_1} = \\dfrac{4\\cH{A}}{\\pi} = \\dfrac{4 \\times 4}{3.142} = \\cH{5.09}\\ \\text{V}\\ \\text{ at }\\ \\cT{1\\ \\text{kHz}}"],
+        ["$n = 3$", T("3 kHz is above 2 kHz: the filter stops it.")],
+        ["Behind", T("Add the power of each line (Chapter 2):"), "P_2 = \\cH{A_0}^2 + \\cH{A_1}^2/2 = 4^2 + 5.09^2/2", "P_2 = 16 + 12.95 = \\cR{28.95}\\ \\text{W}"],
+        ["ans", T("$28.95/32 = 0.905$: 90.5% passes.")],
+      ], [
+        lineFig([[0, 4, "4"], [1, 5.09, "5.09"], [3, 1.7, "1.70"]], { h: 214, x: [0, 4], unit: "kHz", name: "Amplitude (V)", more: { vlines: [[2, "s3 pl-dash"]] } }),
+        T("The filter (green) passes the DC value and harmonic 1. They carry most of the power."),
+      ], { gap: 8 })),
 
       home(P3, false, example(P3, "Example: numbers in Euler's formula", "The angle is $\\theta = 60^\\circ$.", "$e^{j\\theta}$, $e^{-j\\theta}$, and half of their sum", [
         ["$+60^\\circ$", "e^{j60^\\circ} = \\cos 60^\\circ + j\\sin 60^\\circ = 0.5 + j0.866"],

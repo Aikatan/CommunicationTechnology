@@ -6,7 +6,7 @@
    the steps are the instructor's answer.
    A step that uses a ready-made formula shows the formula in the step, never only a code. */
 (function () {
-  const { T, L, M, TB, W, G, F, IMG, SRC, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, TB, W, G, F, IMG, SRC, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "Communication system", P2 = "Impairments", P3 = "Decibels", P4 = "Analog and digital",
     P5 = "Bandwidth and capacity", P6 = "Modulation and antennas", P7 = "Frequency bands", P8 = "Chapter review", P9 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, log10 = Math.log10, log2 = Math.log2;
@@ -308,6 +308,13 @@
         ["ans", T("12.5 km. The link can lose 50 dB.")],
       ], plot({ h: 340, x: [0, 16], y: [-44, 26], xaxis: "bottom", xticks: [0, [12.5, "12.5"]], yticks: [[-30, "−30"], [0, "0"], [20, "20"]], xlabel: "km", ylabel: "dBm", pad: { l: 62, r: 62, t: 34, b: 42 }, curves: pieces([[0, 16, 20, 4]]), hlines: [[-30, "s3 pl-dash"]], dots: [[12.5, -30, "f3 s3"]], labels: [[0.4, -31, "the receiver needs", "tl", "c3"]] }), { gap: 16, show: [[0, 4]] }),
 
+      QUICK(P3, "decibels and dBm", [
+        ["Write 40 mW in dBm.", "10\\log_{10}\\dfrac{40\\ \\text{mW}}{1\\ \\text{mW}} = 10 \\times 1.60 = \\cH{16}\\ \\text{dBm}"],
+        ["Write −20 dBm in milliwatts.", "\\dfrac{P}{1\\ \\text{mW}} = 10^{-20/10} = 10^{-2}", "P = \\cH{0.01}\\ \\text{mW}"],
+        ["An amplifier has 0.1 V at its input and 2 V at its output, with the same resistance. Find the gain.", "\\cH{G} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}} = 20\\log_{10}\\dfrac{2}{0.1}", "= 20\\log_{10}20 = 20 \\times 1.30 = \\cH{26}\\ \\text{dB}"],
+        ["10 dBm enter a cable of 5 km with 3 dB per km. Behind it, an amplifier has a gain of 12 dB. Find the output power.", "\\text{cable: } \\; 5 \\times 3 = 15\\ \\text{dB}", "10 - 15 + 12 = \\cH{7}\\ \\text{dBm}"],
+      ]),
+
       example(P3, "Example: the SNR at a receiver", "A signal of <b class='c2'>−70 dBm</b> arrives. The noise power in the receiver is <b>0.4 pW</b>.", "the SNR in dB and as a ratio", [
         ["Variables", T("$S = -70$ dBm<br>$N = 0.4$ pW $= 4 \\times 10^{-10}$ mW")],
         ["Equation", "\\SNR_{\\text{dB}} = \\cH{S_{\\text{dBm}}} - 10\\log_{10}\\dfrac{N}{1\\ \\text{mW}}"],
@@ -502,6 +509,13 @@
         ["ans", T("No: 1.66 Mb/s is less than 2 Mb/s")],
       ], plot({ h: 320, x: [0, 2.4], y: [0, 3], xaxis: "bottom", xticks: [0, 1, 2], yticks: [], grid: false, xlabel: "Mb/s", pad: { l: 24, r: 84, t: 20, b: 42 }, spans: [[0, 2, 2, 2, "the video"], [0, 1.66, 0.8, 3, "the capacity"]] }), { gap: 11, show: [[0, 4]] }),
 
+      QUICK(P5, "noise, levels and bit rate", [
+        ["A signal of −60 dBm arrives with a noise of −90 dBm. Find the SNR in dB and as a ratio.", "\\SNR_{\\text{dB}} = -60 - (-90) = \\cH{30}\\ \\text{dB}", "\\dfrac{\\cH{S}}{N} = 10^{30/10} = 10^3 = \\cH{1000}"],
+        ["A channel has $B = 1$ MHz and $S/N = 1000$. Find the capacity.", "\\cR{C} = \\cT{B}\\log_2\\Big(1 + \\dfrac{\\cH{S}}{N}\\Big) = 10^6 \\times \\log_2 1001", "\\log_2 1001 = \\dfrac{\\log_{10}1001}{\\log_{10}2} = \\dfrac{3.000}{0.301} = 9.97", "\\cR{C} = 9.97 \\times 10^6\\ \\text{bit/s} = \\cR{9.97}\\ \\text{Mb/s}"],
+        ["A cable has $B = 4$ kHz, and the symbols have 32 levels. Find the highest bit rate without noise.", "\\cT{r} = 2\\cT{B} = 2 \\times 4000 = \\cT{8000}\\ \\text{symbols/s}", "\\log_2 32 = 5\\ \\text{bits, because } 2^5 = 32", "\\cT{R_b} = 8000 \\times 5 = 40\\,000\\ \\text{bit/s} = \\cT{40}\\ \\text{kb/s}"],
+        ["An analog link has 8 sections. The signal is 1 mW, and each section adds 0.5 µW of noise. Find the SNR at the end.", "N = 8 \\times 0.5 = 4\\ \\text{µW}", "\\dfrac{\\cH{S}}{N} = \\dfrac{1000\\ \\text{µW}}{4\\ \\text{µW}} = 250", "10\\log_{10}250 = 10 \\times 2.40 = \\cH{24}\\ \\text{dB}"],
+      ]),
+
       inClass(3, 1, 2, practice(P5, "Practice: four statements", "A student writes: (a) a digital signal always needs less bandwidth than the analog signal of the same speech, (b) an amplifier in the middle of an analog link improves the SNR, (c) a digital repeater removes noise of any size, and (d) a digital link can be longer than an analog link of the same quality. Which statements are wrong, and why?", [
         ["", T("Wrong: each value becomes several bits, so it needs more, unless it is compressed.")],
         ["", T("Wrong: it amplifies the signal and the noise equally.")],
@@ -617,6 +631,13 @@
         ["Compare", T("Too long, and a dipole is two times as long. A short wire acts as a capacitance, and a coil cancels it.")],
         ["ans", T("A 1.2 m antenna with a coil")],
       ], plot({ h: 320, x: [0, 4], y: [0, 3.2], xaxis: "bottom", xticks: [[1, "$\\lambda/4$"], [2.8, "with a coil"]], yticks: [[1.2, "1.2"], [2.78, "2.78"]], ylabel: "m", pad: { l: 62, r: 30, t: 34, b: 42 }, rises: [[1, 0, 2.78, "1", ""], [2.8, 0, 1.2, "3", ""]] }), { gap: 16, show: [[0, 5]] }),
+
+      QUICK(P6, "antennas and channels", [
+        ["Find the length of a quarter-wave antenna for 150 MHz.", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}} = \\dfrac{3 \\times 10^8}{150 \\times 10^6} = \\cT{2}\\ \\text{m}", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{2}{4} = \\cT{0.5}\\ \\text{m}"],
+        ["A quarter-wave antenna is 25 cm long. Find its frequency.", "\\cT{\\lambda} = 4 \\times 0.25 = \\cT{1}\\ \\text{m}", "\\cT{f} = \\dfrac{c}{\\cT{\\lambda}} = \\dfrac{3 \\times 10^8}{1} = \\cT{300}\\ \\text{MHz}"],
+        ["Find the length of a quarter-wave antenna for a tone of 3 kHz, without a carrier.", "\\cT{\\lambda} = \\dfrac{3 \\times 10^8}{3000} = 100\\,000\\ \\text{m} = 100\\ \\text{km}", "\\dfrac{\\cT{\\lambda}}{4} = \\cT{25}\\ \\text{km: too long, so use a carrier}"],
+        ["A band is 2 MHz wide, and one channel needs 25 kHz. How many full-duplex calls are possible?", "\\dfrac{2000\\ \\text{kHz}}{25\\ \\text{kHz}} = 80\\ \\text{channels}", T("Each call needs two channels: $80/2 = 40$ calls")],
+      ]),
 
       /* ---------------- 7. Frequency bands ---------------- */
       divider(P7, { x: [0, 10], y: [0, 1.5], xaxis: "bottom", yaxisLine: false, curves: [1, 3, 5, 7, 9].map((f0, k) => ({ f: station(f0, 0.85), x: [f0 - 0.85, f0 + 0.85], cls: "s" + [1, 2, 3, 4, 1][k], fill: "f" + [1, 2, 3, 4, 1][k] })) }),

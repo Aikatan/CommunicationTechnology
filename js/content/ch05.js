@@ -5,7 +5,7 @@
    Example: the problem band with a Find box, then numbered steps. Practice: a word problem only;
    the steps are the instructor's answer. A step that uses a ready-made formula shows it: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, F, PB, FL, KEY, DEF, DRAW, PARTS } = App.B;
+  const { T, L, M, TB, W, F, PB, FL, KEY, DEF, DRAW, PARTS, QUICK } = App.B;
   const P1 = "Angle modulation", P2 = "FM and PM", P3 = "The modulation index", P4 = "Bandwidth",
     P5 = "Transmitters and receivers", P6 = "Noise in FM", P7 = "Choosing AM, FM or PM", P8 = "Chapter review",
     P9 = "Examples to review at home";
@@ -463,6 +463,13 @@
         ["ans", T("180 kHz: as wide as 180/9 = 20 AM channels of 9 kHz")],
       ], lines(5, { h: 270, t: 70, b: 42, carson: true, ticks: [[-6, blue("−90")], [0, blue("$f_c$")], [6, blue("+90")]], more: { xlabel: "kHz", pad: { l: 10, r: 60, t: 70, b: 42 }, spans: [[-6, 6, 0.47, 1, "180 kHz"]] } }), { show: [[0, 4]] }),
 
+      QUICK(P4, "numbers of an FM signal", [
+        ["A message has 2 V at 2.5 kHz, and $k_f = 5$ kHz/V. Find $\\Delta f$ and $\\beta$.", "\\cT{\\Delta f} = k_f\\cH{A_m} = 5 \\times 2 = \\cT{10}\\ \\text{kHz}", "\\cS{\\beta} = \\dfrac{\\cT{\\Delta f}}{\\cT{f_m}} = \\dfrac{10}{2.5} = \\cS{4}"],
+        ["Find the bandwidth of this signal.", "\\cT{B_T} = 2(\\cT{\\Delta f} + \\cT{f_m}) = 2(10 + 2.5)", "= 2 \\times 12.5 = \\cT{25}\\ \\text{kHz}"],
+        ["The carrier has 10 V and 1 MHz. Write the FM signal.", "\\cH{A_c}\\cos[2\\pi\\cT{f_c}t + \\cS{\\beta}\\sin(2\\pi\\cT{f_m}t)]", "\\cH{10}\\cos[2\\pi \\cdot \\cT{10^6}\\,t + \\cS{4}\\sin(2\\pi \\cdot \\cT{2500}\\,t)]\\ \\text{V}"],
+        ["Find the power of this signal in 50 Ω.", "P = \\dfrac{\\cH{A_c}^2}{2R} = \\dfrac{10^2}{2 \\times 50} = \\cH{1}\\ \\text{W}", T("The message does not change this power.")],
+      ]),
+
       example(P4, "Example: a higher tone in PM and in FM", "$s(t) = 8\\cos\\big(10^6\\pi t + 3\\cos(8000\\pi t)\\big)$ V is a PM signal. Then the tone changes to <b class='c1'>8 kHz</b> with the same voltage.", "$B_T$ before and after", [
         ["Variables", T("$\\beta = 3$ rad, $f_m = 8000\\pi/(2\\pi) = 4$ kHz")],
         ["Equation", "\\cT{B_T} = 2(\\cS{\\beta} + 1)\\cT{f_m}"],
@@ -471,6 +478,12 @@
         ["After, FM", T("$\\Delta f = 3 \\times 4 = 12$ kHz would stay:"), "\\cT{B_T} = 2(12 + 8) = \\cT{40}\\ \\text{kHz}"],
         ["ans", T("From 32 to 64 kHz. FM needs only 40 kHz.")],
       ], plot({ h: 300, x: [0, 10], y: [0, 88], xaxis: "bottom", xticks: [0, 4, 8], yticks: [32, 40, 64], xlabel: "$f_m$ (kHz)", ylabel: "$B_T$ (kHz)", pad: { l: 52, r: 112, t: 34, b: 42 }, curves: [{ f: (x) => 8 * x, cls: "s4" }, { f: (x) => 2 * (12 + x), cls: "s1" }], dots: [[4, 32, "f0 s0"], [8, 64, "f4 s4"], [8, 40, "f1 s1"]], labels: [[7.4, 66, "PM", "br", "c4"], [10, 40, "FM", "tr", "c1"]] }), { gap: 8, show: [[0, 5]] }),
+
+      QUICK(P4, "read a PM signal", [
+        ["$s(t) = 6\\cos\\big(50\\,000\\pi t + 3\\cos(4000\\pi t)\\big)$ V is a PM signal. Find $f_c$ and $f_m$.", "\\cT{f_c} = \\dfrac{50\\,000\\pi}{2\\pi} = 25\\,000\\ \\text{Hz} = \\cT{25}\\ \\text{kHz}", "\\cT{f_m} = \\dfrac{4000\\pi}{2\\pi} = 2000\\ \\text{Hz} = \\cT{2}\\ \\text{kHz}"],
+        ["The message has the amplitude 1.5 V. Find $k_p$.", "\\cS{\\beta} = \\cS{3}\\ \\text{rad (from the equation)}, \\qquad \\cS{\\beta} = k_p\\cH{A_m}", "k_p = \\dfrac{\\cS{\\beta}}{\\cH{A_m}} = \\dfrac{3}{1.5} = \\cS{2}\\ \\text{rad/V}"],
+        ["Find the bandwidth and the peak frequency deviation.", "\\cT{B_T} = 2(\\cS{\\beta} + 1)\\cT{f_m} = 2(3 + 1) \\times 2 = \\cT{16}\\ \\text{kHz}", "\\cT{\\Delta f} = \\cS{\\beta}\\cT{f_m} = 3 \\times 2 = \\cT{6}\\ \\text{kHz}"],
+      ], { cols: 1 }),
 
       { kind: "concept", part: P4, title: "Narrowband FM or wideband FM",
         blocks: [

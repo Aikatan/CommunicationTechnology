@@ -139,11 +139,31 @@
      DRAW(blank, done)     empty axes for the student, the finished graph in the answer
      PARTS(names, now)     the list of parts on a divider slide (kind: "divider")
      KEY(tex)              the equation of a lesson in a frame
-     DEF(rows)             [symbol, colour, name, meaning or a block, value]: one coloured tab per quantity */
+     DEF(rows)             [symbol, colour, name, meaning or a block, value]: one coloured tab per quantity
+     QUICK(part, title, cells, {cols})   a whole slide with 1 to 4 short calculations in frames (2 x 2, or cols: 1 for rows), with
+                           space to write. A cell: [question, line...]; each line is one answer step (instructor mode only) */
   B.PB = (given, find, o) => Object.assign({ type: "prob", given, find }, o);
   B.FL = (rows, o) => Object.assign({ type: "flow", rows }, o);
   B.KEY = (tex, o) => Object.assign({ type: "keyeq", tex }, o);
   B.DEF = (rows, o) => Object.assign({ type: "defs", rows }, o);
+
+  B.QUICK = (part, title, cells, { cols = 2 } = {}) => ({ kind: "quick", part, title: "Quick calculation: " + title, blocks: [{ type: "quick", cells, cols }] });
+
+  // a number stays on the same line as its unit
+  const keepUnit = (s) => s.replace(/(\d\$?) (?=(?:[µmkMGTn]?(?:V|W|Hz|s|m|A|Ω|b\/s|Sa\/s|Bd|chip\/s)|dB\w*|per|bits?|°)(?![A-Za-z]))/g, "$1\u00a0");
+  R.quick = (b, ctx) => {
+    let step = 0;
+    return h("div", { class: "b-quick" + (b.cols === 1 ? " qk-rows" : "") }, b.cells.map(([q, ...items], i) => {
+      const lines = h("div", { class: "qk-lines", "data-x": "group" }), ans = h("div", { class: "qk-ans", "data-x": "group" }, lines);
+      items.forEach((it) => {
+        const fig = it.type === "widget", el = render(typeof it === "string" ? { type: "math", tex: it } : it.html ? Object.assign({}, it, { html: keepUnit(it.html) }) : it, ctx);
+        el.dataset.astep = fig ? step + 1 : ++step;   // a figure comes with the next line
+        (fig ? ans : lines).appendChild(el);
+      });
+      return h("div", { class: "qk-cell", "data-x": "fill" },
+        h("div", { class: "qk-q", "data-x": "group" }, mark("step", "abcd"[i]), h("p", { "data-x": "text", html: App.rich(keepUnit(q)) })), ans);
+    }));
+  };
 
   R.prob = (b) => h("div", { class: "b-prob" },
     h("div", { class: "pb-given", "data-x": "box", html: App.rich(b.given) }),

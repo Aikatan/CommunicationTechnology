@@ -38,6 +38,7 @@
 .pl-lab.tick { color: var(--dim); }
 .pl-axis { stroke: var(--axis); stroke-width: 2; fill: none; }
 .pl-arrow { fill: var(--axis); }
+.pl-gap { stroke: var(--bg); stroke-width: 6; }
 .pl-grid { stroke: var(--grid); stroke-width: 1.5; }
 .pl-zero { stroke: var(--axis); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: .6; }
 .pl-line { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }

@@ -8,7 +8,7 @@
    h = a height, tau = a delay, alpha = loss per 100 m (cable) or per km (fibre), M = margin, P_min = sensitivity, n = refractive index.
    A step that uses a ready-made formula shows it in the step: rule(tex). */
 (function () {
-  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SRC, SP } = App.B;
+  const { T, L, M, TB, W, G, F, PB, FL, KEY, DEF, DRAW, PARTS, SRC, SP, QUICK } = App.B;
   const P1 = "Transmission lines", P2 = "Microwave links", P3 = "Satellites", P4 = "Optical fibre",
     P5 = "Choosing the medium", P6 = "Chapter review", P7 = "Examples to review at home";
   const PI = Math.PI, TAU = 2 * PI, cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs, sqrt = Math.sqrt, log10 = Math.log10, rain = App.ch11.rain;
@@ -272,6 +272,13 @@
         ["Impedance", "\\cR{Z_L} = Z_0\\dfrac{\\cH{V_{\\text{fwd}}} + \\cS{V_{\\text{ref}}}}{\\cH{V_{\\text{fwd}}} - \\cS{V_{\\text{ref}}}} = 40 \\times \\dfrac{10 - 6}{10 + 6} = \\cR{10}\\ \\Omega"],
         ["ans", T("The fault is 1.8 km away. $\\Gamma$ is negative, so the impedance is lower than 40 Ω: the conductor touches the sheath.")],
       ], plot({ h: 280, x: [0, 40], y: [-8, 13], xticks: [0, 10, 22.5, 40], yticks: [[-6, "−6"], 0, [10, "10"]], grid: false, xlabel: "µs", ylabel: "V, at the start of the cable", pad: { l: 52, r: 58, t: 34, b: 42 }, curves: [{ f: (t) => 10 * bell(0.9, 0.55)(t), x: [0, 3], cls: "s2", fill: "f2", n: 300 }, { f: (t) => -6 * bell(23.2, 0.6)(t), x: [21, 25.5], cls: "s4", fill: "f4", n: 300 }] }), { gap: 12, labelw: 136 }),
+
+      QUICK(P1, "waves on a cable", [
+        ["A cable has VF = 0.8. Find the wavelength at 60 MHz.", "\\cT{v} = 0.8 \\times 3 \\times 10^8 = 2.4 \\times 10^8\\ \\text{m/s}", "\\cT{\\lambda} = \\dfrac{\\cT{v}}{\\cT{f}} = \\dfrac{2.4 \\times 10^8}{60 \\times 10^6} = \\cT{4}\\ \\text{m}"],
+        ["A cable of 50 Ω ends in a load of 150 Ω. Find the reflection coefficient.", "\\cS{\\Gamma} = \\dfrac{\\cR{Z_L} - Z_0}{\\cR{Z_L} + Z_0} = \\dfrac{150 - 50}{150 + 50} = \\dfrac{100}{200} = \\cS{0.5}"],
+        ["40 W travel to this load. Find the reflected power and the power in the load.", "\\cS{P_{\\text{ref}}} = \\cS{\\Gamma}^2\\,\\cH{P_{\\text{fwd}}} = 0.5^2 \\times 40 = \\cS{10}\\ \\text{W}", "\\cR{P_L} = 40 - 10 = \\cR{30}\\ \\text{W}"],
+        ["A pulse travels with $2 \\times 10^8$ m/s. Its echo comes back after 10 µs. How far away is the fault?", "\\cT{\\ell} = \\dfrac{\\cT{v\\,t}}{2} = \\dfrac{2 \\times 10^8 \\times 10 \\times 10^{-6}}{2}", "= \\dfrac{2000}{2} = \\cT{1000}\\ \\text{m}"],
+      ]),
 
       concept(P1, "The loss of a cable", [
         DEF([
@@ -913,6 +920,13 @@
           curves: [{ f: (x) => (x <= 0 ? 0 : -0.5 - 0.22 * x - 0.1 * Math.floor(Math.min(x, 49.9) / 5) - (x >= 50 ? 0.5 : 0)), cls: "s2", n: 1001 }, flat(-28, 0, 50, "s3 pl-dash")], rises: [[50, -28, -12.9, 3, "", ""]], labels: [[48, -20.5, "15.1 dB", "r", "c3"]] }),
         T("The cable comes in pieces of 5 km. So 50 km have 10 pieces and 9 splices."),
       ], { labelw: 118, gap: 9, show: [[0, 4]] }),
+
+      QUICK(P4, "rain, delay and light", [
+        ["A hop has a margin of 35 dB in clear air. Rain falls on 4 km of it and takes 6 dB per km. Find the margin in the rain.", "\\cT{L_{\\text{rain}}} = \\cH{\\gamma} \\times 4 = 6 \\times 4 = 24\\ \\text{dB}", "\\cR{M} - \\cT{L_{\\text{rain}}} = 35 - 24 = \\cR{11}\\ \\text{dB}"],
+        ["A satellite is 36 000 km away. Find the delay of one hop, up and down.", "\\cT{\\tau} = \\dfrac{2\\cT{d}}{c} = \\dfrac{2 \\times 36 \\times 10^6}{3 \\times 10^8} = \\cT{0.24}\\ \\text{s}"],
+        ["A fibre of 100 km has $n = 1.5$. Find the delay.", "\\cT{\\tau} = \\dfrac{\\cT{\\ell}\\,n}{c} = \\dfrac{100\\,000 \\times 1.5}{3 \\times 10^8} = 0.0005\\ \\text{s}", "= \\cT{0.5}\\ \\text{ms}"],
+        ["A fibre link has 40 km with 0.25 dB per km. $P_t = 0$ dBm, the connectors lose 1 dB and the splices 0.5 dB. Find $P_r$.", "\\cH{\\alpha}\\cT{\\ell} = 0.25 \\times 40 = 10\\ \\text{dB}", "\\cH{P_r} = 0 - 10 - 1 - 0.5 = \\cH{-11.5}\\ \\text{dBm}"],
+      ]),
 
       concept(P4, "Many lasers and optical amplifiers", [
         DEF([

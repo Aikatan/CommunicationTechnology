@@ -8,7 +8,7 @@
   const h = App.h;
 
   App.KINDS = {
-    concept: "Concept", visual: "Illustration", example: "Example", practice: "Practice",
+    concept: "Concept", visual: "Illustration", example: "Example", practice: "Practice", quick: "Quick calculation",
     summary: "Summary", formulas: "Key formulas", terms: "Key terms", review: "Review questions",
     homework: "Homework", divider: "Part", info: "Course guide",
   };
