@@ -213,8 +213,8 @@
         ["2", 0, "Where it comes from", "Telephone engineers needed it in the 1920s for long lines. A factor of 10 is 1 bel, after Alexander Graham Bell. A decibel is a tenth of a bel."],
         ["3", 2, "What it is used for", "The power on a radio link falls from 100 W to 0.000 000 000 1 W. Compared with 1 mW, this is from $10^5$ (50 dB) to $10^{-7}$ (−70 dB). Gains and losses only add."],
       ], { gap: 16 }), [
-        plot({ h: 210, x: [0, 10], y: [0, 112], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[100, "100"]], xlabel: "km", ylabel: "power in W", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 100 * Math.pow(10, -1.2 * d), cls: "s2", n: 1200 }] }),
-        plot({ h: 210, x: [0, 10], y: [-80, 60], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[50, "50"], [-10, "−10"], [-70, "−70"]], xlabel: "km", ylabel: "in dB, compared with 1 mW", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 50 - 12 * d, cls: "s2" }] }),
+        plot({ h: 210, x: [0, 10], y: [0, 134], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[100, "100"]], xlabel: "km", ylabel: "power in W", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 100 * Math.pow(10, -1.2 * d), cls: "s2", n: 1200 }] }),
+        plot({ h: 210, x: [0, 10], y: [-80, 88], xaxis: "bottom", xticks: [[0, "0"], [5, "5"], [10, "10"]], yticks: [[50, "50"], [-10, "−10"], [-70, "−70"]], xlabel: "km", ylabel: "in dB, compared with 1 mW", pad: { l: 58, r: 62, t: 30, b: 42 }, curves: [{ f: (d) => 50 - 12 * d, cls: "s2" }] }),
       ]),
 
       concept(P3, "Decibels turn multiplication into addition", [
@@ -272,15 +272,15 @@
       { kind: "concept", part: P3, title: "From a ratio to decibels and back", top: [T("$y = \\log_{10}x$ means $x = 10^{\\,y}$. To go back, divide by 10 or by 20, and then take 10 to this power.")],
         cols: [[
           DEF([
-            ["dB", 2, "From two powers", M("\\cH{G} = 10\\log_{10}\\dfrac{P_{\\text{out}}}{P_{\\text{in}}}")],
-            ["dB", 2, "From two voltages, the same R", M("\\cH{G} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}")],
-            ["dBm", 2, "A power in dBm", M("\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}")],
+            ["dB", 2, "From two powers: 2 W in, 20 W out", M(["\\cH{G} = 10\\log_{10}\\dfrac{P_{\\text{out}}}{P_{\\text{in}}}", "\\cH{G} = 10\\log_{10}(20/2) = 10 \\times 1 = \\cH{10}\\ \\text{dB}"])],
+            ["dB", 2, "From two voltages: 0.1 V in, 10 V out", M(["\\cH{G} = 20\\log_{10}\\dfrac{V_{\\text{out}}}{V_{\\text{in}}}, \\;\\; \\text{the same } R", "\\cH{G} = 20\\log_{10}(10/0.1) = 20 \\times 2 = \\cH{40}\\ \\text{dB}"])],
+            ["dBm", 2, "A power in dBm: 200 mW", M(["\\cH{P_{\\text{dBm}}} = 10\\log_{10}\\dfrac{P}{1\\ \\text{mW}}", "\\cH{P_{\\text{dBm}}} = 10\\log_{10}200 = 10 \\times 2.3 = \\cH{23}\\ \\text{dBm}"])],
           ], { rowh: 132, gap: 14 }),
         ], [
           DEF([
-            ["×", 0, "Back to the power", M("P_{\\text{out}} = P_{\\text{in}} \\times 10^{\\,\\cH{G}/10}")],
-            ["×", 0, "Back to the voltage", M("V_{\\text{out}} = V_{\\text{in}} \\times 10^{\\,\\cH{G}/20}")],
-            ["mW", 0, "Back to milliwatts", M("P = 1\\ \\text{mW} \\times 10^{\\,\\cH{P_{\\text{dBm}}}/10}")],
+            ["×", 0, "Back to the power: 2 W in, 10 dB", M(["P_{\\text{out}} = P_{\\text{in}} \\times 10^{\\,\\cH{G}/10}", "P_{\\text{out}} = 2 \\times 10^{\\,\\cH{10}/10} = 2 \\times 10 = 20\\ \\text{W}"])],
+            ["×", 0, "Back to the voltage: 0.1 V in, 40 dB", M(["V_{\\text{out}} = V_{\\text{in}} \\times 10^{\\,\\cH{G}/20}", "V_{\\text{out}} = 0.1 \\times 10^{\\,\\cH{40}/20} = 0.1 \\times 100 = 10\\ \\text{V}"])],
+            ["mW", 0, "Back to milliwatts: 23 dBm", M(["P = 1\\ \\text{mW} \\times 10^{\\,\\cH{P_{\\text{dBm}}}/10}", "P = 10^{\\,\\cH{23}/10} = 10^{\\,2.3} = 200\\ \\text{mW}"])],
           ], { rowh: 132, gap: 14 }),
         ]] },
 
@@ -325,13 +325,16 @@
         ["ans", T("6.3 mW, and 5 dB to spare")],
       ], W("site", { kind: "line", w: FW, h: 150, label: "250 km" }), { labelw: 116, gap: 8 })),
 
-      inClass(2, 2, 2, practice(P3, "Practice: the noise of a sensor", "A sensor gives 0.5 V RMS. When the sensor is switched off, the same input of the recorder shows 5 mV RMS of noise. The recorder needs an SNR of at least 46 dB. Is the SNR high enough? If not, how large may the noise voltage be?", [
+      inClass(2, 2, 2, practice(P3, "Practice: the noise of a sensor", "A sensor gives 0.5 V RMS. When it is off, the same input of the recorder shows 5 mV RMS of noise. The recorder needs an SNR of at least 46 dB. Is this reached? If not, how large may the noise be?", [
         ["Variables", T("Signal $V_s = 0.5$ V, noise $V_n = 0.005$ V")],
-        ["Equation", T("Two voltages at the same $R$:"), "\\SNR_{\\text{dB}} = 20\\log_{10}\\dfrac{\\cH{V_s}}{V_n}, \\;\\; V_{n,\\max} = \\dfrac{\\cH{V_s}}{10^{\\,46/20}}"],
-        ["Substitute", "\\SNR_{\\text{dB}} = 20\\log_{10}\\dfrac{0.5}{0.005}, \\;\\; V_{n,\\max} = \\dfrac{0.5}{10^{\\,2.3}}"],
-        ["Calculate", "\\SNR_{\\text{dB}} = 20\\log_{10}100 = 20 \\times 2 = \\cR{40}\\ \\text{dB}", "V_{n,\\max} = 0.5/200 = 0.0025\\ \\text{V}"],
+        ["Equation", T("At the same $R$: $\\SNR_{\\text{dB}} = 20\\log_{10}(\\cH{V_s}/V_n)$")],
+        ["Measured", "0.5/0.005 = 100, \\quad 20\\log_{10}100 = 20 \\times 2 = \\cR{40}\\ \\text{dB}"],
+        ["Needed", "46 = 20\\log_{10}(\\cH{V_s}/V_{n,\\max})"],
+        ["Divide", "\\log_{10}(\\cH{V_s}/V_{n,\\max}) = 46/20 = 2.3"],
+        ["Ratio", "\\cH{V_s}/V_{n,\\max} = 10^{\\,2.3} = 200"],
+        ["Noise", "V_{n,\\max} = \\cH{V_s}/200 = 0.5/200 = 0.0025\\ \\text{V}"],
         ["ans", T("No. At most 2.5 mV of noise")],
-      ], mini(250, { x: [0, 3], y: [-1.5, 1.5], curves: [{ f: (t) => (t < 1.8 ? mSin(1.67 * t) : 0) + 0.05 * fn(nz2, 0, 3)(t), cls: "s2", n: N }], labels: [[0.1, 1.55, "sensor on", "tl"], [1.9, 1.55, "off", "tl"]] }), { gap: 16 })),
+      ], mini(250, { x: [0, 3], y: [-1.5, 1.5], curves: [{ f: (t) => (t < 1.8 ? mSin(1.67 * t) : 0) + 0.05 * fn(nz2, 0, 3)(t), cls: "s2", n: N }], labels: [[0.1, 1.55, "sensor on", "tl"], [1.9, 1.55, "off", "tl"]] }), { labelw: 104, gap: 9 })),
 
       /* ---------------- 4. Analog and digital ---------------- */
       divider(P4, { curves: [{ f: wave5((v, i) => 0.8 * soft[i] + 0.13 * nz[i]), cls: "s2", n: N }], hlines: [[0, "s3 pl-dash"]], dots: [0.5, 1.5, 2.5, 3.5, 4.5].map((t) => [t, wave5((v, i) => 0.8 * soft[i] + 0.13 * nz[i])(t), "f3 s3"]) }),
@@ -568,11 +571,12 @@
       ]),
 
       concept(P6, "Antenna size at four frequencies", DEF([
-        ["1", 1, "AM radio, 1 MHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 10^6) = 75$ m, next to a building of 60 m"],
-        ["2", 1, "FM radio, 100 MHz", "$\\lambda/4 = 75$ cm, next to a person"],
-        ["3", 1, "Mobile phone, 900 MHz", "$\\lambda/4 = 8.3$ cm, next to a phone of 15 cm"],
-        ["4", 1, "Wi-Fi, 2.4 GHz", "$\\lambda/4 = 3.1$ cm, next to a coin of 2.6 cm"],
-      ], { rowh: 112, gap: 10 }), ["am", "fm", "mob", "wifi"].map((key) => W("antenna", { key, w: FW, h: 112, L: 46 })), { top: [T("Orange: an antenna of $\\lambda/4 = c/(4f)$, with $c = 3 \\times 10^8$ m/s. Blue: the wave that it sends.")] }),
+        ["1", 1, "AM radio, 1 MHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 10^6) = 75$ m,<br>next to a building of 60 m"],
+        ["2", 1, "FM radio, 100 MHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 10^8) = 0.75$ m,<br>next to a person"],
+        ["3", 1, "Mobile phone, 900 MHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 9 \\times 10^8) = 0.083$ m = 8.3 cm,<br>next to a phone of 15 cm"],
+        ["4", 1, "Wi-Fi, 2.4 GHz", "$\\lambda/4 = 3 \\times 10^8/(4 \\times 2.4 \\times 10^9) = 0.031$ m = 3.1 cm,<br>next to a coin of 2.6 cm"],
+      ], { rowh: 100, gap: 10 }), ["am", "fm", "mob", "wifi"].map((key) => W("antenna", { key, w: FW, h: 100, L: 42 })), { top: [T("Orange: an antenna of $\\lambda/4 = c/(4f)$, with $c = 3 \\times 10^8$ m/s. Blue: the wave that it sends.")],
+        bottom: [T("Without a carrier, a voice of 3 kHz needs $\\lambda/4 = 3 \\times 10^8/(4 \\times 3000) = 25\\,000$ m = 25 km, too long to build.")] }),
 
       picture(P6, "Two real antennas", DEF([
         ["1", 1, "AM mast, 1430 kHz", "$\\lambda/4 = c/(4f) = 52$ m. The whole steel mast is the antenna. It is 61 m high, close to $\\lambda/4$."],
@@ -598,12 +602,12 @@
 
       example(P6, "Example: one antenna for all FM stations", "A car has one fixed $\\lambda/4$ antenna for the whole FM band, <b class='c1'>88 to 108 MHz</b>.", "its length, and the largest error", [
         ["Variables", T("The middle: $f = (88 + 108)/2 = 98$ MHz")],
-        ["Equation", "\\cT{\\lambda} = \\dfrac{c}{\\cT{f}}, \\qquad \\dfrac{\\cT{\\lambda}}{4} = \\dfrac{c}{4\\cT{f}}"],
-        ["Substitute", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{3 \\times 10^8}{4 \\times 98 \\times 10^6}"],
-        ["Calculate", "\\dfrac{\\cT{\\lambda}}{4} = \\cT{0.765}\\ \\text{m}"],
-        ["Ends", T("$c/(4f)$: 85.2 cm at 88, 69.4 at 108 MHz"), "(85.2 - 76.5)/76.5 = 0.11"],
-        ["ans", T("76.5 cm. The largest error is 11%, so every station is received.")],
-      ], plot({ h: 330, x: [84, 112], y: [60, 92], xaxis: "bottom", xticks: [88, 98, 108], yticks: [[69.4, "69.4"], [76.5, "76.5"], [85.2, "85.2"]], xlabel: "MHz", ylabel: "$\\lambda/4$ (cm)", pad: { l: 66, r: 70, t: 34, b: 42 }, curves: [{ f: (f) => 7500 / f, cls: "s1" }], dots: [[98, 76.53, "f3 s3"], [88, 85.2, "f1 s1"], [108, 69.4, "f1 s1"]] }), { gap: 13, show: [[0, 5]] }),
+        ["Equation", "\\cT{\\lambda} = c/\\cT{f}, \\qquad \\cT{\\lambda}/4 = c/(4\\cT{f})"],
+        ["Length", "\\dfrac{\\cT{\\lambda}}{4} = \\dfrac{3 \\times 10^8}{4 \\times 98 \\times 10^6} = \\cT{0.765}\\ \\text{m}"],
+        ["88 MHz", "\\dfrac{3 \\times 10^8}{4 \\times 88 \\times 10^6} = 0.852\\ \\text{m}, \\;\\; \\dfrac{85.2 - 76.5}{76.5} = 0.11"],
+        ["108 MHz", "\\dfrac{3 \\times 10^8}{4 \\times 108 \\times 10^6} = 0.694\\ \\text{m}, \\;\\; \\dfrac{76.5 - 69.4}{76.5} = 0.09"],
+        ["ans", T("76.5 cm. The largest error is 11%, and every station is still received.")],
+      ], [plot({ h: 320, x: [84, 112], y: [60, 92], xaxis: "bottom", xticks: [88, 98, 108], yticks: [[69.4, "69.4"], [76.5, "76.5"], [85.2, "85.2"]], xlabel: "MHz", ylabel: "$\\lambda/4$ (cm)", pad: { l: 66, r: 70, t: 34, b: 42 }, curves: [{ f: (f) => 7500 / f, cls: "s1" }], dots: [[98, 76.53, "f3 s3"], [88, 85.2, "f1 s1"], [108, 69.4, "f1 s1"]] }), T("At both ends, the antenna is a little off resonance, so it reflects more of the power. The rest is enough for an FM receiver.")], { gap: 14, show: [[0, 5], [1, 5]] }),
 
       example(P6, "Example: a 27 MHz radio on a car", "A radio works at <b class='c1'>27 MHz</b>. The antenna on the roof of the car may be <b class='c1'>1.2 m</b> long at most.", "a suitable antenna", [
         ["Variables", T("$f = 27$ MHz, 1.2 m at most, metal roof")],
@@ -821,10 +825,10 @@
 
       homework(2, 3, [
           "A transmitter sends 5 W into 2 km of cable, which loses 7 dB per kilometre. An amplifier of 25 dB follows, and then 5 km of the same cable. Find the power at the end in dBm and in mW. Where on the link is the signal weakest?",
-          "A channel of 4 kHz must carry 40 kb/s without errors. Find the smallest SNR in dB. How many levels does each symbol need when the link sends $r = 2B$ symbols per second?",
+          "A channel of 4 kHz must carry 24 kb/s without errors. Find the smallest SNR in dB. How many levels does each symbol need when the link sends $r = 2B$ symbols per second?",
         ], [
           "$10\\log_{10}5000 = 37$ dBm. The cables lose $2 \\times 7 = 14$ and $5 \\times 7 = 35$ dB.<br>$37 - 14 + 25 - 35 = 13$ dBm, or $10^{1.3} = 20$ mW.<br>It is weakest at the end: before the amplifier it is $37 - 14 = 23$ dBm.",
-          "From $C = B\\log_2(1 + S/N)$: $S/N = 2^{C/B} - 1 = 2^{40/4} - 1 = 1024 - 1 = 1023$, and $10\\log_{10}1023 = 30.1$ dB.<br>$r = 2 \\times 4000 = 8000$ per second, so $40\\,000/8000 = 5$ bits per symbol and $2^5 = 32$ levels.",
+          "From $C = B\\log_2(1 + S/N)$: $S/N = 2^{C/B} - 1 = 2^{24/4} - 1 = 2^6 - 1 = 63$, and $10\\log_{10}63 = 18.0$ dB.<br>$r = 2 \\times 4000 = 8000$ per second, so $24\\,000/8000 = 3$ bits per symbol and $2^3 = 8$ levels.",
         ]),
 
       homework(3, 5, [
@@ -911,7 +915,7 @@
         ["Needed", "\\SNR_{\\text{dB}} = 10\\log_{10}255 = \\cH{24.1}\\ \\text{dB}"],
         ["Missing", "24.1 - 22 = \\cH{2.1}\\ \\text{dB}"],
         ["ans", T("No. The signal must rise by 2.1 dB.")],
-      ], plot({ h: 320, x: [0, 32], y: [0, 22], xaxis: "bottom", xticks: [0, 10, [24.1, "24.1"]], yticks: [[16, "16"]], xlabel: "SNR (dB)", ylabel: "$C$ (Mb/s)", pad: { l: 52, r: 112, t: 34, b: 42 }, curves: [{ f: (x) => 2 * log2(1 + Math.pow(10, x / 10)), cls: "s3" }], dots: [[24.1, 16, "f3 s3"]] }), { gap: 14 })),
+      ], plot({ h: 320, x: [0, 32], y: [0, 22], xaxis: "bottom", xticks: [0, 10, [24.1, "24.1"]], yticks: [[16, "16"]], xlabel: "SNR (dB)", ylabel: "$C$ (Mb/s)", pad: { l: 52, r: 118, t: 34, b: 42 }, curves: [{ f: (x) => 2 * log2(1 + Math.pow(10, x / 10)), cls: "s3" }], dots: [[24.1, 16, "f3 s3"]] }), { gap: 14 })),
 
       home(P6, false, solved(P6, "Example: the channels of a licence", "A power company has a licence for 450.0 to 450.5 MHz. One channel is 12.5 kHz wide. A half-duplex call uses one channel, and a full-duplex call uses two. How many calls of each kind are possible at once? Which mode do you choose for 30 repair teams that all call at once?", [
         ["Variables", T("$B = 450.5 - 450.0 = 0.5$ MHz $= 500$ kHz")],

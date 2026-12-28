@@ -298,18 +298,33 @@
           ["$j$", 0, "It keeps the two parts apart: $j^2 = -1$", "In the result, the real part comes from the cosine, and the part with $j$ comes from the sine."],
         ], { gap: 10 }),
       ], [
-        W("fnplot", { w: FW, h: 346, x: [-1.4, 1.64], y: [-1.18, 1.18], xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 },
+        W("fnplot", { w: FW, h: 346, x: [-1.4, 1.64], y: [-1.18, 1.18], xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", xlabelDy: 8, ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 },
           curves: [1, -1].map((s) => ({ f: (x) => s * Math.sqrt(Math.max(0, 1 - x * x)), x: [-1, 1], n: 900, cls: "sd pl-thin" })).concat([{ f: (x) => 1000 * (x - 0.5), x: [0.499134, 0.500866], n: 2, cls: "sd pl-thin pl-dash" }], [0.866, -0.866].map((y) => ({ f: () => y, x: [0, 0.5], n: 2, cls: "sd pl-thin pl-dash" }))),
           arrows: [[0, 0, 0.5, 0.866, 4], [0, 0, 0.5, -0.866, 1]],
           labels: [[0.56, 0.9, "$e^{j\\theta}$", "bl", "c4"], [0.56, -0.9, "$e^{-j\\theta}$", "tl", "c1"], [-0.05, 0.78, "$\\sin\\theta$", "r"], [-0.05, -0.78, "$-\\sin\\theta$", "r"], [0.54, 0.05, "$\\cos\\theta$", "bl"], [0.16, 0.05, "$\\theta$", "bl", "c4"]] }),
         T("Check it with $\\theta = 90^\\circ$: $\\cos 90^\\circ = 0$ and $\\sin 90^\\circ = 1$. So $e^{j90^\\circ} = j$: the arrow points straight up."),
       ]),
 
+      concept(P3, "The average with an arrow gives half of the size", [
+        T("Now multiply by the arrow $e^{-j\\theta}$, which has a cosine and a sine. Test it with the size 3: $x(t) = 3\\cos\\theta$, with $\\theta = 2\\pi nf_0t$."),
+        FL([
+          ["Multiply", "3\\cos\\theta\\,(\\cos\\theta - j\\sin\\theta) = \\cH{3}\\cos^2\\theta - j3\\cos\\theta\\sin\\theta"],
+          ["Term 1", T("The average of $\\cos^2\\theta$ is ½: $\\;\\cH{3} \\times ½ = \\cR{1.5}$")],
+          ["Term 2", T("The areas above and below 0 are equal:"), zero("j3\\cos\\theta\\sin\\theta")],
+          ["Compare", T("The average is 1.5, half of the size 3. This is one of the two lines of a cosine in the two-sided spectrum (Chapter 2). So do not multiply by 2. Call this average $c_n$:")],
+        ], { labelw: 112, gap: 12, frag: false }),
+        KEY("\\cH{c_n} = \\dfrac{1}{\\cT{T_0}}\\int_0^{\\cT{T_0}} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt", { tone: "ans" }),
+      ], [
+        mini(158, { x: [0, 2], y: [-0.4, 4.9], curves: [{ f: (t) => 3 * cos(TAU * t) ** 2, cls: "s2", fill: "f2" }, { f: () => 1.5, n: 2, cls: "s3" }], labels: [[0.08, 5.1, "$3\\cos^2\\theta$: <span class='c3'>average 1.5</span>", "tl"]] }),
+        mini(158, { x: [0, 2], y: [-1.8, 3.4], curves: [{ f: (t) => 3 * cos(TAU * t) * sin(TAU * t), cls: "s2", fill: "f2" }, { f: () => 0, n: 2, cls: "s3" }], labels: [[0.08, 3.6, "$3\\cos\\theta\\sin\\theta$: <span class='c3'>average 0</span>", "tl"]] }),
+        lineFig([[-1, 1.5, "1.5"], [1, 1.5, "1.5"]], { h: 170, x: [-2, 2], unit: "", name: "$3\\cos\\theta$: the two-sided lines", t: 66, ticks: [[-1, "$-nf_0$"], [0, "0"], [1, "$nf_0$"]] }),
+      ]),
+
       concept(P3, "From the average to the Fourier transform", [
         FL([
-          ["Average", T("Multiply by the arrow at $nf_0$, and take the average over one period. A period can start anywhere, here at $-T_0/2$. Call it $c_n$, a two-sided line with half of the size $A_n$:"), "c_n = \\dfrac{1}{T_0}\\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
+          ["Average", T("$c_n$ is the average over one period. The period can start anywhere. Here it goes from $-T_0/2$ to $T_0/2$, so that the pulse is in the middle:"), "c_n = \\dfrac{1}{T_0}\\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
           ["Multiply", T("Multiply by $T_0$. Then $1/T_0$ is gone:"), "T_0\\,c_n = \\int_{-T_0/2}^{T_0/2} x(t)\\,e^{-j2\\pi \\cT{nf_0}t}\\,dt"],
-          ["Stretch", T("One pulse has no period, so let $T_0 \\to \\infty$. Then there is a line at every $f$:")],
+          ["Stretch", T("One pulse has no period, so let $T_0 \\to \\infty$. The lines are $1/T_0$ apart: 250 Hz at 4 ms, but only 1 Hz at 1 s. Then there is a line at every $f$:")],
         ], { labelw: 112, gap: 14, frag: false }),
         KEY("\\cH{X(f)} = \\int_{-\\infty}^{\\infty} x(t)\\,e^{-j2\\pi \\cT{f}t}\\,dt", { tone: "ans" }),
       ], [[4, "long period: lines"], [0, "one pulse: a curve"]].map(([T0, name]) => mini(220, { x: [-3.2, 3.2], y: [-0.28, 1.45], yaxis: "zero", xlabel: "$f$", curves: T0 ? [{ f: sinc, cls: "sd pl-dash pl-thin", n: 900 }].concat(comb(range(-3, 3, 1 / T0).map((f) => [f, sinc(f)]))) : [{ f: sinc, cls: "s2", fill: "f2", n: 900 }], labels: [[0.2, 1.45, name, "tl"]] }))),
@@ -495,12 +510,12 @@
         return concept(P4, "Three ways to state a bandwidth", [
           T("A pulse starts at 0 Hz, so $B = f_H$. But its spectrum never ends. So there are three ways to choose $f_H$. They use the energy, which is the area under $|X(f)|^2$:"),
           DEF([
-            ["3 dB", 2, "Half-power bandwidth: $0.44/\\tau$", "Up to where $|X(f)|^2$ falls to one half. Choose it for filters, amplifiers and channels."],
+            ["3 dB", 2, "Half-power bandwidth: $0.44/\\tau$", "Up to where $|X(f)|^2$ falls to one half. In decibels, this is $10\\log_{10}½ = -3$ dB. Choose it for filters, amplifiers and channels."],
             ["$1/\\tau$", 1, "First-null bandwidth: $1/\\tau$", "Up to the first zero: 90% of the energy. Choose it for a quick estimate of pulses."],
             ["99%", 3, "Occupied bandwidth: about $10/\\tau$", "The band with 99% of the energy or power. Choose it for a radio licence."],
           ], { gap: 14 }),
         ], [
-          plot({ h: 244, x: [0, 3.2], y: [0, 1.25], xticks: [[0, "0"], [0.443, "0.44"], [1, "$1/\\tau$"], [2, "$2/\\tau$"], [3, "$3/\\tau$"]], yticks: [], xlabel: "$f$", ylabel: "$|X(f)|^2$", pad: { l: 24, r: 60, t: 24, b: 42 }, grid: false,
+          plot({ h: 244, x: [0, 3.2], y: [0, 1.25], xticks: [[0, "0"], [0.443, "$0.44/\\tau$"], [1, "$1/\\tau$"], [2, "$2/\\tau$"], [3, "$3/\\tau$"]], yticks: [], xlabel: "$f$", ylabel: "$|X(f)|^2$", pad: { l: 24, r: 60, t: 24, b: 42 }, grid: false,
             curves: [{ f: (f) => (f < 1 ? sinc(f) ** 2 : 0), cls: "none", fill: "f2", n: 1200 }, { f: (f) => sinc(f) ** 2, cls: "s2" }], dots: [[0.443, 0.5, "f2 s2"], [1, 0, "f1 s1"]], labels: [[0.56, 0.56, "$\\sinc^2(0.44) = ½$", "l", "c2"]] }),
           plot({ h: 244, x: [0, 12], y: [0, 118], xticks: [[1, "$1/\\tau$"], [5, "$5/\\tau$"], [10, "$10/\\tau$"]], yticks: [], xlabel: "$f$", ylabel: "energy below $f$ (%)", pad: { l: 24, r: 60, t: 30, b: 42 }, grid: false,
             curves: [{ f: en, cls: "s3" }], dots: [[1, 90.3, "f1 s1"], [10.16, 99, "f3 s3"]], labels: [[1.4, 76, "90", "l", "c1"], [10.2, 82, "99", "c", "c3"]] }),
@@ -605,16 +620,16 @@
       concept(P5, "One tone on a carrier", [
         T("Multiply a tone at $f_m$ by a much faster cosine at $f_c$, the <b>carrier</b>. What comes out?"),
         FL([
-          ["Two rules", "\\cos(a - b) = \\cos a\\cos b + \\sin a\\sin b", "\\cos(a + b) = \\cos a\\cos b - \\sin a\\sin b"],
-          ["Add", "\\cos(a - b) + \\cos(a + b)", "= 2\\cos a\\cos b + " + zero("\\sin a\\sin b - \\sin a\\sin b", "= 0")],
-          ["Halve", "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
-          ["Put in", T("$a = 2\\pi f_ct$ and $b = 2\\pi f_mt$, so $a - b = 2\\pi(f_c - f_m)t$. The product is"), "\\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c - f_m)}t\\big) + \\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c + f_m)}t\\big)"],
-        ], { labelw: 106, gap: 8, frag: false }),
+          ["Rule", T("From Chapter 2, the product of two cosines:"), "\\cos a\\cos b = \\tfrac{1}{2}\\cos(a - b) + \\tfrac{1}{2}\\cos(a + b)"],
+          ["Angles", T("The carrier has $a = 2\\pi f_ct$, and the tone has $b = 2\\pi f_mt$:"), "a - b = 2\\pi\\cT{(f_c - f_m)}t, \\qquad a + b = 2\\pi\\cT{(f_c + f_m)}t"],
+          ["Put in", "\\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c - f_m)}t\\big) + \\tfrac{1}{2}\\cos\\big(2\\pi\\cT{(f_c + f_m)}t\\big)"],
+          ["Numbers", T("A tone of 1 kHz on a carrier of 10 kHz:"), "\\cT{10 - 1 = 9\\ \\text{kHz}}, \\qquad \\cT{10 + 1 = 11\\ \\text{kHz}}"],
+        ], { labelw: 106, gap: 14, frag: false }),
         KEY("\\cT{f_m} \\;\\to\\; \\cT{f_c - f_m} \\;\\text{ and }\\; \\cT{f_c + f_m}\\text{, each with } \\cH{\\tfrac{1}{2}}", { tone: "ans" }),
       ], [
         W("mixer", { w: FW, h: 112, in: "tone", lo: "$\\cos(2\\pi f_c t)$", out: "$x(t)$" }),
-        lineFig([[2, 1, "1"]], { h: 176, x: [0, 12], unit: "", name: "The tone", t: 56, ticks: [[2, "$f_m$"], [7.6, "$f_c$"]] }),
-        lineFig([[5.6, 0.5, "½"], [9.6, 0.5, "½"]], { h: 176, max: 1, x: [0, 12], unit: "", name: "The product", t: 56, ticks: [[5.6, "$f_c - f_m$"], [9.6, "$f_c + f_m$"]] }),
+        lineFig([[1, 1, "1"]], { h: 176, x: [0, 13.5], unit: "kHz", name: "The tone, and the place of the carrier", t: 62, ticks: [1, 10] }),
+        lineFig([[9, 0.5, "½"], [11, 0.5, "½"]], { h: 176, max: 1, x: [0, 13.5], unit: "kHz", name: "The product", t: 56, ticks: [9, 11] }),
       ]),
 
       concept(P5, "The whole message moves", [
@@ -633,16 +648,16 @@
 
       concept(P5, "Sidebands and bandwidth", [
         DEF([
-          ["$W$", 1, "Baseband signal: the message", "It lies around $f = 0$. $W$ is its highest frequency."],
-          ["$2W$", 1, "Bandpass signal: after the modulator", "It goes from $f_c - W$ to $f_c + W$. The highest minus the lowest frequency is $(f_c + W) - (f_c - W) = 2W$."],
-          ["USB", 2, "Upper sideband", "It is the part above $f_c$."],
-          ["LSB", 4, "Lower sideband", "It is the part below $f_c$, the mirror image."],
-        ], { gap: 9 }),
-        T("A carrier of the amplitude $A$ has two lines of $A/2$. So a message line moves to $f_c \\pm f_m$, with $A/2$ times its height:"),
+          ["$W$", 1, "Baseband signal: the message", "Around 0 Hz. Its highest frequency is $W = 4$ kHz."],
+          ["$2W$", 1, "Bandpass signal: after the modulator", "From $f_c - W$ to $f_c + W$. For $f_c = 20$ kHz: 16 to 24 kHz.<br>$(f_c + W) - (f_c - W) = 2W$, here $24 - 16 = 8$ kHz"],
+          ["USB", 2, "Upper sideband", "It is the part above $f_c$: 20 to 24 kHz."],
+          ["LSB", 4, "Lower sideband", "It is the part below $f_c$, the mirror image: 16 to 20 kHz."],
+        ], { gap: 7 }),
+        T("A carrier of the amplitude $A$ has two lines of $A/2$. So a message line moves to $f_c \\pm f_m$, with $A/2$ times its height. For $A = 10$, a line of 2 becomes $5 \\times 2 = 10$:"),
         KEY("A\\,m(t)\\cos(2\\pi\\cT{f_c}t) \\leftrightarrow \\tfrac{\\cH{A}}{2}M(f - \\cT{f_c}) + \\tfrac{\\cH{A}}{2}M(f + \\cT{f_c})"),
       ], [
-        plot({ h: 236, x: [-2.4, 7.6], y: [0, 1.4], xticks: [[-2, "$-W$"], [0, ""], [2, "$W$"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$", ylabel: "$M(f)$", pad: { l: 14, r: 50, t: 24, b: 42 }, curves: [{ f: (f) => tri(f / 2), cls: "s2", fill: "f2", n: 1200 }] }),
-        plot({ h: 250, x: [-2.4, 7.6], y: [-0.22, 1.4], xaxis: "zero", xticks: [[2.8, "$f_c - W$"], [6.8, "$f_c + W$"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$", ylabel: "$X(f)$, positive side", pad: { l: 14, r: 50, t: 24, b: 42 },
+        plot({ h: 236, x: [-2.4, 7.6], y: [0, 1.4], xticks: [[-2, "−4"], [0, ""], [2, "$W = 4$"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$M(f)$", pad: { l: 14, r: 100, t: 24, b: 42 }, curves: [{ f: (f) => tri(f / 2), cls: "s2", fill: "f2", n: 1200 }] }),
+        plot({ h: 250, x: [-2.4, 7.6], y: [-0.22, 1.4], xaxis: "zero", xticks: [[2.8, "16"], [4.8, "$f_c = 20$"], [6.8, "24"]], yticks: [], grid: false, yaxis: "zero", xlabel: "$f$ (kHz)", ylabel: "$X(f)$, positive side", pad: { l: 14, r: 100, t: 24, b: 42 },
           curves: [{ f: (f) => 0.7 * tri((f - 4.8) / 2), x: [2.8, 4.8], cls: "s4", fill: "f4" }, { f: (f) => 0.7 * tri((f - 4.8) / 2), x: [4.8, 6.8], cls: "s2", fill: "f2" }].concat(comb([[4.8, 0.85]], "sd")), labels: [[3.7, 0.5, "LSB", "r", "c4"], [5.9, 0.5, "USB", "l", "c2"]], spans: [[2.8, 6.8, -0.14, 1, ""]] }),
       ]),
 
@@ -703,7 +718,11 @@
         ["10 kHz", T("6 to 14 kHz: it fits below 16 kHz.")],
         ["20 kHz", T("16 to 24 kHz: the cable stops it.")],
         ["ans", T("10 kHz. A low-pass filter with a cutoff between 4 and 6 kHz")],
-      ], plot({ h: 270, x: [0, 26], y: [0, 1.6], xticks: [[4, "4"], [16, "16"], [24, "24"]], yticks: [], grid: false, xlabel: "$f$ (kHz)", ylabel: "sensor 1", pad: { l: 14, r: 106, t: 34, b: 42 }, curves: [{ f: (f) => (f < 4 ? 1 - f / 4 : 0), cls: "s0", fill: "f0", n: 1200 }], vlines: [[16, "s1 pl-dash"]], labels: [[16.4, 1.2, "limit of the cable", "l", "c1"]] }), { gap: 12 })),
+      ], (() => {
+        const ax = (o) => plot(Object.assign({ h: 270, x: [0, 26], y: [0, 1.6], xticks: [[4, "4"], [16, "16"], [24, "24"]], yticks: [], grid: false, xlabel: "$f$ (kHz)", ylabel: "sensor 1", pad: { l: 14, r: 106, t: 34, b: 42 }, vlines: [[16, "s1 pl-dash"]], labels: [[16.4, 1.2, "limit of the cable", "l", "c1"]] }, o));
+        const s1 = { f: (f) => (f < 4 ? 1 - f / 4 : 0), x: [0, 4], cls: "s0", fill: "f0", n: 600 };
+        return DRAW(ax({ curves: [s1] }), ax({ xticks: [[4, "4"], [6, "6"], [14, "14"], [16, ""], [24, "24"]], curves: [s1, { f: (f) => 0.5 * tri((f - 10) / 4), x: [6, 14], cls: "s2", fill: "f2", n: 900 }, { f: (f) => (f < 5 ? 1.15 : 0), x: [0, 5.05], cls: "s3 pl-dash", n: 1200 }], labels: [[16.4, 1.2, "limit: 16 kHz", "l", "c1"], [10, 0.55, "sensor 2", "b", "c2"], [5.8, 1.05, "filter", "l", "c3"]] }), { step: 5 });
+      })(), { gap: 12 })),
 
       /* ---------------- 6. Instruments ---------------- */
       divider(P6, { y: [-1.3, 1.3], stems: [Object.assign({ cls: "1" }, samples(14, (t) => 0.8 * sin(PI * t / 1.3) + 0.3 * sin(2.9 * t), 0.3))], curves: [{ f: (t) => 0.8 * sin(PI * t / 1.3) + 0.3 * sin(2.9 * t), cls: "sd pl-dash pl-thin" }] }),
@@ -897,7 +916,7 @@
         ["Add", T("The parts with $j$ cancel:"), "0.5 + 0.5 +" + zero("j0.866 - j0.866", "= 0") + " = 1"],
         ["Half", T("Half of the sum is the cosine of 60°:"), "\\tfrac{1}{2} \\times 1 = 0.5 = \\cos 60^\\circ"],
         ["ans", T("$\\cos\\theta = ½e^{j\\theta} + ½e^{-j\\theta}$, for every angle")],
-      ], W("fnplot", { w: FW, h: 346, x: [-1.4, 1.64], y: [-1.18, 1.18], xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 },
+      ], W("fnplot", { w: FW, h: 346, x: [-1.4, 1.64], y: [-1.18, 1.18], xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", xlabelDy: 8, ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 },
         curves: [1, -1].map((s) => ({ f: (x) => s * Math.sqrt(Math.max(0, 1 - x * x)), x: [-1, 1], n: 900, cls: "sd pl-thin" })).concat([{ f: (x) => 1000 * (x - 0.5), x: [0.499134, 0.500866], n: 2, cls: "sd pl-thin pl-dash" }]),
         arrows: [[0, 0, 0.5, 0.866, 4], [0, 0, 0.5, -0.866, 1]], labels: [[0.56, 0.9, "$e^{j60^\\circ}$", "bl", "c4"], [0.56, -0.9, "$e^{-j60^\\circ}$", "tl", "c1"], [0.54, 0.05, "0.5", "bl"]] }), { gap: 16 })),
 
@@ -905,7 +924,7 @@
         ["Idea", T("The spectrum must be 0 at 400 Hz. Its zeros are at $1/\\tau$, $2/\\tau$, $3/\\tau$ and so on.")],
         ["Zero 1", "\\dfrac{1}{\\cT{\\tau}} = 400 \\;\\to\\; \\cT{\\tau} = \\dfrac{1}{400} = \\cT{2.5}\\ \\text{ms}"],
         ["Zero 2", "\\dfrac{2}{\\cT{\\tau}} = 400 \\;\\to\\; \\cT{\\tau} = \\dfrac{2}{400} = \\cT{5}\\ \\text{ms}"],
-        ["Compare", T("The longer pulse is stronger: $X(0)$ is 30, not 15 mV/Hz. But its band is only half as wide.")],
+        ["Compare", T("At $f = 0$, the height is $A\\tau$:"), "\\cH{6} \\times \\cT{0.0025} = 0.015, \\quad \\cH{6} \\times \\cT{0.005} = 0.030\\ \\text{V/Hz}", T("The longer pulse is two times as strong, but its band is only half as wide.")],
         ["ans", T("2.5 ms or 5 ms")],
       ], [[2.5, "$\\tau = 2.5$ ms: the first zero"], [5, "$\\tau = 5$ ms: the second zero"]].map(([tau, name]) =>
         plot({ h: 196, x: [0, 900], y: [-8, 44], xticks: [[400, "400"], [800, "800"]], yticks: [], grid: false, xlabel: "$f$ (Hz)", ylabel: name, pad: { l: 14, r: 88, t: 24, b: 42 }, curves: [{ f: (f) => 6 * tau * sinc(f * tau / 1000), cls: "s2", fill: "f2", n: 900 }], dots: [[400, 0, "fb s1"]] })), { gap: 13, show: [[0, 2], [1, 3]] })),
@@ -920,7 +939,7 @@
         lineFig([[200, 1, ""], [450, 0.6, ""]], { h: 176, x: [0, 520], name: "10 times faster", t: 48 }),
       ], { gap: 14, show: [[1, 2]] })),
 
-      home(P3, true, example(P3, "Example: is it only a delay?", "A cable changes the phase of a tone at 200 Hz by <b class='c4'>−72°</b> and of a tone at 500 Hz by <b class='c4'>−180°</b>. A student says: \"The cable changes each tone in its own way.\"", "is this right?", [
+      home(P3, true, example(P3, "Example: is it only a delay?", "A cable changes the phase of a tone at 200 Hz by <b class='c4'>−72°</b> and of a tone at 500 Hz by <b class='c4'>−180°</b>. A student says: \"The cable changes each tone in its own way.\" Is the student right?", "the delay of each tone", [
         ["Equation", "\\text{phase change} = -360^\\circ \\times \\cT{f}\\,\\cS{t_0}", "\\text{number of turns: } \\; \\cT{f}\\cS{t_0} = \\text{phase}/360^\\circ"],
         ["200 Hz", "72/360 = 0.2 \\;\\to\\; \\cS{t_0} = 0.2/200 = \\cS{1}\\ \\text{ms}"],
         ["500 Hz", "180/360 = 0.5 \\;\\to\\; \\cS{t_0} = 0.5/500 = \\cS{1}\\ \\text{ms}"],

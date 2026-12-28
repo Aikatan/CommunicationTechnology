@@ -80,7 +80,7 @@
         gAxes.appendChild(sv("line", { x1: yAxisX, y1: Bm, x2: yAxisX, y2: T - 6, class: "pl-axis" }));
         gAxes.appendChild(sv("path", { d: "M" + yAxisX + "," + (T - 14) + " l-6,12 h12 z", class: "pl-arrow" }));
       }
-      if (o.xlabel) P.labelPx(R + 18, xAxisY - 4, o.xlabel, o.xlabelAnchor || "br");
+      if (o.xlabel) P.labelPx(R + 18, xAxisY + (o.xlabelDy == null ? -4 : o.xlabelDy), o.xlabel, o.xlabelAnchor || "br");
       if (o.ylabel) P.labelPx(yAxisX + 12, T - 10, o.ylabel, "tl");
     };
     P.rescale = function (xr, yr) { if (xr) [x0, x1] = xr; if (yr) [y0, y1] = yr; P.axes(); };

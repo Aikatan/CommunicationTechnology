@@ -76,7 +76,7 @@
   };
 
   // the complex plane with equal scales: 1 unit = k px
-  const plane = (o) => { const k = (FW - 40) / (o.x[1] - o.x[0]); return W("fnplot", Object.assign({ w: FW, h: Math.round(k * (o.y[1] - o.y[0])) + 40, xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 } }, o)); };
+  const plane = (o) => { const k = (FW - 40) / (o.x[1] - o.x[0]); return W("fnplot", Object.assign({ w: FW, h: Math.round(k * (o.y[1] - o.y[0])) + 40, xticks: [], yticks: [], grid: false, xaxis: "zero", yaxis: "zero", xlabel: "Re", xlabelAnchor: "tr", xlabelDy: 8, ylabel: "Im", pad: { l: 20, r: 20, t: 20, b: 20 } }, o)); };
   const circle = (r, cls) => [1, -1].map((s) => ({ f: (x) => s * Math.sqrt(Math.max(0, r * r - x * x)), x: [-r, r], n: 900, cls: cls || "sd pl-thin" }));
 
   const noise = (t, k0) => { const r = (k) => { const s = sin(k * 12.9898 + 78.233) * 43758.5453; return 2 * (s - Math.floor(s)) - 1; }; const k = Math.floor(t * k0), u = t * k0 - k; return r(k) * (1 - u) + r(k + 1) * u; };
@@ -349,11 +349,12 @@
       concept(P4, "Euler's formula: an arrow of length 1", [
         KEY("e^{j\\cS{\\theta}} = \\cos\\cS{\\theta} + j\\sin\\cS{\\theta}, \\qquad j^2 = -1"),
         DEF([
-          ["$\\theta$", 4, "The angle", "The arrow points at the angle $\\theta$ from the real axis."],
-          ["Re", 0, "Along the real axis", "$\\cos\\theta$"],
-          ["Im", 0, "Along the imaginary axis", "$\\sin\\theta$"],
+          ["$\\theta$", 4, "The angle", "The arrow points at the angle $\\theta$ from the real axis, for example $\\theta = 60^\\circ$."],
+          ["Re", 0, "Along the real axis: $\\cos\\theta$", "$\\cos 60^\\circ = 0.5$"],
+          ["Im", 0, "Along the imaginary axis: $\\sin\\theta$", "$\\sin 60^\\circ = 0.866$"],
         ]),
-        T("$A e^{j\\phi}$ is an arrow of length $A$ at the angle $\\phi$."),
+        T("So $e^{j60^\\circ} = 0.5 + j0.866$. The length is $\\sqrt{0.5^2 + 0.866^2} = 1$."),
+        T("$A e^{j\\phi}$ is an arrow of length $A$ at the angle $\\phi$. For example, $4e^{j30^\\circ}$ has the length 4 and the angle 30°: $4\\cos 30^\\circ + j4\\sin 30^\\circ = 3.46 + j2$."),
       ], plane({ x: [-1.25, 1.45], y: [-1.2, 1.3], curves: circle(1).concat([{ f: (x) => 866 * (x - 0.5), x: [0.5, 0.501], n: 2, cls: "sd pl-thin pl-dash" }, { f: (x) => Math.sqrt(Math.max(0, 0.0784 - x * x)), x: [0.14, 0.28], n: 80, cls: "s4 pl-thin" }]),
         arrows: [[0, 0, 0.5, 0.866, 4]],
         labels: [[0.56, 0.92, "$e^{j\\theta}$", "bl", "c4"], [0.3, 0.14, "$\\theta$", "l", "c4"], [0.3, -0.04, "$\\cos\\theta$", "t"], [0.54, 0.5, "$\\sin\\theta$", "l"]] })),
@@ -872,7 +873,7 @@
         ["$t = 4$", T("Inside the limits, area −2:"), "-2 \\times (2 \\times 4 + 1) = -18"],
         ["$t = 12$", T("Outside the limits 0 and 10: 0")],
         ["ans", T("$7 - 18 + 0 = -11$")],
-      ], plot({ h: 310, x: [0, 14], y: [-13, 32], xticks: [3, 4, [10, "10"], 12], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", ylabel: "$2t + 1$, and the three impulses", pad: { l: 14, r: 50, t: 34, b: 10 }, curves: [{ f: (t) => 2 * t + 1, cls: "s0", n: 2 }], stems: [{ x: [3], y: [6], cls: "2", arrow: true }, { x: [4], y: [-12], cls: "2", arrow: true }, { x: [12], y: [6], cls: "d", arrow: true }], vlines: [[10, "s1 pl-dash pl-thin"]] }), { gap: 13 })),
+      ], plot({ h: 310, x: [0, 14], y: [-13, 32], xticks: [3, 4, [10, "10"], 12], yticks: [], grid: false, xaxis: "zero", xlabel: "$t$", ylabel: "$2t + 1$ and 3 impulses", pad: { l: 14, r: 50, t: 34, b: 10 }, curves: [{ f: (t) => 2 * t + 1, cls: "s0", n: 2 }], stems: [{ x: [3], y: [6], cls: "2", arrow: true }, { x: [4], y: [-12], cls: "2", arrow: true }, { x: [12], y: [6], cls: "d", arrow: true }], vlines: [[10, "s1 pl-dash pl-thin"]] }), { gap: 13 })),
     ],
   });
 })();

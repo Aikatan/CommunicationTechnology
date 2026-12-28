@@ -901,7 +901,7 @@
     C.add(sv("circle", { cx: c, cy: c, r: R / 2, class: "pl-line pl-thin sd", "stroke-dasharray": "6 6" }));
     C.add(sv("line", { x1: 8, y1: c, x2: S - 8, y2: c, class: "pl-axis" }));
     C.add(sv("line", { x1: c, y1: S - 8, x2: c, y2: 8, class: "pl-axis" }));
-    C.label(S - 6, c + 4, "Re", "tr", "dim");
+    C.label(S - 6, c + 8, "Re", "tr", "dim");
     C.label(c + 10, 4, "Im", "tl", "dim");
     const join = [0, 1].map(() => C.add(sv("line", { class: "pl-line pl-thin sd pl-dash" })));
     const sum = arrow(C.svg, "s2"), up = arrow(C.svg, "s1"), dn = arrow(C.svg, "s4");
