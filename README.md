@@ -17,10 +17,10 @@ Website: <https://aikatan.github.io/CommunicationTechnology/>
 | 3 | 03 Fourier Series and Fourier Transform |
 | 4 | 04 Amplitude Modulation |
 | 5 | 05 Angle Modulation |
-| 6 | 06 Sampling and Quantization |
-| 7 | 07 Pulse Modulation and Baseband Coding |
+| 6 | 6–8 (1) Sampling, Quantization and PCM |
+| 7 | 6–8 (2) Pulse Modulation and Multiplexing |
 | 8 | Midterm examination |
-| 9 | 08 Multiplexing |
+| 9 | Time to finish the chapters |
 | 10 | 09 Noise and Digital Modulation |
 | 11 | 10 Radio Wave Propagation |
 | 12 | 11–12 Transmission Lines, Microwave, Satellite and Fibre |
@@ -38,8 +38,8 @@ practice; then a summary, the key formulas, the key terms, review questions and 
 - The button at the top switches between the light and the dark theme.
 - Many slides have an interactive figure. Move the sliders and click the buttons to change
   the numbers, and watch how the signal, the spectrum or the link changes.
-- **Settings** in the top bar shows the two reserve chapters 11 and 12. They are longer versions of
-  Chapter 11–12 and are not part of the course plan. The setting is kept in the browser.
+- **Settings** in the top bar shows the reserve chapters 6, 7, 8, 11 and 12. They are longer versions of
+  Chapters 6–8 (1), 6–8 (2) and 11–12, and are not part of the course plan. The setting is kept in the browser.
 - The website works on a phone or a tablet. Turn the device sideways for larger slides.
 
 ### Using the PDF and the PowerPoint file

@@ -23,7 +23,13 @@ App.widgets = {};
   App.BW = 1280 - 2 * 80;   // 1120 px; widgets use this width
 })();
 
+/* ---- Chapters 6 to 8 in two versions ----
+   true:  the course uses the two short chapters 06-08-1 and 06-08-2 (weeks 6 and 7); Chapters 6, 7 and 8 are reserve chapters.
+   false: the course uses Chapters 6, 7 and 8 (weeks 6, 7 and 9); the two short chapters are reserve chapters.
+   The home page, the schedule of Chapter 0 and the covers follow this one value. */
+App.SHORT_6_8 = true;
 App.registerChapter = function (ch) {
+  if ((App.SHORT_6_8 ? ["06", "07", "08"] : ["06-08-1", "06-08-2"]).includes(ch.id)) ch.reserve = true;
   ch.slides = ch.slides || [];
   App.CHAPTERS.push(ch);
 };
@@ -31,8 +37,8 @@ App.buildIndex = function () {
   App.CHAPTERS.sort((a, b) => (a.reserve ? 1 : 0) - (b.reserve ? 1 : 0) || a.id.localeCompare(b.id));
 };
 App.getChapter = (id) => App.CHAPTERS.find((c) => c.id === id);
-// "01" -> "1", "11-12" -> "11–12" (one chapter that takes the place of two)
-App.chNo = (id) => id.split("-").map(Number).join("–");
+// "01" -> "1", "11-12" -> "11–12" (one chapter that takes the place of two), "06-08-2" -> "6–8 (2)" (the second of two chapters for three)
+App.chNo = (id) => { const p = id.split("-").map(Number); return p.slice(0, 2).join("–") + (p[2] ? " (" + p[2] + ")" : ""); };
 // a reserve chapter (reserve: true) is not in the course plan. It opens only after the switch in the settings is on, in this browser
 App.reserveOn = (() => { try { return localStorage.getItem("ct_reserve") === "1"; } catch (e) { return false; } })();
 App.setReserve = function (on) { App.reserveOn = !!on; try { localStorage.setItem("ct_reserve", on ? "1" : "0"); } catch (e) {} };

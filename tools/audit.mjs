@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "out");
 const args = process.argv.slice(2);
 const shots = !args.includes("--noshots");
-let chapters = args.filter((a) => /^\d\d(-\d\d)?$/.test(a));
+let chapters = args.filter((a) => /^\d\d(-\d\d)?(-\d)?$/.test(a));
 // a free port, so that several sessions can run the tools at the same time
 const server = await serve(0);
 const PORT = server.address().port;

@@ -46,14 +46,19 @@
           ["3", "3", "Fourier series and Fourier transform"],
           ["4", "4", "Amplitude modulation"],
           ["5", "5", "Angle modulation"],
-          ["6", "6", "Sampling theorem and quantization"],
-          ["7", "7", "Pulse modulation and baseband coding"],
+          ...(App.SHORT_6_8 ? [
+            ["6", "6–8 (1)", "Sampling, quantization and pulse code modulation"],
+            ["7", "6–8 (2)", "Pulse modulation and multiplexing"],
+          ] : [
+            ["6", "6", "Sampling theorem and quantization"],
+            ["7", "7", "Pulse modulation and baseband coding"],
+          ]),
           ["8", "–", "<b>Midterm examination</b>"],
         ], { center: [0, 1], widths: [110, 150, null], full: true })] },
 
       { kind: "info", part: P2, title: "Schedule: weeks 9 to 16",
         blocks: [TB(["Week", "Chapter", "Topic"], [
-          ["9", "8", "Multiplexing"],
+          App.SHORT_6_8 ? ["9", "–", "Time to finish the chapters, questions"] : ["9", "8", "Multiplexing"],
           ["10", "9", "Noise and digital modulation"],
           ["11", "10", "Radio wave propagation"],
           ["12", "11–12", "Transmission lines, microwave, satellite and fibre"],

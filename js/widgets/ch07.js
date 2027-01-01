@@ -128,11 +128,11 @@
     return null;
   };
 
-  /* 5. PCM: samples, levels, codes and the serial bit stream for n bits. cfg: { n } */
+  /* 5. PCM: samples, levels, codes and the serial bit stream for n bits. cfg: { n, name of the signal } */
   W.pcmStream = function (host, cfg) {
     const K = 8, x = (t) => 3.2 * Math.sin(TAU * t) + 0.6 * Math.sin(TAU * 2 * t + 0.4);   // t in ms, fs = 8 kSa/s
     const ts = D.linspace(0, 1, 401), tk = D.linspace(0, K - 1, K).map((k) => (k + 0.5) / K);
-    const A = App.plot(host, { w: App.BW, h: 286, x: [0, 1], y: [-5.4, 5.8], xticks: [], yticks: [-4, 0, 4], ylabel: "$m(t)$ and the levels (V)", xaxis: "zero", grid: false, pad: { l: 64, r: 24, t: 40, b: 8 } });
+    const A = App.plot(host, { w: App.BW, h: 286, x: [0, 1], y: [-5.4, 5.8], xticks: [], yticks: [-4, 0, 4], ylabel: "$" + (cfg.name || "m") + "(t)$ and the levels (V)", xaxis: "zero", grid: false, pad: { l: 64, r: 24, t: 40, b: 8 } });
     const gL = A.layer();
     A.line(ts, ts.map(x), "sd pl-dash");
     const gQ = A.layer();

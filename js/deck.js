@@ -48,7 +48,7 @@
     const kick = s.kicker || ((App.KINDS[s.kind] || "") + (s.part ? " · " + s.part : ""));
     el.appendChild(h("div", { class: "s-head" },
       h("div", { class: "s-kicker", "data-x": "kicker" }, kick),
-      h("div", { class: "s-num", "data-x": "num" }, "Ch " + ch.id.replace("-", "–") + " · " + (idx + 1))));
+      h("div", { class: "s-num", "data-x": "num" }, "Ch " + ch.id.replace(/-(\d)$/, " ($1)").replace("-", "–") + " · " + (idx + 1))));
     el.appendChild(h("h2", { class: "s-title", "data-x": "title" }, s.title || ""));
     const body = h("div", { class: "s-body" });
     el.appendChild(body);

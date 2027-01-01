@@ -34,6 +34,14 @@ Chapter 11–12 (`js/content/ch11-12.js`, id `11-12`) is the main version for we
 chapters (`reserve: true`): visitors see them only after the switch in **Settings**. Many slides stand in two of the three files:
 change them in both. `tools/audit.mjs 11-12` works like every other chapter number.
 
+Chapters 6 to 8 have two versions (since 2026-12-31). `App.SHORT_6_8` in `js/core.js` chooses the one that the course uses:
+- `true`: two short chapters in weeks 6 and 7, `js/content/ch06-08-1.js` (id `06-08-1`) and `js/content/ch06-08-2.js` (id `06-08-2`).
+  Chapters 6, 7 and 8 are reserve chapters.
+- `false`: Chapters 6, 7 and 8 in weeks 6, 7 and 9. The two short chapters are reserve chapters.
+
+The home page, the schedule in Chapter 0, the covers and the settings follow this value; only the table of weeks in `README.md`
+is changed by hand. Many slides of the short chapters are copies of slides in `ch06.js`, `ch07.js` and `ch08.js`: correct an error in both.
+
 Slide kinds: `concept`, `visual`, `example`, `practice`, `summary`, `formulas`, `terms`,
 `review`, `homework` (`info` in the Course Guide). `part` is the section name.
 
